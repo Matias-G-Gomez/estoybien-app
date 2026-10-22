@@ -1,5 +1,6 @@
 package com.uade.estoybien.presentation.alerta
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,27 +47,37 @@ import com.uade.estoybien.presentation.componentes.texto
 import com.uade.estoybien.presentation.theme.EstoyBienTheme
 import com.uade.estoybien.presentation.theme.FondoAlerta
 import com.uade.estoybien.presentation.theme.Medidas
-import com.uade.estoybien.presentation.theme.RojoAlerta
 
 private val TextoClaro = Color.White
 private val TextoSecundario = Color(0xFFE0E0E0)
 
+// P-55 (pantalla 09 del diseño): alturas de los botones de "¿Estás bien?".
+/** El botón principal es el más grande de la app: es el que la persona más probablemente toque. */
+private val AltoBotonEstoyBien = 120.dp
+private val AltoBotonNecesitoAyuda = 72.dp
+
 /**
- * "¿Te caíste?" (RF03, RNF05): una sola pregunta, dos botones de 96 dp y la cuenta regresiva
- * en números grandes. El rojo de urgencia aparece solo acá y en "Me caí".
+ * "¿Estás bien?" (RF03, P-55): una sola pregunta, la cuenta regresiva en números grandes y
+ * dos acciones de distinto peso.
+ *
+ * - Fondo `errorContainer`: transmite urgencia sin la oscuridad de las demás pantallas de la alerta.
+ * - "Estoy bien" (120 dp, relleno) es la acción más probable y la más fácil de tocar (ley de Fitts):
+ *   la mayoría de las detecciones son falsas alarmas.
+ * - "Necesito ayuda" (72 dp, con borde) es secundaria para no tocarla por error.
  */
 @Composable
-fun TeCaisteScreen(
+fun EstasBienScreen(
     segundosRestantes: Int,
     segundosTotales: Int,
     esPrueba: Boolean,
     onEstoyBien: () -> Unit,
-    onMeCai: () -> Unit,
+    onNecesitoAyuda: () -> Unit,
 ) {
+    val colores = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoAlerta)
+            .background(colores.errorContainer)
             .safeDrawingPadding()
             .padding(Medidas.Margen),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -74,38 +85,30 @@ fun TeCaisteScreen(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (esPrueba) {
-                Text("PRUEBA", color = TextoSecundario, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Modo prueba: no se avisa a nadie",
+                    color = colores.onErrorContainer,
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
             Text(
-                "¿Te caíste?",
-                color = TextoClaro,
+                "¿Estás bien?",
+                color = colores.onErrorContainer,
                 style = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.semantics { heading() },
             )
+            Text(
+                "Detectamos una posible caída.",
+                color = colores.onErrorContainer,
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
 
-        Box(contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                progress = { if (segundosTotales > 0) segundosRestantes / segundosTotales.toFloat() else 0f },
-                modifier = Modifier.size(220.dp),
-                color = RojoAlerta,
-                trackColor = Color(0xFF3A3A40),
-                strokeWidth = 14.dp,
-            )
-            Text(
-                text = segundosRestantes.toString(),
-                color = TextoClaro,
-                style = MaterialTheme.typography.displayLarge,
-                modifier = Modifier.semantics {
-                    contentDescription = "Quedan $segundosRestantes segundos"
-                    liveRegion = LiveRegionMode.Polite
-                },
-            )
-        }
+        CuentaRegresiva(segundosRestantes = segundosRestantes, segundosTotales = segundosTotales)
 
         Text(
-            "Si no respondés, avisamos por SMS a tus contactos con tu ubicación.",
-            color = TextoSecundario,
+            "Si no respondés, avisamos a tus contactos.",
+            color = colores.onErrorContainer,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
@@ -115,19 +118,44 @@ fun TeCaisteScreen(
                 onClick = onEstoyBien,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = Medidas.BotonAlerta)
+                    .heightIn(min = AltoBotonEstoyBien)
                     .semantics { contentDescription = "Estoy bien. Cancela la alerta." },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF004F4F)),
-            ) { Text("Estoy bien", style = MaterialTheme.typography.headlineSmall) }
-            Button(
-                onClick = onMeCai,
+            ) { Text("Estoy bien", style = MaterialTheme.typography.headlineMedium) }
+
+            OutlinedButton(
+                onClick = onNecesitoAyuda,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = Medidas.BotonAlerta)
-                    .semantics { contentDescription = "Me caí, necesito ayuda. Llama a tus contactos." },
-                colors = ButtonDefaults.buttonColors(containerColor = RojoAlerta, contentColor = Color.White),
-            ) { Text("Me caí, necesito ayuda", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
+                    .heightIn(min = AltoBotonNecesitoAyuda)
+                    .semantics { contentDescription = "Necesito ayuda. Avisa a tus contactos ahora." },
+                border = BorderStroke(2.dp, colores.error),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colores.error),
+            ) { Text("Necesito ayuda", style = MaterialTheme.typography.titleLarge) }
         }
+    }
+}
+
+/** Anillo que se vacía con el número de segundos en el centro. TalkBack lee el tiempo que queda. */
+@Composable
+private fun CuentaRegresiva(segundosRestantes: Int, segundosTotales: Int) {
+    val colores = MaterialTheme.colorScheme
+    Box(contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            progress = { if (segundosTotales > 0) segundosRestantes / segundosTotales.toFloat() else 0f },
+            modifier = Modifier.size(220.dp),
+            color = colores.error,
+            trackColor = colores.error.copy(alpha = 0.2f),
+            strokeWidth = 14.dp,
+        )
+        Text(
+            text = segundosRestantes.toString(),
+            color = colores.onErrorContainer,
+            style = MaterialTheme.typography.displayLarge,
+            modifier = Modifier.semantics {
+                contentDescription = "Quedan $segundosRestantes segundos"
+                liveRegion = LiveRegionMode.Polite
+            },
+        )
     }
 }
 
@@ -265,8 +293,18 @@ private fun FilaAviso(aviso: AvisoContacto, enCurso: Boolean) {
     }
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
-private fun TeCaistePreview() {
-    EstoyBienTheme { TeCaisteScreen(24, 30, esPrueba = false, onEstoyBien = {}, onMeCai = {}) }
+private fun EstasBienPreview() {
+    EstoyBienTheme {
+        EstasBienScreen(segundosRestantes = 14, segundosTotales = 20, esPrueba = false, onEstoyBien = {}, onNecesitoAyuda = {})
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EstasBienModoPruebaPreview() {
+    EstoyBienTheme {
+        EstasBienScreen(segundosRestantes = 20, segundosTotales = 20, esPrueba = true, onEstoyBien = {}, onNecesitoAyuda = {})
+    }
 }

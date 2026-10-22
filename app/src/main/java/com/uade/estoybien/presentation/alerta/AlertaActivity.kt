@@ -18,7 +18,7 @@ import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * Pantalla completa de la alerta. Aparece sobre la pantalla de bloqueo y enciende la pantalla.
- * Muestra según el estado del coordinador: "¿Te caíste?", avisando o resumen final.
+ * Muestra según el estado del coordinador: "¿Estás bien?", avisando o resumen final.
  */
 @AndroidEntryPoint
 class AlertaActivity : ComponentActivity() {
@@ -37,12 +37,12 @@ class AlertaActivity : ComponentActivity() {
 
                 when (val actual = estado) {
                     EstadoAlerta.Inactiva -> LaunchedEffect(Unit) { volverAlInicio() }
-                    is EstadoAlerta.Confirmando -> TeCaisteScreen(
+                    is EstadoAlerta.Confirmando -> EstasBienScreen(
                         segundosRestantes = actual.segundosRestantes,
                         segundosTotales = actual.segundosTotales,
                         esPrueba = actual.caida.esPrueba,
                         onEstoyBien = viewModel::estoyBien,
-                        onMeCai = viewModel::meCai,
+                        onNecesitoAyuda = viewModel::meCai,
                     )
                     is EstadoAlerta.Avisando -> AvisandoScreen(
                         respuesta = actual.respuesta,
