@@ -9,7 +9,7 @@ Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facult
 | Nombre | Rol principal | GitHub |
 | --- | --- | --- |
 | Matías Germán Gómez | Arquitectura, UI e integración | [@Matias-G-Gomez](https://github.com/Matias-G-Gomez) |
-| Jonathan Gastón Dominguez | Flujo de la alerta y persistencia | @ <!-- COMPLETAR: usuario de GitHub --> |
+| Jonathan Gastón Dominguez | Flujo de la alerta y persistencia | [@jonathangd9700](https://github.com/jonathangd9700) |
 | Matías Marcon | Sensores, dispositivo y calidad | [@MarconMatias](https://github.com/MarconMatias) |
 
 ## Qué hace la app
