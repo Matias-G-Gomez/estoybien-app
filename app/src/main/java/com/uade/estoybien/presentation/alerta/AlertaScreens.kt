@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.uade.estoybien.domain.model.AvisoContacto
 import com.uade.estoybien.domain.model.EstadoAlerta
 import com.uade.estoybien.domain.model.EstadoAviso
-import com.uade.estoybien.domain.model.ModoAlerta
 import com.uade.estoybien.domain.model.ProgresoAlerta
 import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
@@ -169,12 +168,11 @@ fun AvisandoScreen(
     PantallaOscura {
         val titulo = when {
             progreso == null -> "Preparando el aviso…"
-            progreso.modo == ModoAlerta.LLAMADA && progreso.llamadaActual != null -> {
+            progreso.llamadaActual != null -> {
                 val indice = progreso.llamadaActual
                 "Llamando a ${progreso.llamadas[indice].contacto.nombre}… ${indice + 1} de ${progreso.llamadas.size}"
             }
-            progreso.modo == ModoAlerta.LLAMADA -> "Terminando de avisar…"
-            else -> "Avisando a tus contactos por SMS…"
+            else -> "Terminando de avisar…"
         }
         Text(
             titulo,
