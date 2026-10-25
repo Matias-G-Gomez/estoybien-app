@@ -7,6 +7,7 @@ import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.Actividad
+import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.domain.repository.AjustesRepository
@@ -28,12 +29,15 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.LocalTime
 import javax.inject.Inject
 
 sealed interface InicioUiState {
     data object Cargando : InicioUiState
 
     data class Contenido(
+        /** "Buen día", "Buenas tardes" o "Buenas noches", según la hora. */
+        val saludo: String,
         val nombre: String,
         val monitoreoActivo: Boolean,
         val contactos: List<ContactoEmergencia>,
@@ -42,6 +46,9 @@ sealed interface InicioUiState {
         val contactosConFalla: List<String>,
     ) : InicioUiState {
         val bloqueado: Boolean get() = contactos.isEmpty()
+
+        /** El primero de la cascada: se nombra en la confirmación de "Pedir ayuda". */
+        val primerContacto: String? get() = contactos.firstOrNull()?.nombre
     }
 }
 
@@ -71,6 +78,7 @@ class InicioViewModel @Inject constructor(
     ) { perfil, contactos, ajustes, eventos ->
         val ultimaAlerta = eventos.firstOrNull { it.resultado != ResultadoEvento.FALSA_ALARMA }
         InicioUiState.Contenido(
+            saludo = saludoPara(LocalTime.now(clock)),
             nombre = perfil?.nombre.orEmpty(),
             monitoreoActivo = ajustes.monitoreoActivo,
             contactos = contactos,
@@ -109,7 +117,33 @@ class InicioViewModel @Inject constructor(
         }
     }
 
-    /** Muestra la pantalla "¿Te caíste?" sin avisar a nadie. */
+    /**
+     * P-16: la persona pide ayuda sin haberse caído (botón "Pedir ayuda").
+     *
+     * Arranca una alerta real y responde "Necesito ayuda" en el acto, así se saltea la cuenta
+     * regresiva y se avisa a los contactos igual que en "Me caí". Usa el [CoordinadorAlerta] tal
+     * como está, sin modificarlo, para no pisarse con P-11 (flujo unificado).
+     *
+     * TODO(P-16 + P-11): cuando exista el origen MANUAL en el dominio, pasar a usarlo para que el
+     * historial lo muestre como "Pediste ayuda" y no como una caída.
+     */
+    fun pedirAyuda() {
+        val pedido = PosibleCaida(
+            detectadaEn = clock.instant(),
+            magnitudImpactoG = 0f,
+            actividad = Actividad.DESCONOCIDA,
+        )
+        viewModelScope.launch {
+            if (coordinadorAlerta.iniciar(pedido)) {
+                coordinadorAlerta.responder(RespuestaAlerta.ME_CAI)
+                _eventos.send(EventoInicio.AbrirAlerta)
+            } else {
+                _eventos.send(EventoInicio.Mensaje("Ya hay una alerta en curso."))
+            }
+        }
+    }
+
+    /** Muestra la pantalla "¿Estás bien?" sin avisar a nadie. */
     fun probarAlerta() {
         val prueba = PosibleCaida(
             detectadaEn = clock.instant(),
