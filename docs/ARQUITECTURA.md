@@ -1,0 +1,129 @@
+# Arquitectura
+
+EstoyBien usa **MVVM + Clean Architecture** en tres capas. Las dependencias apuntan siempre hacia el dominio: `presentation` y `data` conocen a `domain`, nunca al revés.
+
+```mermaid
+flowchart LR
+    UI["Pantallas Compose<br/>(presentation)"] --> VM["ViewModels<br/>StateFlow"]
+    VM --> UC["Casos de uso<br/>(domain)"]
+    SVC["MonitoreoService<br/>(presentation)"] --> UC
+    UC --> REPO["Interfaces de repositorio<br/>(domain)"]
+    IMPL["Implementaciones<br/>(data)"] -. implementan .-> REPO
+    IMPL --> ROOM[("Room")]
+    IMPL --> DS[("DataStore")]
+    IMPL --> DEV["Sensores · Ubicación<br/>SMS · Llamadas · Alarma"]
+```
+
+## Capas
+
+| Capa | Paquete | Qué contiene | Regla |
+| --- | --- | --- | --- |
+| Dominio | `domain/` | Modelos, detector de caídas, casos de uso, `CoordinadorAlerta`, interfaces de repositorio | Kotlin puro: **no importa `android.*`**. Se testea sin celular |
+| Datos | `data/` | Room, DataStore y acceso al hardware y la telefonía | Único lugar que toca APIs de Android para datos |
+| Presentación | `presentation/` | Pantallas, ViewModels, servicio en primer plano, notificaciones, tema | Sin reglas de negocio: muestra estado y avisa acciones |
+| Inyección | `di/` | `Modulos.kt` (Hilt) | Conecta cada interfaz con su implementación |
+
+## Estructura
+
+```
+com.uade.estoybien
+├── EstoyBienApp.kt                 @HiltAndroidApp
+├── di/Modulos.kt                   Room, DataStore, Clock, CoordinadorAlerta y bindings
+├── domain/
+│   ├── model/                      Perfil, ContactoEmergencia, Ajustes, EventoCaida, Alerta, Sensores
+│   ├── detector/                   DetectorCaidas (máquina de estados) + UmbralesDetector
+│   ├── alerta/                     CoordinadorAlerta: cuenta regresiva y ciclo de la alerta
+│   ├── usecase/                    DetectarCaida, ResolverAlerta, EnviarAlerta, ConstruirMensajeSms,
+│   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo
+│   └── repository/Repositorios.kt  Interfaces
+├── data/
+│   ├── local/                      EstoyBienDatabase, Entidades, Daos, Mappers (Room)
+│   ├── repository/                 AjustesRepositoryImpl (DataStore), RepositoriosLocales (Room)
+│   └── dispositivo/                Sensores, Actividad, Ubicación, Alertas (SMS y llamadas),
+│                                   Alarma, Agenda, Permisos
+└── presentation/
+    ├── MainActivity + MainViewModel  Decide si arranca en la bienvenida o en Inicio
+    ├── navegacion/                 EstoyBienNavHost y Rutas
+    ├── inicio/ perfil/ contactos/ historial/ ajustes/ permisos/
+    ├── alerta/                     AlertaActivity: "¿Estás bien?", avisando y resultado
+    ├── servicio/                   MonitoreoService, ControlMonitoreo, Notificaciones, InicioSistemaReceiver
+    ├── componentes/                Piezas reutilizables (Cargando, EstadoVacio…)
+    └── theme/                      Colores, tipografía grande y Medidas
+```
+
+## Recorrido de una alerta
+
+```mermaid
+sequenceDiagram
+    participant S as Sensores
+    participant MS as MonitoreoService
+    participant DC as DetectarCaidaUseCase
+    participant CA as CoordinadorAlerta
+    participant UI as AlertaActivity
+    participant RA as ResolverAlertaUseCase
+    participant EA as EnviarAlertaUseCase
+
+    S->>DC: lecturas de acelerómetro y giroscopio
+    DC->>DC: DetectorCaidas: caída libre → impacto → inactividad
+    DC->>MS: PosibleCaida (descarta si va en vehículo)
+    MS->>CA: iniciar(caida)
+    MS->>UI: abre "¿Estás bien?" (sobre la pantalla bloqueada)
+    CA->>UI: cuenta regresiva + alarma, vibración y flash
+    UI->>CA: Estoy bien / Necesito ayuda / (sin respuesta)
+    CA->>RA: respuesta
+    RA->>EA: SMS a todos + llamada en cascada
+    EA->>CA: progreso de cada SMS y llamada
+    CA->>UI: avisando → resultado final
+```
+
+- **`CoordinadorAlerta` vive en el alcance de la app**, no en la pantalla: si Android cierra "¿Estás bien?", la cuenta regresiva sigue y al llegar a 0 se avisa igual.
+- **"Pedir ayuda"** (Inicio) usa el mismo recorrido: inicia la alerta y responde "Necesito ayuda" en el acto, sin cuenta regresiva.
+- **"Probar alerta"** marca la caída con `esPrueba = true`: muestra las pantallas pero no avisa a nadie.
+
+<!-- COMPLETAR después de P-11 y P-12: flujo unificado (sin respuesta también llama) y paso al 911/107. -->
+
+## Persistencia
+
+| Dato | Dónde | Por qué |
+| --- | --- | --- |
+| Perfil, contactos | Room (`perfil`, `contactos`) | Datos estructurados que se consultan y ordenan |
+| Historial | Room (`eventos` + `intentos_aviso`, relación 1 a N) | Cada alerta y cada SMS o llamada hecha. Guarda nombre y teléfono del momento, para que el historial no cambie si se edita un contacto |
+| Ajustes | DataStore (Preferences) | Pocos valores simples, sin relaciones |
+| Lecturas de sensores | En memoria | Se procesan en una ventana de pocos segundos; no hace falta guardarlas |
+
+Todo queda en el teléfono: no hay backend ni servicios en la nube. Los SMS y las llamadas van por la red celular y el GPS no necesita internet.
+
+## Inyección de dependencias (Hilt)
+
+- `EstoyBienApp` lleva `@HiltAndroidApp`; las Activities y el servicio, `@AndroidEntryPoint`.
+- Cada ViewModel lleva `@HiltViewModel` y recibe sus dependencias por constructor (`@Inject constructor`).
+- `di/Modulos.kt` decide qué implementación usa cada interfaz (`@Binds`) y crea Room, DataStore, el `Clock` y el `CoordinadorAlerta` (`@Provides`).
+- En los tests no se usa Hilt: se construyen las clases a mano con datos de prueba (ej.: `Clock.fixed(...)`).
+
+## Convenciones
+
+**Nombres.** Conceptos del negocio en español (`ContactoEmergencia`, `DetectorCaidas`, `CoordinadorAlerta`); sufijos técnicos en inglés (`Repository`, `ViewModel`, `UseCase`, `Impl`, `Screen`, `Entity`, `Dao`).
+
+**Pantallas.** `XxxScreen.kt` (Compose) + `XxxViewModel.kt`. El estado de la pantalla se define en el mismo archivo del ViewModel:
+
+- `XxxUiState`: `sealed interface` con `Cargando` y `Contenido`, o una `data class`.
+- `EventoXxx`: acciones de una sola vez (abrir otra pantalla, mostrar un mensaje), enviadas por un `Channel`.
+- La pantalla recolecta con `collectAsStateWithLifecycle()` y tiene `@Preview`.
+
+**Casos de uso.** Solo cuando hay una regla de negocio. Una clase con `operator fun invoke` o funciones con nombre de acción. Si algo puede fallar por una regla, devuelve un enum de error (`ErrorMonitoreo`, `ErrorContacto`) o `null` si salió bien.
+
+**Valores con nombre.** Umbrales en `UmbralesDetector`, medidas en `Medidas`, límites como constantes (`MAX_CONTACTOS`, `OPCIONES_SEGUNDOS`). Nada de números sueltos.
+
+**Accesibilidad.** Textos en `sp`, botones de al menos 64 dp (96–120 dp en la alerta), `contentDescription` en íconos y botones sin texto, y `liveRegion` en lo que cambia solo (la cuenta regresiva).
+
+**Comentarios.** KDoc en clases y funciones públicas explicando **por qué**, citando el requisito o la tarea (`RF02`, `P-55`). Lo pendiente, como `TODO(P-xx): …`.
+
+**Tests.** En `app/src/test/`, con la misma estructura de paquetes que el código. Nombres que describen el caso: `` `sin ubicacion lo dice en vez de omitirla` ``.
+
+## Cómo agregar una funcionalidad
+
+1. Issue + rama `feature/pXX-descripcion` desde `develop` (ver [CONTRIBUTING.md](../CONTRIBUTING.md)).
+2. **Dominio:** modelo → interfaz de repositorio (si hace falta) → caso de uso con la regla → test.
+3. **Datos:** entidad/DAO o acceso al dispositivo → `XxxRepositoryImpl` → `@Binds` en `Modulos.kt`.
+4. **Presentación:** `UiState` y ViewModel → Screen con `@Preview` → ruta en `EstoyBienNavHost`.
+5. Probar en el emulador, correr los tests y abrir el PR hacia `develop`.

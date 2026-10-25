@@ -1,70 +1,103 @@
 # EstoyBien — Detección de caídas para adultos mayores
 
-App Android que detecta caídas de adultos mayores (+60) y personas con movilidad reducida, le pregunta a la persona si se cayó y, según la respuesta, avisa por SMS o llama en cascada a sus contactos de emergencia.
+App Android que detecta caídas de adultos mayores (+60) y de personas con movilidad reducida, le pregunta a la persona si está bien y, si no responde o pide ayuda, avisa a sus contactos de emergencia por SMS y llamada, con su ubicación.
 
-Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facultad de Ingeniería y Cs. Exactas).
+Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facultad de Ingeniería y Cs. Exactas), 2.º cuatrimestre 2026.
 
 ## Integrantes
 
 | Nombre | Rol principal | GitHub |
 | --- | --- | --- |
-| _(completar)_ | Arquitectura e integración | @_usuario_ |
-| _(completar)_ | Sensores y detección | @_usuario_ |
-| _(completar)_ | Persistencia y alertas | @_usuario_ |
-| _(completar)_ | UI / UX y documentación | @_usuario_ |
+| Matías Germán Gómez | Arquitectura, UI e integración | [@Matias-G-Gomez](https://github.com/Matias-G-Gomez) |
+| Jonathan Gastón Dominguez | Flujo de la alerta y persistencia | [@jonathangd9700](https://github.com/jonathangd9700) |
+| Matías Marcon | Sensores, dispositivo y calidad | [@MarconMatias](https://github.com/MarconMatias) |
 
 ## Qué hace la app
 
-1. **RF01 — Perfil y contactos:** la persona carga sus datos (y datos médicos opcionales) y hasta 5 contactos de emergencia ordenados por prioridad.
-2. **RF02 — Detección en segundo plano:** acelerómetro + giroscopio detectan la secuencia caída libre → impacto → inactividad. Activity Recognition descarta falsos positivos (por ejemplo, frenadas en un vehículo).
-3. **RF03 — Confirmación:** pantalla completa "¿Te caíste?" con cuenta regresiva, alarma, vibración y flash.
-4. **RF04 — Alerta:**
-   - Sin respuesta → SMS a todos los contactos con mensaje predeterminado y ubicación.
-   - "Me caí" → llamada en cascada del contacto 1 al 5 (+ SMS a todos).
+| Requisito | Qué hace | Estado |
+| --- | --- | --- |
+| **RF01** Perfil y contactos | La persona carga su nombre y datos médicos opcionales, y elige sus contactos de emergencia (desde la agenda o a mano) en orden de prioridad | ✅ Implementado |
+| **RF02** Detección en segundo plano | Acelerómetro + giroscopio detectan caída libre → impacto → inactividad. Activity Recognition descarta los picos yendo en un vehículo. Funciona con la app cerrada y la pantalla bloqueada | ✅ Implementado · ⏳ Falta calibrar con pruebas reales (P-03) |
+| **RF03** Confirmación | Pantalla completa "¿Estás bien?" con cuenta regresiva, alarma, vibración y flash. También se puede pedir ayuda a mano desde Inicio | ✅ Implementado |
+| **RF04** Alerta a contactos | SMS a todos con mensaje, hora, link de ubicación y datos médicos, y llamada en cascada del contacto 1 al último | ✅ Implementado · ⏳ Flujo unificado y paso al 911 en desarrollo (P-11, P-12) |
 
-## Tecnologías
-
-Kotlin · Jetpack Compose (Material 3) · Navigation Compose · ViewModel + StateFlow · Coroutines/Flow · Room · DataStore · Hilt · SensorManager · Activity Recognition Transition API · Fused Location Provider · Foreground Service · SmsManager / Telephony.
-
-## Arquitectura
-
-MVVM + Clean Architecture en tres capas:
-
-```
-app/src/main/java/com/uade/estoybien/
-├── presentation/   # Pantallas Compose, ViewModels, MonitoreoService
-├── domain/         # Modelos, casos de uso, interfaces de repositorio (Kotlin puro)
-├── data/           # Repositorios, Room, DataStore, sensores, ubicación, telefonía
-└── di/             # Módulos de Hilt
-```
-
-Flujo: `UI → ViewModel → UseCase → Repository → Local / Dispositivo`.
-El detalle y los diagramas están en la documentación de la preentrega.
+<!-- COMPLETAR al final: actualizar la columna "Estado" con lo que quedó implementado. -->
 
 ## Cómo ejecutar
 
-**Requisitos:** Android Studio (última versión estable), JDK 17, dispositivo o emulador con Android 8.0 (API 26) o superior.
+**Requisitos**
 
-```bash
-git clone https://github.com/<organizacion-o-usuario>/estoybien.git
-cd estoybien
+- Android Studio (versión estable reciente) con JDK 17.
+- Emulador **Pixel 8, API 37.1** (el que usa el equipo) o un celular con **Android 8.0 (API 26)** o superior.
+- Recomendado: un celular real para probar caídas, SMS y llamadas. El emulador no simula caídas ni envía SMS reales.
+
+**Pasos**
+
+1. Clonar el repo: `git clone https://github.com/Matias-G-Gomez/estoybien-app.git`
+2. Guardarlo **fuera de OneDrive** (por ejemplo, en `C:\Users\<usuario>\AndroidStudioProjects\`). OneDrive bloquea la carpeta `build` y la compilación falla con *Unable to delete directory*.
+3. Abrirlo en Android Studio y esperar la sincronización de Gradle. Si arriba sigue diciendo *Add Configuration*, clic derecho en `build.gradle.kts` (raíz) → **Reload 'build.gradle.kts' Configuration**.
+4. Elegir el dispositivo y tocar ▶.
+5. En el primer uso: conceder los permisos, cargar el perfil y al menos un contacto.
+
+**Si algo falla**
+
+| Problema | Solución |
+| --- | --- |
+| El emulador no toma el teclado de la compu | Device Manager → ⋮ del emulador → **Cold Boot Now** |
+| *Unable to delete directory …\build\…* | Mover el proyecto fuera de OneDrive y borrar `app/build` |
+| Android Studio sugiere actualizar el Android Gradle Plugin | **No actualizar**: cambia la configuración de todo el equipo |
+
+## Cómo probar sin generar emergencias reales
+
+> **Nunca probar contra el 911 ni el 107 reales.** Para probar llamadas y SMS, cargar como contacto el número de un compañero.
+
+- **Probar alerta** (en Inicio o en Ajustes) recorre la pantalla "¿Estás bien?" en **modo prueba**: no envía SMS ni llama a nadie.
+- **Pedir ayuda** en Inicio dispara una alerta **real**: solo usarla con contactos de prueba.
+- Para simular una caída en un celular real: dejarlo caer sobre una cama o un colchón desde ~1 m y no moverlo durante 2 s.
+
+**Tests unitarios:** en Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
+
+<!-- COMPLETAR al final: cantidad total de tests y qué cubren. -->
+
+## Tecnologías
+
+| Tecnología | Versión | Para qué |
+| --- | --- | --- |
+| Kotlin | 2.0.21 | Lenguaje |
+| Jetpack Compose + Material 3 | BOM 2024.11.00 | Toda la interfaz |
+| Navigation Compose | 2.8.4 | Navegación entre pantallas |
+| ViewModel + StateFlow + Coroutines | Lifecycle 2.8.7 | Estado de cada pantalla (MVVM) |
+| Hilt | 2.52 | Inyección de dependencias |
+| Room | 2.6.1 | Perfil, contactos, eventos e intentos de aviso |
+| DataStore (Preferences) | 1.1.1 | Ajustes |
+| Google Play Services Location | 21.3.0 | Ubicación y Activity Recognition |
+| SensorManager | SDK | Acelerómetro y giroscopio |
+| Foreground Service | SDK | Detección con la app cerrada |
+| SmsManager, `ACTION_CALL`, CallLog | SDK | SMS y llamadas en cascada |
+| JUnit 4 + kotlinx-coroutines-test | — | Tests unitarios |
+
+`compileSdk` y `targetSdk` 35 · `minSdk` 26 (Android 8.0).
+
+## Arquitectura
+
+MVVM + Clean Architecture en tres capas. El dominio es Kotlin puro (no importa nada de Android) y se testea sin celular.
+
+```
+app/src/main/java/com/uade/estoybien/
+├── domain/        Modelos, reglas, detector de caídas, casos de uso, interfaces de repositorio
+├── data/          Room, DataStore, sensores, ubicación, SMS, llamadas, alarma
+├── presentation/  Pantallas Compose, ViewModels, servicio de monitoreo, tema
+└── di/            Módulos de Hilt
 ```
 
-1. Abrir la carpeta en Android Studio y esperar la sincronización de Gradle.
-2. Ejecutar la configuración `app` en un dispositivo físico (recomendado: el emulador no simula caídas reales ni SMS).
-3. Conceder los permisos que pide el onboarding.
+Detalle de las capas, el recorrido de una alerta y las convenciones: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
-## Estado del proyecto
+## Decisiones y limitaciones
 
-- [ ] Etapa 1 — Preentrega de análisis y diseño
-- [ ] Etapa 2 — Implementación y entrega final
-
-## Limitaciones conocidas
-
-- Android no informa directamente si el contacto atendió la llamada; se infiere por la duración en el registro de llamadas. Un contestador automático cuenta como "atendida".
-- Los permisos de SMS y llamadas tienen restricciones en Google Play; la app se distribuye como APK.
-- Los umbrales del detector son empíricos y se calibran durante las pruebas.
+- Cambios respecto de la preentrega y su motivo: [docs/DECISIONES.md](docs/DECISIONES.md).
+- Limitaciones conocidas (911, buzón de voz, fabricantes, permisos): [docs/LIMITACIONES.md](docs/LIMITACIONES.md).
+- Tareas pendientes de la v1: [docs/PENDIENTES.md](docs/PENDIENTES.md).
 
 ## Forma de trabajo
 
-Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+Ramas, commits, pull requests y uso de IA: [CONTRIBUTING.md](CONTRIBUTING.md).
