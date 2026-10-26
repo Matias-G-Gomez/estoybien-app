@@ -3,14 +3,6 @@ package com.uade.estoybien.domain.model
 /** Respuesta en la pantalla "¿Te caíste?" (RF03). */
 enum class RespuestaAlerta { ESTOY_BIEN, ME_CAI, SIN_RESPUESTA }
 
-/** Cómo se avisa a los contactos (RF04). */
-enum class ModoAlerta {
-    /** Sin respuesta: SMS a todos con ubicación. */
-    SMS,
-    /** Caída confirmada: llamada en cascada + SMS a todos en paralelo. */
-    LLAMADA,
-}
-
 enum class ResultadoLlamada { ATENDIDA, NO_ATENDIDA, FALLIDA }
 
 data class AvisoContacto(
@@ -22,7 +14,6 @@ data class AvisoContacto(
 /** Lo que la pantalla de aviso muestra mientras se envían SMS y se hacen las llamadas. */
 data class ProgresoAlerta(
     val eventoId: Long,
-    val modo: ModoAlerta,
     val buscandoUbicacion: Boolean = true,
     val ubicacion: Ubicacion? = null,
     val sms: List<AvisoContacto> = emptyList(),

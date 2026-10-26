@@ -5,7 +5,6 @@ import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.EventoCaida
 import com.uade.estoybien.domain.model.IntentoAviso
-import com.uade.estoybien.domain.model.ModoAlerta
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
@@ -34,9 +33,8 @@ import javax.inject.Inject
 /**
  * RF04: avisa a los contactos de emergencia y deja todo registrado en el historial.
  *
- * - [ModoAlerta.SMS]: SMS a todos con mensaje, hora, ubicación y datos médicos.
- * - [ModoAlerta.LLAMADA]: llama del contacto 1 al último hasta que alguien atiende y,
- *   en paralelo, envía el mismo SMS a todos.
+ * Escalada única: llama del contacto 1 al último hasta que alguien atiende y, en paralelo,
+ * envía a todos un SMS con mensaje, hora, ubicación y datos médicos.
  *
  * Cada SMS fallido se reintenta hasta [MAX_REINTENTOS_SMS] veces (RNF12).
  */
@@ -52,7 +50,6 @@ class EnviarAlertaUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         caida: PosibleCaida,
-        modo: ModoAlerta,
         alActualizar: (ProgresoAlerta) -> Unit,
     ): ResultadoEvento {
         val perfil = perfilRepository.perfil.first()
@@ -72,9 +69,8 @@ class EnviarAlertaUseCase @Inject constructor(
         val progreso = MutableStateFlow(
             ProgresoAlerta(
                 eventoId = eventoId,
-                modo = modo,
                 sms = avisos,
-                llamadas = if (modo == ModoAlerta.LLAMADA) avisos else emptyList(),
+                llamadas = avisos,
             ),
         )
         val actualizar: ((ProgresoAlerta) -> ProgresoAlerta) -> Unit = { cambio ->
@@ -101,7 +97,7 @@ class EnviarAlertaUseCase @Inject constructor(
                     }
                 }
 
-                if (modo == ModoAlerta.LLAMADA) llamarEnCascada(eventoId, contactos, actualizar)
+                llamarEnCascada(eventoId, contactos, actualizar)
             }
         } catch (e: CancellationException) {
             withContext(NonCancellable) {
@@ -112,10 +108,8 @@ class EnviarAlertaUseCase @Inject constructor(
 
         val final = progreso.value
         val resultado = when {
-            modo == ModoAlerta.LLAMADA && final.contactoQueAtendio != null -> ResultadoEvento.LLAMADA_ATENDIDA
-            modo == ModoAlerta.LLAMADA -> ResultadoEvento.NADIE_ATENDIO
-            final.smsEnviados > 0 -> ResultadoEvento.SMS_ENVIADO
-            else -> ResultadoEvento.AVISO_FALLIDO
+            final.contactoQueAtendio != null -> ResultadoEvento.LLAMADA_ATENDIDA
+            else -> ResultadoEvento.NADIE_ATENDIO
         }
         eventosRepository.actualizarResultado(eventoId, resultado)
         actualizar { it.copy(resultado = resultado) }
