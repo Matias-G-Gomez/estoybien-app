@@ -1,6 +1,7 @@
 package com.uade.estoybien.presentation.alerta
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -32,6 +33,7 @@ class AlertaActivity : ComponentActivity() {
         setContent {
             EstoyBienTheme {
                 val estado by viewModel.estado.collectAsStateWithLifecycle()
+                val numeroEmergencia by viewModel.numeroEmergencia.collectAsStateWithLifecycle()
                 // Durante la alerta no se sale con "atrás" por accidente: hay que elegir una opción.
                 BackHandler(enabled = estado.enCurso) { }
 
@@ -45,12 +47,13 @@ class AlertaActivity : ComponentActivity() {
                         onNecesitoAyuda = viewModel::meCai,
                     )
                     is EstadoAlerta.Avisando -> AvisandoScreen(
-                        respuesta = actual.respuesta,
                         progreso = actual.progreso,
                         onCancelar = viewModel::cancelarAvisos,
                     )
                     is EstadoAlerta.Finalizada -> AlertaFinalizadaScreen(
                         estado = actual,
+                        numeroEmergencia = numeroEmergencia,
+                        onLlamarEmergencias = { abrirMarcador(numeroEmergencia.numero) },
                         // Al cerrar, el estado pasa a Inactiva y se vuelve al inicio.
                         onVolver = viewModel::cerrar,
                     )
@@ -70,6 +73,15 @@ class AlertaActivity : ComponentActivity() {
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    /**
+     * Abre el teléfono con el número cargado; la persona confirma la llamada.
+     * Android no permite que una app llame sola a emergencias (ver docs/LIMITACIONES.md).
+     * ACTION_DIAL no necesita permisos.
+     */
+    private fun abrirMarcador(numero: String) {
+        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero")))
     }
 
     private fun volverAlInicio() {

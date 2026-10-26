@@ -6,26 +6,39 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -35,20 +48,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.AvisoContacto
+import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAlerta
 import com.uade.estoybien.domain.model.EstadoAviso
+import com.uade.estoybien.domain.model.NumeroEmergencia
+import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
 import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
-import com.uade.estoybien.domain.usecase.ConstruirMensajeSms
-import com.uade.estoybien.presentation.componentes.texto
 import com.uade.estoybien.presentation.theme.EstoyBienTheme
-import com.uade.estoybien.presentation.theme.FondoAlerta
 import com.uade.estoybien.presentation.theme.Medidas
-
-private val TextoClaro = Color.White
-private val TextoSecundario = Color(0xFFE0E0E0)
+import kotlinx.coroutines.delay
+import java.time.Instant
 
 // P-55 (pantalla 09 del diseño): alturas de los botones de "¿Estás bien?".
 /** El botón principal es el más grande de la app: es el que la persona más probablemente toque. */
@@ -158,136 +172,260 @@ private fun CuentaRegresiva(segundosRestantes: Int, segundosTotales: Int) {
     }
 }
 
-/** Llamando en cascada / enviando SMS: muestra qué está pasando con cada contacto. */
+/**
+ * "Pidiendo ayuda" (P-56, pantalla 11 del diseño): qué está pasando con cada aviso, paso por paso.
+ *
+ * - Un paso para el SMS y uno por cada llamada, en el orden de la cascada.
+ * - La llamada en curso muestra cuántos segundos lleva sonando.
+ * - "Ya estoy bien, cancelar" aparece siempre: desde P-11, también se llama cuando no hubo respuesta,
+ *   y la persona tiene que poder frenar las llamadas si se recupera.
+ */
 @Composable
 fun AvisandoScreen(
-    respuesta: RespuestaAlerta,
     progreso: ProgresoAlerta?,
     onCancelar: () -> Unit,
 ) {
-    PantallaOscura {
-        val titulo = when {
-            progreso == null -> "Preparando el aviso…"
-            progreso.llamadaActual != null -> {
-                val indice = progreso.llamadaActual
-                "Llamando a ${progreso.llamadas[indice].contacto.nombre}… ${indice + 1} de ${progreso.llamadas.size}"
-            }
-            else -> "Terminando de avisar…"
-        }
-        Text(
-            titulo,
-            color = TextoClaro,
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        if (progreso != null) {
-            Text(
-                when {
-                    progreso.buscandoUbicacion -> "Buscando tu ubicación…"
-                    progreso.ubicacion != null -> "Ubicación incluida en el SMS."
-                    else -> "Sin GPS: el SMS dice \"${ConstruirMensajeSms.UBICACION_NO_DISPONIBLE}\"."
-                },
-                color = TextoSecundario,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            if (progreso.llamadas.isNotEmpty()) {
-                Seccion("Llamadas")
-                progreso.llamadas.forEachIndexed { i, aviso -> FilaAviso(aviso, enCurso = i == progreso.llamadaActual) }
-            }
-            Seccion("SMS")
-            progreso.sms.forEach { FilaAviso(it, enCurso = false) }
-        }
-        Spacer(Modifier.height(16.dp))
-        if (respuesta == RespuestaAlerta.ME_CAI) {
-            OutlinedButton(
-                onClick = onCancelar,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonAlerta),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            ) { Text("Ya estoy bien, cancelar", style = MaterialTheme.typography.titleLarge) }
-        }
-    }
-}
-
-/** Resumen final: falsa alarma, SMS enviados, alguien atendió o nadie atendió. */
-@Composable
-fun AlertaFinalizadaScreen(estado: EstadoAlerta.Finalizada, onVolver: () -> Unit) {
-    val progreso = estado.progreso
-    PantallaOscura {
-        val (titulo, detalle) = when {
-            estado.caida.esPrueba -> "Prueba terminada" to when (estado.respuesta) {
-                RespuestaAlerta.ESTOY_BIEN -> "En una caída real, \"Estoy bien\" cancela todo."
-                RespuestaAlerta.ME_CAI -> "En una caída real llamaríamos a tus contactos en orden."
-                RespuestaAlerta.SIN_RESPUESTA -> "En una caída real enviaríamos un SMS a todos tus contactos."
-            }
-            else -> when (estado.resultado) {
-                ResultadoEvento.FALSA_ALARMA -> "Qué bueno que estés bien" to "No avisamos a nadie. Quedó en el historial."
-                ResultadoEvento.SMS_ENVIADO -> "Alerta enviada" to "Enviamos el SMS a ${progreso?.smsEnviados ?: 0} contactos."
-                ResultadoEvento.LLAMADA_ATENDIDA ->
-                    "${progreso?.contactoQueAtendio?.nombre ?: "Tu contacto"} atendió" to "Además, todos recibieron el SMS."
-                ResultadoEvento.NADIE_ATENDIO -> "Nadie atendió" to "El SMS con tu ubicación ya fue enviado."
-                ResultadoEvento.AVISO_FALLIDO -> "No pudimos avisar" to "No hay señal. Si podés, pedí ayuda de otra forma."
-                ResultadoEvento.CANCELADA -> "Alerta cancelada" to "Dejamos de llamar."
-                ResultadoEvento.PENDIENTE, null -> "Alerta registrada" to ""
-            }
-        }
-        Text(titulo, color = TextoClaro, style = MaterialTheme.typography.headlineLarge)
-        if (detalle.isNotBlank()) Text(detalle, color = TextoSecundario, style = MaterialTheme.typography.bodyLarge)
-
-        if (progreso != null) {
-            progreso.ubicacion?.let {
-                Text("Ubicación enviada: ${it.linkMapa}", color = TextoSecundario, style = MaterialTheme.typography.bodyMedium)
-            }
-            progreso.smsFallidos.forEach {
-                Text("No pudimos avisar a ${it.contacto.nombre}: revisá su número.", color = Color(0xFFFFB4AB))
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = onVolver,
-            modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonAlerta),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF004F4F)),
-        ) { Text("Volver al inicio", style = MaterialTheme.typography.titleLarge) }
-    }
-}
-
-@Composable
-private fun PantallaOscura(contenido: @Composable () -> Unit) {
+    val colores = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FondoAlerta)
+            .background(colores.errorContainer)
             .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
             .padding(Medidas.Margen),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) { contenido() }
-}
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                "NO CIERRES ESTA PANTALLA",
+                color = colores.onErrorContainer,
+                style = MaterialTheme.typography.labelLarge,
+                letterSpacing = 1.5.sp,
+            )
+            Text(
+                "Pidiendo ayuda",
+                color = colores.onErrorContainer,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                textoUbicacion(progreso),
+                color = colores.onErrorContainer,
+                style = MaterialTheme.typography.bodyLarge,
+            )
 
-@Composable
-private fun Seccion(titulo: String) {
-    Text(
-        titulo,
-        color = TextoClaro,
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(top = 12.dp).semantics { heading() },
-    )
-}
+            if (progreso == null) {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = colores.error)
+                }
+            } else {
+                PasoSms(progreso)
+                progreso.llamadas.forEachIndexed { indice, aviso ->
+                    PasoLlamada(aviso = aviso, numero = indice + 1, enCurso = indice == progreso.llamadaActual)
+                }
+                // TODO(P-12): agregar el paso "Llamar al 911 / 107 — si nadie atiende".
+            }
+        }
 
-@Composable
-private fun FilaAviso(aviso: AvisoContacto, enCurso: Boolean) {
-    val estadoTexto = when {
-        enCurso -> "Llamando…"
-        aviso.estado == EstadoAviso.PENDIENTE && aviso.reintentos > 0 -> "Sin señal, reintentando (${aviso.reintentos})"
-        else -> aviso.estado.texto()
+        Button(
+            onClick = onCancelar,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .heightIn(min = Medidas.BotonAlerta),
+        ) { Text("Ya estoy bien, cancelar", style = MaterialTheme.typography.titleLarge) }
     }
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(aviso.contacto.nombre, color = TextoClaro, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            estadoTexto,
-            color = if (aviso.estado == EstadoAviso.FALLIDO) Color(0xFFFFB4AB) else TextoSecundario,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (enCurso) FontWeight.Bold else FontWeight.Normal,
+}
+
+private fun textoUbicacion(progreso: ProgresoAlerta?): String = when {
+    progreso == null || progreso.buscandoUbicacion -> "Estamos avisando a tus contactos. Buscando tu ubicación…"
+    progreso.ubicacion != null -> "Estamos avisando a tus contactos con tu ubicación."
+    else -> "Estamos avisando a tus contactos. No pudimos obtener tu ubicación."
+}
+
+/** Cómo se dibuja cada paso de la lista. */
+private enum class EstadoPaso { PENDIENTE, EN_CURSO, HECHO, FALLIDO }
+
+@Composable
+private fun PasoSms(progreso: ProgresoAlerta) {
+    val enviados = progreso.smsEnviados
+    val total = progreso.sms.size
+    val reintentando = progreso.sms.any { it.estado == EstadoAviso.PENDIENTE && it.reintentos > 0 }
+    val pendientes = progreso.sms.any { it.estado == EstadoAviso.PENDIENTE }
+
+    val (estado, titulo, detalle) = when {
+        reintentando -> Triple(EstadoPaso.EN_CURSO, "Enviando mensaje…", "Sin señal, reintentando")
+        pendientes -> Triple(EstadoPaso.EN_CURSO, "Enviando mensaje…", "A $total ${if (total == 1) "contacto" else "contactos"}")
+        enviados > 0 -> Triple(
+            EstadoPaso.HECHO,
+            "Mensaje enviado",
+            if (enviados == total) "A $total ${if (total == 1) "contacto" else "contactos"}" else "A $enviados de $total contactos",
         )
+        else -> Triple(EstadoPaso.FALLIDO, "No pudimos enviar el mensaje", "Revisá la señal o el número de tus contactos")
+    }
+    Paso(icono = if (estado == EstadoPaso.HECHO) Icons.Filled.Check else Icons.Filled.Email, titulo, detalle, estado)
+}
+
+@Composable
+private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean) {
+    val nombre = aviso.contacto.nombre
+    if (enCurso) {
+        val segundos = segundosDesde(clave = aviso.contacto.id)
+        Paso(Icons.Filled.Call, "Llamando a $nombre…", "Sonando · $segundos s", EstadoPaso.EN_CURSO)
+        return
+    }
+    when (aviso.estado) {
+        EstadoAviso.ATENDIDA -> Paso(Icons.Filled.Check, "$nombre atendió", "Contacto $numero", EstadoPaso.HECHO)
+        EstadoAviso.NO_ATENDIDA -> Paso(Icons.Filled.Call, "$nombre no atendió", "Contacto $numero", EstadoPaso.FALLIDO)
+        EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "No pudimos llamar a $nombre", "Contacto $numero", EstadoPaso.FALLIDO)
+        EstadoAviso.PENDIENTE, EstadoAviso.ENVIADO -> Paso(Icons.Filled.Call, "Llamar a $nombre", "Contacto $numero", EstadoPaso.PENDIENTE)
+    }
+}
+
+/**
+ * Una fila de la lista: ícono en un círculo, título y detalle.
+ * Los pasos pendientes se ven atenuados; TalkBack lee la fila completa de una vez.
+ */
+@Composable
+private fun Paso(icono: ImageVector, titulo: String, detalle: String, estado: EstadoPaso) {
+    val colores = MaterialTheme.colorScheme
+    val (fondoIcono, colorIcono) = when (estado) {
+        EstadoPaso.HECHO -> colores.primary to colores.onPrimary
+        EstadoPaso.EN_CURSO -> colores.error to colores.onError
+        EstadoPaso.FALLIDO -> colores.surfaceVariant to colores.error
+        EstadoPaso.PENDIENTE -> colores.surfaceVariant to colores.onSurfaceVariant
+    }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (estado == EstadoPaso.PENDIENTE) 0.5f else 1f)
+            .semantics(mergeDescendants = true) {
+                if (estado == EstadoPaso.EN_CURSO) liveRegion = LiveRegionMode.Polite
+            },
+        colors = CardDefaults.cardColors(containerColor = colores.surface),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(fondoIcono, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icono, contentDescription = null, tint = colorIcono) }
+            Column {
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (estado == EstadoPaso.EN_CURSO) FontWeight.Bold else FontWeight.Normal,
+                )
+                Text(detalle, style = MaterialTheme.typography.bodyMedium, color = colores.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/**
+ * Segundos que pasaron desde que cambió [clave] (por ejemplo, desde que empezó a sonar una llamada).
+ * Es solo para mostrar en pantalla: la lógica de la llamada no depende de este contador.
+ */
+@Composable
+private fun segundosDesde(clave: Any): Int {
+    var segundos by remember(clave) { mutableIntStateOf(0) }
+    LaunchedEffect(clave) {
+        while (true) {
+            delay(1_000)
+            segundos++
+        }
+    }
+    return segundos
+}
+
+/**
+ * Pantallas finales (P-57): "Ayuda en camino", "Nadie atendió", "No pudimos avisar", falsa alarma,
+ * cancelada y prueba. El texto lo decide [desenlaceDe]; acá solo se dibuja.
+ *
+ * Si la persona puede seguir sin ayuda, la pantalla es roja y ofrece abrir el marcador con el
+ * número de emergencias configurado. Android no deja llamar solo: la persona confirma la llamada.
+ */
+@Composable
+fun AlertaFinalizadaScreen(
+    estado: EstadoAlerta.Finalizada,
+    numeroEmergencia: NumeroEmergencia,
+    onLlamarEmergencias: () -> Unit,
+    onVolver: () -> Unit,
+) {
+    val desenlace = desenlaceDe(estado)
+    val colores = MaterialTheme.colorScheme
+    // Rojo claro solo si la persona puede seguir sin ayuda; si no, el fondo normal de la app,
+    // que transmite calma ("Ayuda en camino", "Alerta cancelada", "Prueba terminada").
+    val fondo = if (desenlace.ofrecerEmergencias) colores.errorContainer else colores.surface
+    val texto = if (desenlace.ofrecerEmergencias) colores.onErrorContainer else colores.onSurface
+    val colorTitulo = if (desenlace.ofrecerEmergencias) colores.onErrorContainer else colores.primary
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(fondo)
+            .safeDrawingPadding()
+            .padding(Medidas.Margen),
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                desenlace.titulo,
+                color = colorTitulo,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Polite
+                },
+            )
+            if (desenlace.detalle.isNotBlank()) {
+                Text(desenlace.detalle, color = texto, style = MaterialTheme.typography.bodyLarge)
+            }
+            estado.progreso?.smsFallidos?.forEach {
+                Text(
+                    "No pudimos enviarle el SMS a ${it.contacto.nombre}: revisá su número.",
+                    color = colores.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.padding(top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (desenlace.ofrecerEmergencias) {
+                Button(
+                    onClick = onLlamarEmergencias,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Medidas.BotonAlerta)
+                        .semantics { contentDescription = "Llamar al ${numeroEmergencia.numero}. Abre el teléfono con el número cargado." },
+                    colors = ButtonDefaults.buttonColors(containerColor = colores.error, contentColor = colores.onError),
+                ) {
+                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                    Text("Llamar al ${numeroEmergencia.etiqueta}", style = MaterialTheme.typography.titleLarge)
+                }
+            }
+            OutlinedButton(
+                onClick = onVolver,
+                modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
+                border = BorderStroke(2.dp, texto),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = texto),
+            ) { Text("Volver al inicio", style = MaterialTheme.typography.titleMedium) }
+        }
     }
 }
 
@@ -304,5 +442,48 @@ private fun EstasBienPreview() {
 private fun EstasBienModoPruebaPreview() {
     EstoyBienTheme {
         EstasBienScreen(segundosRestantes = 20, segundosTotales = 20, esPrueba = true, onEstoyBien = {}, onNecesitoAyuda = {})
+    }
+}
+
+private val juanPreview = ContactoEmergencia(id = 1, nombre = "Juan (hijo)", telefono = "1160317745", prioridad = 1)
+private val anaPreview = ContactoEmergencia(id = 2, nombre = "Ana", telefono = "1155238841", prioridad = 2)
+
+@Preview(showBackground = true)
+@Composable
+private fun AvisandoPreview() {
+    EstoyBienTheme {
+        AvisandoScreen(
+            progreso = ProgresoAlerta(
+                eventoId = 1,
+                buscandoUbicacion = false,
+                sms = listOf(AvisoContacto(juanPreview, EstadoAviso.ENVIADO), AvisoContacto(anaPreview, EstadoAviso.ENVIADO)),
+                llamadas = listOf(AvisoContacto(juanPreview), AvisoContacto(anaPreview)),
+                llamadaActual = 0,
+            ),
+            onCancelar = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun NadieAtendioPreview() {
+    EstoyBienTheme {
+        AlertaFinalizadaScreen(
+            estado = EstadoAlerta.Finalizada(
+                caida = PosibleCaida(Instant.EPOCH, magnitudImpactoG = 3f, actividad = Actividad.QUIETO),
+                respuesta = RespuestaAlerta.SIN_RESPUESTA,
+                resultado = ResultadoEvento.NADIE_ATENDIO,
+                progreso = ProgresoAlerta(
+                    eventoId = 1,
+                    sms = listOf(AvisoContacto(juanPreview, EstadoAviso.ENVIADO)),
+                    llamadas = listOf(AvisoContacto(juanPreview, EstadoAviso.NO_ATENDIDA)),
+                    resultado = ResultadoEvento.NADIE_ATENDIO,
+                ),
+            ),
+            numeroEmergencia = NumeroEmergencia.POLICIA_911,
+            onLlamarEmergencias = {},
+            onVolver = {},
+        )
     }
 }
