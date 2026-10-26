@@ -39,7 +39,7 @@ class GuardarPerfilUseCase @Inject constructor(
 
 enum class ErrorContacto { NOMBRE_VACIO, TELEFONO_INVALIDO, LIMITE_ALCANZADO, ULTIMO_CONTACTO_CON_MONITOREO }
 
-/** RF01: alta, edición, baja y orden de prioridad de los contactos de emergencia (1 a 5). */
+/** RF01: alta, edición, baja y orden de prioridad de los contactos de emergencia (1 a 3). */
 class GestionarContactosUseCase @Inject constructor(
     private val contactosRepository: ContactosRepository,
     private val ajustesRepository: AjustesRepository,

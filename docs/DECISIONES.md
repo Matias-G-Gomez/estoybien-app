@@ -8,7 +8,7 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 
 | Tema | Preentrega | Ahora | Motivo | Estado |
 | --- | --- | --- | --- | --- |
-| Cantidad de contactos | 1 a 5 | **1 a 3** | Con ~30 s por llamada, 5 contactos demoran 2,5 min antes de escalar; con 3, 1,5 min. Elegir entre menos personas es más simple | ⏳ P-18 |
+| Cantidad de contactos | 1 a 5 | **1 a 3** | Con ~30 s por llamada, 5 contactos demoran 2,5 min antes de escalar; con 3, 1,5 min. Elegir entre menos personas es más simple | ✅ P-18 |
 | Flujo de la alerta | Sin respuesta → solo SMS. "Me caí" → llamadas | **Siempre SMS + llamadas** (y 911/107 al final) | Si la persona no responde puede estar inconsciente: es cuando más hace falta la llamada | ⏳ P-11 |
 | Escalamiento al 911 / 107 | Fuera de alcance | **Si nadie atiende, se abre el marcador con el número cargado** (configurable 911 o 107) | Requisito del equipo. Android no deja que una app llame sola a emergencias (ver [LIMITACIONES.md](LIMITACIONES.md)) | ⏳ P-12 · número configurable ✅ |
 | Botón "Pedir ayuda" | No existía | **Botón en Inicio, con confirmación** | La persona puede necesitar ayuda sin haberse caído o sin que el sensor lo detecte | ✅ P-16 |

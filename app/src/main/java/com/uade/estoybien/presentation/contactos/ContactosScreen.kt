@@ -47,7 +47,7 @@ import com.uade.estoybien.presentation.componentes.Cargando
 import com.uade.estoybien.presentation.componentes.EstadoVacio
 import com.uade.estoybien.presentation.theme.Medidas
 
-/** RF01: hasta 5 contactos ordenados por prioridad. El contacto 1 es el primero al que se llama. */
+/** RF01: hasta 3 contactos ordenados por prioridad. El contacto 1 es el primero al que se llama. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactosScreen(

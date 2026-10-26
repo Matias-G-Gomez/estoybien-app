@@ -9,7 +9,7 @@ data class ContactoEmergencia(
     val prioridad: Int = 0,
 ) {
     companion object {
-        const val MAX_CONTACTOS = 5
+        const val MAX_CONTACTOS = 3
     }
 }
 
