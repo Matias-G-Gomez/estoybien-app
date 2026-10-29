@@ -9,13 +9,15 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 | Tema | Preentrega | Ahora | Motivo | Estado |
 | --- | --- | --- | --- | --- |
 | Cantidad de contactos | 1 a 5 | **1 a 3** | Con ~30 s por llamada, 5 contactos demoran 2,5 min antes de escalar; con 3, 1,5 min. Elegir entre menos personas es más simple | ✅ P-18 |
-| Flujo de la alerta | Sin respuesta → solo SMS. "Me caí" → llamadas | **Siempre SMS + llamadas** (y 911/107 al final) | Si la persona no responde puede estar inconsciente: es cuando más hace falta la llamada | ⏳ P-11 |
-| Escalamiento al 911 / 107 | Fuera de alcance | **Si nadie atiende, se abre el marcador con el número cargado** (configurable 911 o 107) | Requisito del equipo. Android no deja que una app llame sola a emergencias (ver [LIMITACIONES.md](LIMITACIONES.md)) | ⏳ P-12 · número configurable ✅ |
+| Flujo de la alerta | Sin respuesta → solo SMS. "Me caí" → llamadas | **Siempre SMS + llamadas** (y 911/107 al final) | Si la persona no responde puede estar inconsciente: es cuando más hace falta la llamada | ✅ P-11 |
+| Escalamiento al 911 / 107 | Fuera de alcance | **Si nadie atiende, se abre el marcador con el número cargado** (configurable 911 o 107). Sin contactos o en "solo emergencias" se va directo | Requisito del equipo. Android no deja que una app llame sola a emergencias (ver [LIMITACIONES.md](LIMITACIONES.md)) | ✅ P-12 · ⏳ altavoz (P-33) |
+| Cancelar la alerta | Corta sin avisar | **Corta y manda un SMS de falsa alarma** a quienes ya recibieron un SMS o una llamada | Evita que el familiar salga corriendo por nada | ✅ P-15 |
+| Nombre de la app | EstoyBien | **EstoyBien** (se descartó "Cuidado", del diseño) | Decisión del equipo | ✅ |
 | Botón "Pedir ayuda" | No existía | **Botón en Inicio, con confirmación** | La persona puede necesitar ayuda sin haberse caído o sin que el sensor lo detecte | ✅ P-16 |
 | Cuenta regresiva | 30 s, deslizador de 15 a 60 s | **20 s, opciones 15 / 20 / 30 s** | Más rápido, y elegir entre 3 opciones es más fácil que un deslizador | ✅ P-19 |
 | Pantalla de confirmación | "¿Te caíste?", dos botones de 96 dp | **"¿Estás bien?"**, "Estoy bien" de 120 dp y "Necesito ayuda" de 72 dp | La mayoría de las detecciones son falsas alarmas: la acción más probable tiene que ser la más fácil de tocar (ley de Fitts) | ✅ P-55 |
 | Alarma | Activable en Ajustes | **Siempre activa** | Es la forma de notar la alerta (RNF07); permitir apagarla le quita sentido | ✅ P-59 |
-| Texto del SMS | Editable | **Fijo**, con vista previa en Ajustes | Evita mensajes vacíos o confusos en una emergencia | ✅ vista previa (P-59) · ⏳ textos finales (P-17) |
+| Texto del SMS | Editable | **Fijo**, con vista previa en Ajustes | Evita mensajes vacíos o confusos en una emergencia | ✅ vista previa (P-59) · ✅ textos (P-17) · ⏳ quitar el texto editable de DataStore (P-37) |
 | Perfil y datos médicos | Sí | **Se mantiene** | El nombre identifica a la persona en el SMS y los datos médicos ayudan a quien asiste | ✅ |
 | Carga de contactos | Agenda o manual | **Se mantienen las dos** | Si el familiar no está agendado, la persona no queda bloqueada | ✅ |
 

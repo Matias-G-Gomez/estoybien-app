@@ -83,10 +83,44 @@ class DesenlaceTest {
     }
 
     @Test
-    fun `si se cancelo recuerda avisar a los contactos`() {
+    fun `si se cancelo sin avisar a nadie lo dice`() {
         val d = desenlaceDe(finalizada(ResultadoEvento.CANCELADA, respuesta = RespuestaAlerta.ME_CAI))
 
         assertEquals("Alerta cancelada", d.titulo)
+        assertTrue(d.detalle.contains("No habíamos avisado a nadie"))
         assertFalse(d.ofrecerEmergencias)
+    }
+
+    @Test
+    fun `si se cancelo despues de avisar dice que les manda la falsa alarma`() {
+        val d = desenlaceDe(
+            finalizada(
+                ResultadoEvento.CANCELADA,
+                sms = listOf(AvisoContacto(juan, EstadoAviso.ENVIADO), AvisoContacto(ana, EstadoAviso.FALLIDO)),
+                llamadas = listOf(AvisoContacto(juan, EstadoAviso.NO_ATENDIDA), AvisoContacto(ana)),
+            ),
+        )
+
+        assertTrue(d.detalle.contains("1 contacto para avisarles que estás bien"))
+    }
+
+    @Test
+    fun `si se escalo a emergencias pide tocar Llamar`() {
+        val d = desenlaceDe(
+            finalizada(ResultadoEvento.EMERGENCIAS, sms = listOf(AvisoContacto(juan, EstadoAviso.ENVIADO))),
+        )
+
+        assertEquals("Nadie atendió", d.titulo)
+        assertTrue(d.detalle.contains("tocá Llamar"))
+        assertTrue(d.ofrecerEmergencias)
+    }
+
+    @Test
+    fun `sin contactos se escala a emergencias sin afirmar que se aviso`() {
+        val d = desenlaceDe(finalizada(ResultadoEvento.EMERGENCIAS))
+
+        assertEquals("Llamá al 911", d.titulo)
+        assertFalse(d.detalle.contains("Enviamos"))
+        assertTrue(d.ofrecerEmergencias)
     }
 }

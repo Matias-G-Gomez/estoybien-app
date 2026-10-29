@@ -151,6 +151,24 @@ class AlertasRepositoryImpl @Inject constructor(
         return if (duracion > 0) ResultadoLlamada.ATENDIDA else ResultadoLlamada.NO_ATENDIDA
     }
 
+    /**
+     * ACTION_DIAL no necesita permisos y nunca llama solo: la persona confirma la llamada.
+     * Así ni una prueba ni un error pueden generar una llamada real al 911.
+     * TODO(P-33): altavoz y, si se aprueba en P-01, llamada directa con ROLE_DIALER.
+     */
+    override suspend fun abrirMarcadorEmergencia(numero: String): Boolean = withContext(Dispatchers.Main) {
+        try {
+            context.startActivity(
+                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", numero, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo abrir el marcador de emergencias", e)
+            false
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private fun estadosDeLlamada(): Flow<Int> = callbackFlow {
         val telephony = context.getSystemService(TelephonyManager::class.java)

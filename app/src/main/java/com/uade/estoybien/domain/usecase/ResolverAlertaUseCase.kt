@@ -11,11 +11,11 @@ import javax.inject.Inject
 /**
  * RF03: decide qué hacer con la respuesta de "¿Te caíste?".
  * "Estoy bien" registra una falsa alarma; "Me caí" y sin respuesta disparan la misma
- * escalada: SMS a todos y llamadas en cascada.
+ * escalada: SMS a todos, llamadas en cascada y, si nadie atiende, emergencias.
  */
 class ResolverAlertaUseCase @Inject constructor(
     private val eventosRepository: EventosRepository,
-    private val enviarAlerta: EnviarAlertaUseCase,
+    private val escalarAlerta: EscalarAlertaUseCase,
 ) {
     suspend operator fun invoke(
         caida: PosibleCaida,
@@ -33,6 +33,6 @@ class ResolverAlertaUseCase @Inject constructor(
             )
             ResultadoEvento.FALSA_ALARMA
         }
-        RespuestaAlerta.ME_CAI, RespuestaAlerta.SIN_RESPUESTA -> enviarAlerta(caida, alActualizar)
+        RespuestaAlerta.ME_CAI, RespuestaAlerta.SIN_RESPUESTA -> escalarAlerta(caida, alActualizar)
     }
 }

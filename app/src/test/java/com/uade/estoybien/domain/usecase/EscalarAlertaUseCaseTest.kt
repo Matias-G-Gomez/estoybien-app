@@ -1,0 +1,329 @@
+package com.uade.estoybien.domain.usecase
+
+import com.uade.estoybien.domain.model.Actividad
+import com.uade.estoybien.domain.model.Ajustes
+import com.uade.estoybien.domain.model.ContactoEmergencia
+import com.uade.estoybien.domain.model.EstadoAviso
+import com.uade.estoybien.domain.model.EstadoSenal
+import com.uade.estoybien.domain.model.EventoCaida
+import com.uade.estoybien.domain.model.IntentoAviso
+import com.uade.estoybien.domain.model.NumeroEmergencia
+import com.uade.estoybien.domain.model.Perfil
+import com.uade.estoybien.domain.model.PosibleCaida
+import com.uade.estoybien.domain.model.ProgresoAlerta
+import com.uade.estoybien.domain.model.ResultadoEvento
+import com.uade.estoybien.domain.model.ResultadoLlamada
+import com.uade.estoybien.domain.model.TipoAviso
+import com.uade.estoybien.domain.model.Ubicacion
+import com.uade.estoybien.domain.repository.AjustesRepository
+import com.uade.estoybien.domain.repository.AlertasRepository
+import com.uade.estoybien.domain.repository.ContactosRepository
+import com.uade.estoybien.domain.repository.EstadoSenalRepository
+import com.uade.estoybien.domain.repository.EventosRepository
+import com.uade.estoybien.domain.repository.PerfilRepository
+import com.uade.estoybien.domain.repository.UbicacionRepository
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+
+/**
+ * P-71: la escalada completa con fakes y tiempo virtual (los reintentos de 15 s no demoran el test).
+ * Ninguno de estos tests toca el teléfono: el "marcador" y los SMS son listas en memoria.
+ */
+class EscalarAlertaUseCaseTest {
+
+    private val hora = Instant.parse("2026-10-20T13:30:00Z")
+    private val clock = Clock.fixed(hora, ZoneId.of("America/Argentina/Buenos_Aires"))
+    private val caida = PosibleCaida(hora, magnitudImpactoG = 3f, actividad = Actividad.QUIETO)
+
+    private val juan = ContactoEmergencia(id = 1, nombre = "Juan", telefono = "1111", prioridad = 1)
+    private val ana = ContactoEmergencia(id = 2, nombre = "Ana", telefono = "2222", prioridad = 2)
+    private val luis = ContactoEmergencia(id = 3, nombre = "Luis", telefono = "3333", prioridad = 3)
+
+    private val alertas = FakeAlertas()
+    private val eventos = FakeEventos()
+    private val senal = FakeSenal()
+    private val ubicacion = FakeUbicacion()
+    private val progresos = mutableListOf<ProgresoAlerta>()
+
+    private fun escalar(
+        contactos: List<ContactoEmergencia> = listOf(juan, ana, luis),
+        ajustes: Ajustes = Ajustes(),
+    ) = EscalarAlertaUseCase(
+        perfilRepository = FakePerfil(Perfil(nombre = "Rosa")),
+        contactosRepository = FakeContactos(contactos),
+        ajustesRepository = FakeAjustes(ajustes),
+        eventosRepository = eventos,
+        ubicacionRepository = ubicacion,
+        alertasRepository = alertas,
+        estadoSenalRepository = senal,
+        construirMensajeSms = ConstruirMensajeSms(clock),
+        clock = clock,
+    )
+
+    private suspend fun TestScope.ejecutar(
+        contactos: List<ContactoEmergencia> = listOf(juan, ana, luis),
+        ajustes: Ajustes = Ajustes(),
+    ): ResultadoEvento {
+        val resultado = escalar(contactos, ajustes)(caida) { progresos += it }
+        advanceUntilIdle()
+        return resultado
+    }
+
+    @Test
+    fun `si atiende el primero no llama a nadie mas ni a emergencias`() = runTest {
+        alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
+
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.LLAMADA_ATENDIDA, resultado)
+        assertEquals(listOf("1111"), alertas.llamadas)
+        assertEquals(setOf("1111", "2222", "3333"), alertas.smsA().toSet())
+        assertTrue(alertas.marcador.isEmpty())
+        assertEquals(ResultadoEvento.LLAMADA_ATENDIDA, eventos.resultado)
+    }
+
+    @Test
+    fun `si atiende el tercero llama en orden`() = runTest {
+        alertas.respuestas["3333"] = ResultadoLlamada.ATENDIDA
+
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.LLAMADA_ATENDIDA, resultado)
+        assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
+        assertTrue(alertas.marcador.isEmpty())
+        assertEquals(luis, progresos.last().contactoQueAtendio)
+    }
+
+    @Test
+    fun `si nadie atiende manda el segundo SMS y abre el marcador de emergencias`() = runTest {
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.EMERGENCIAS, resultado)
+        assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
+        assertEquals(listOf("911"), alertas.marcador)
+        val segundos = alertas.sms.filter { it.second.contains("nadie atendió") }
+        assertEquals(setOf("1111", "2222", "3333"), segundos.map { it.first }.toSet())
+        assertTrue(segundos.first().second.contains("Estamos llamando al 911"))
+        val emergencia = eventos.intentos.single { it.tipo == TipoAviso.EMERGENCIA }
+        assertEquals(EstadoAviso.ENVIADO, emergencia.estado)
+        assertEquals(EstadoAviso.ENVIADO, progresos.last().emergencia)
+    }
+
+    @Test
+    fun `usa el numero de emergencias elegido en ajustes`() = runTest {
+        ejecutar(ajustes = Ajustes(numeroEmergencia = NumeroEmergencia.SAME_107))
+
+        assertEquals(listOf("107"), alertas.marcador)
+    }
+
+    @Test
+    fun `sin contactos va directo a emergencias`() = runTest {
+        val resultado = ejecutar(contactos = emptyList())
+
+        assertEquals(ResultadoEvento.EMERGENCIAS, resultado)
+        assertTrue(alertas.sms.isEmpty())
+        assertTrue(alertas.llamadas.isEmpty())
+        assertEquals(listOf("911"), alertas.marcador)
+    }
+
+    @Test
+    fun `sin contactos y sin poder abrir el marcador no se pudo avisar`() = runTest {
+        alertas.marcadorDisponible = false
+
+        val resultado = ejecutar(contactos = emptyList())
+
+        assertEquals(ResultadoEvento.AVISO_FALLIDO, resultado)
+    }
+
+    @Test
+    fun `en solo emergencias no llama a los contactos y va al 911`() = runTest {
+        senal.estado = EstadoSenal.SOLO_EMERGENCIAS
+        alertas.smsDisponible = false
+
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.EMERGENCIAS, resultado)
+        assertTrue(alertas.llamadas.isEmpty())
+        assertEquals(listOf("911"), alertas.marcador)
+        // Sin servicio el 2.º SMS no sale: ni se intenta.
+        assertTrue(alertas.sms.none { it.second.contains("nadie atendió") })
+    }
+
+    @Test
+    fun `sin senal no llama ni abre el marcador y reintenta los SMS`() = runTest {
+        senal.estado = EstadoSenal.SIN_SERVICIO
+        alertas.smsDisponible = false
+
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.AVISO_FALLIDO, resultado)
+        assertTrue(alertas.llamadas.isEmpty())
+        assertTrue(alertas.marcador.isEmpty())
+        // 1 intento + 3 reintentos por contacto.
+        assertEquals(4 * 3, alertas.sms.size)
+        assertTrue(eventos.intentos.filter { it.tipo == TipoAviso.SMS }.all { it.estado == EstadoAviso.FALLIDO && it.reintentos == 3 })
+    }
+
+    @Test
+    fun `sin senal pero con algun SMS enviado queda como SMS enviado`() = runTest {
+        senal.estado = EstadoSenal.SIN_SERVICIO
+
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.SMS_ENVIADO, resultado)
+        assertTrue(alertas.llamadas.isEmpty())
+    }
+
+    @Test
+    fun `cancelar durante una llamada avisa la falsa alarma a quienes ya se enteraron`() = runTest {
+        alertas.llamadaQueNoTermina = "2222"
+        alertas.smsFallan += "3333"
+
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        advanceUntilIdle()
+        assertEquals(listOf("1111", "2222"), alertas.llamadas)
+
+        trabajo.cancel()
+        advanceUntilIdle()
+
+        assertEquals(ResultadoEvento.CANCELADA, eventos.resultado)
+        val falsaAlarma = alertas.sms.filter { it.second.contains("falsa alarma") }
+        // Juan: SMS y llamada. Ana: SMS (su llamada no terminó). Luis: su SMS nunca salió.
+        assertEquals(setOf("1111", "2222"), falsaAlarma.map { it.first }.toSet())
+        assertTrue(falsaAlarma.first().second.startsWith("Rosa está bien"))
+    }
+
+    @Test
+    fun `cancelar antes de que salga algun aviso no manda falsa alarma`() = runTest {
+        ubicacion.demoraMs = 10_000
+        alertas.llamadaQueNoTermina = "1111"
+
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        advanceTimeBy(1_000)
+        runCurrent()
+        trabajo.cancel()
+        advanceUntilIdle()
+
+        assertEquals(ResultadoEvento.CANCELADA, eventos.resultado)
+        assertTrue(alertas.sms.isEmpty())
+    }
+
+    @Test
+    fun `el SMS de alerta lleva la ubicacion`() = runTest {
+        ubicacion.ubicacion = Ubicacion(-34.6037, -58.3816)
+        alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
+
+        ejecutar()
+
+        assertTrue(alertas.sms.all { it.second.contains("maps.google.com") })
+        assertNull(progresos.last().emergencia)
+    }
+
+    // --- Fakes ---
+
+    private class FakeAlertas : AlertasRepository {
+        val sms = mutableListOf<Pair<String, String>>()
+        val llamadas = mutableListOf<String>()
+        val marcador = mutableListOf<String>()
+        val respuestas = mutableMapOf<String, ResultadoLlamada>()
+        val smsFallan = mutableSetOf<String>()
+        var smsDisponible = true
+        var marcadorDisponible = true
+        var llamadaQueNoTermina: String? = null
+
+        fun smsA(): List<String> = sms.map { it.first }
+
+        override suspend fun enviarSms(telefono: String, mensaje: String): Boolean {
+            sms += telefono to mensaje
+            return smsDisponible && telefono !in smsFallan
+        }
+
+        override suspend fun llamar(telefono: String): ResultadoLlamada {
+            llamadas += telefono
+            if (telefono == llamadaQueNoTermina) awaitCancellation()
+            return respuestas[telefono] ?: ResultadoLlamada.NO_ATENDIDA
+        }
+
+        override suspend fun abrirMarcadorEmergencia(numero: String): Boolean {
+            marcador += numero
+            return marcadorDisponible
+        }
+    }
+
+    private class FakeEventos : EventosRepository {
+        var resultado: ResultadoEvento? = null
+        val intentos = mutableListOf<IntentoAviso>()
+
+        override val eventos: Flow<List<EventoCaida>> = flowOf(emptyList())
+        override fun observarEvento(id: Long): Flow<EventoCaida?> = flowOf(null)
+        override suspend fun crearEvento(evento: EventoCaida): Long {
+            resultado = evento.resultado
+            return 1
+        }
+        override suspend fun actualizarResultado(eventoId: Long, resultado: ResultadoEvento) {
+            this.resultado = resultado
+        }
+        override suspend fun actualizarUbicacion(eventoId: Long, ubicacion: Ubicacion) = Unit
+        override suspend fun registrarIntento(intento: IntentoAviso): Long {
+            intentos += intento.copy(id = intentos.size + 1L)
+            return intentos.size.toLong()
+        }
+        override suspend fun actualizarIntento(intentoId: Long, estado: EstadoAviso, reintentos: Int) {
+            val i = (intentoId - 1).toInt()
+            intentos[i] = intentos[i].copy(estado = estado, reintentos = reintentos)
+        }
+    }
+
+    private class FakeSenal : EstadoSenalRepository {
+        var estado = EstadoSenal.CON_SERVICIO
+        override suspend fun estadoActual() = estado
+    }
+
+    private class FakeUbicacion : UbicacionRepository {
+        var ubicacion: Ubicacion? = null
+        var demoraMs = 0L
+        override suspend fun obtenerUbicacionActual(): Ubicacion? {
+            delay(demoraMs)
+            return ubicacion
+        }
+    }
+
+    private class FakePerfil(perfil: Perfil) : PerfilRepository {
+        override val perfil: Flow<Perfil?> = flowOf(perfil)
+        override suspend fun guardar(perfil: Perfil) = Unit
+    }
+
+    private class FakeContactos(private val lista: List<ContactoEmergencia>) : ContactosRepository {
+        override val contactos: Flow<List<ContactoEmergencia>> = flowOf(lista)
+        override suspend fun obtenerContactos() = lista
+        override suspend fun obtenerContacto(id: Long) = lista.firstOrNull { it.id == id }
+        override suspend fun guardar(contacto: ContactoEmergencia) = contacto.id
+        override suspend fun eliminar(id: Long) = Unit
+        override suspend fun reordenar(idsEnOrden: List<Long>) = Unit
+    }
+
+    private class FakeAjustes(ajustes: Ajustes) : AjustesRepository {
+        private val estado = MutableStateFlow(ajustes)
+        override val ajustes: Flow<Ajustes> = estado.map { it }
+        override suspend fun actualizar(cambio: (Ajustes) -> Ajustes) {
+            estado.value = cambio(estado.value)
+        }
+    }
+}

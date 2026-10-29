@@ -66,6 +66,7 @@ fun ResultadoEvento.texto(): String = when (this) {
     ResultadoEvento.SMS_ENVIADO -> "SMS enviado"
     ResultadoEvento.LLAMADA_ATENDIDA -> "Llamada atendida"
     ResultadoEvento.NADIE_ATENDIO -> "Nadie atendió"
+    ResultadoEvento.EMERGENCIAS -> "Se llamó a emergencias"
     ResultadoEvento.AVISO_FALLIDO -> "No se pudo avisar"
     ResultadoEvento.CANCELADA -> "Cancelada"
 }

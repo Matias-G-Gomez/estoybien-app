@@ -1,0 +1,69 @@
+package com.uade.estoybien.domain.alerta
+
+import com.uade.estoybien.domain.model.EstadoSenal
+import com.uade.estoybien.domain.model.PasoEscalamiento
+import com.uade.estoybien.domain.model.PasoEscalamiento.Emergencia
+import com.uade.estoybien.domain.model.PasoEscalamiento.EnviandoSms
+import com.uade.estoybien.domain.model.PasoEscalamiento.Finalizada
+import com.uade.estoybien.domain.model.PasoEscalamiento.Llamando
+import com.uade.estoybien.domain.model.ResultadoEvento
+import com.uade.estoybien.domain.model.ResultadoLlamada
+
+/**
+ * Decide el siguiente paso de la escalada (P-10) según el resultado del anterior y la señal.
+ *
+ * Es pura (sin Android, sin corrutinas, sin repositorios) para poder testear cada camino.
+ * La ejecuta [com.uade.estoybien.domain.usecase.EscalarAlertaUseCase].
+ *
+ * Reglas (PENDIENTES §3.4 y §4.1):
+ * - Sin contactos se va directo a emergencias.
+ * - En "solo emergencias" no salen SMS ni llamadas a contactos, pero sí el 911: se va directo.
+ * - Sin ninguna señal no sale nada: se termina y los SMS siguen reintentándose.
+ * - Si nadie atiende la cascada, se escala a emergencias.
+ */
+object PoliticaDeEscalamiento {
+
+    /** Con contactos, los SMS se lanzan siempre: si no hay señal quedan reintentándose. */
+    fun primerPaso(cantidadContactos: Int): PasoEscalamiento =
+        if (cantidadContactos == 0) Emergencia else EnviandoSms
+
+    /** Los SMS ya se lanzaron (se envían en segundo plano); falta decidir si se llama. */
+    fun despuesDeEnviarSms(senal: EstadoSenal): PasoEscalamiento = when (senal) {
+        EstadoSenal.CON_SERVICIO -> Llamando(0)
+        EstadoSenal.SOLO_EMERGENCIAS -> Emergencia
+        EstadoSenal.SIN_SERVICIO -> Finalizada(ResultadoEvento.PENDIENTE)
+    }
+
+    fun despuesDeLlamar(
+        indice: Int,
+        resultado: ResultadoLlamada,
+        cantidadContactos: Int,
+        senal: EstadoSenal,
+    ): PasoEscalamiento = when {
+        resultado == ResultadoLlamada.ATENDIDA -> Finalizada(ResultadoEvento.LLAMADA_ATENDIDA)
+        senal == EstadoSenal.SIN_SERVICIO -> Finalizada(ResultadoEvento.PENDIENTE)
+        senal == EstadoSenal.SOLO_EMERGENCIAS -> Emergencia
+        indice + 1 < cantidadContactos -> Llamando(indice + 1)
+        else -> Emergencia
+    }
+
+    /**
+     * Después de intentar abrir el marcador de emergencias. Si no se pudo, el resultado
+     * depende de si antes se intentó avisar a alguien.
+     */
+    fun despuesDeEmergencia(abrioMarcador: Boolean, cantidadContactos: Int): Finalizada = when {
+        abrioMarcador -> Finalizada(ResultadoEvento.EMERGENCIAS)
+        cantidadContactos == 0 -> Finalizada(ResultadoEvento.AVISO_FALLIDO)
+        else -> Finalizada(ResultadoEvento.NADIE_ATENDIO)
+    }
+
+    /**
+     * Resultado que se guarda cuando terminan también los SMS.
+     * [ResultadoEvento.PENDIENTE] (sin señal) se resuelve según si al final salió algún SMS.
+     */
+    fun resultadoFinal(paso: Finalizada, smsEnviados: Int): ResultadoEvento = when {
+        paso.resultado != ResultadoEvento.PENDIENTE -> paso.resultado
+        smsEnviados > 0 -> ResultadoEvento.SMS_ENVIADO
+        else -> ResultadoEvento.AVISO_FALLIDO
+    }
+}
