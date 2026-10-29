@@ -4,10 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uade.estoybien.domain.alerta.CoordinadorAlerta
 import com.uade.estoybien.domain.model.EstadoAlerta
+import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.RespuestaAlerta
+import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.presentation.servicio.Notificaciones
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -16,9 +21,15 @@ import javax.inject.Inject
 class AlertaViewModel @Inject constructor(
     private val coordinador: CoordinadorAlerta,
     private val notificaciones: Notificaciones,
+    ajustesRepository: AjustesRepository,
 ) : ViewModel() {
 
     val estado: StateFlow<EstadoAlerta> = coordinador.estado
+
+    /** Número elegido en Ajustes (911 o 107), para el botón "Llamar" de la pantalla final (P-57). */
+    val numeroEmergencia: StateFlow<NumeroEmergencia> = ajustesRepository.ajustes
+        .map { it.numeroEmergencia }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, NumeroEmergencia.POLICIA_911)
 
     init {
         // Una vez respondida, la notificación de pantalla completa ya no hace falta.
