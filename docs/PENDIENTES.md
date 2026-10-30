@@ -15,8 +15,8 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | Estado | Tareas |
 |---|---|
 | ✅ Hechas (15) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-54, P-55, P-56, P-57, P-59, P-71, P-75 |
-| 🟡 Parciales (8) | P-20, P-31, P-33, P-37, P-60, P-72, P-76, P-77 |
-| ⏳ Pendientes (22) | P-01, P-02, P-03, P-13, P-14, P-30, P-32, P-34, P-35, P-36, P-38, P-50, P-51, P-52, P-53, P-58, P-61, P-62, P-70, P-73, P-74, P-78 |
+| 🟡 Parciales (9) | P-13, P-20, P-31, P-33, P-37, P-60, P-72, P-76, P-77 |
+| ⏳ Pendientes (21) | P-01, P-02, P-03, P-14, P-30, P-32, P-34, P-35, P-36, P-38, P-50, P-51, P-52, P-53, P-58, P-61, P-62, P-70, P-73, P-74, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -28,6 +28,7 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `d43337e` | P-18 |
 | #9 `feature/p56-p57-pidiendo-ayuda` | P-56, P-57 |
 | `feature/p10-p12-p15-p17-p71-escalamiento` | P-10, P-12, P-15, P-17, P-71 (y la base de P-31 y P-33) |
+| `feature/p13-atendio-10s` | P-13 (parcial: solo el umbral de 10 s) |
 
 ---
 
@@ -170,7 +171,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-10 | Reemplazar `EnviarAlertaUseCase` por una **`PoliticaDeEscalamiento`** pura con los pasos `EnviandoSms → Llamando(contacto) → Emergencia → Finalizada`, que decide el siguiente paso según el resultado del anterior y el estado de la señal | A | ✅ rama `feature/p10-…`: `PoliticaDeEscalamiento` + `EscalarAlertaUseCase` |
 | P-11 | Unificar el flujo: "Necesito ayuda" y "sin respuesta" disparan la misma escalada (SMS + llamadas + 911). Eliminar `ModoAlerta` | A | ✅ #7 |
 | P-12 | Paso **Emergencia** (911/107) con 2.º SMS previo; ir directo si hay 0 contactos o si la red está en "solo emergencias" | A | ✅ rama `feature/p10-…` |
-| P-13 | Llamadas con tope de 30 s, criterio de "atendió" ≥ 10 s y confirmación por SMS "OK" (§4.3), con sus tests en `EscalarAlertaUseCaseTest` | A | ⏳ |
+| P-13 | Llamadas con tope de 30 s, criterio de "atendió" ≥ 10 s y confirmación por SMS "OK" (§4.3), con sus tests en `EscalarAlertaUseCaseTest` | A | 🟡 rama `feature/p13-atendio-10s`: criterio de "atendió" ≥ 10 s hecho (`CriterioAtendio` + `CriterioAtendioTest`). Falta el tope de 30 s (depende de P-02) y el "OK" por SMS (P-34), ambos en trabajo futuro |
 | P-14 | **Persistir el paso actual** en cada transición y retomar la alerta al reiniciar el proceso o el teléfono. `ProgresoAlerta.paso` ya tiene el paso; falta guardarlo (depende de P-30) | A | ⏳ |
 | P-15 | Cancelar en cualquier paso → SMS de falsa alarma a los contactos ya avisados | A | ✅ rama `feature/p10-…`: a quienes recibieron un SMS o una llamada |
 | P-16 | Alerta **manual** (`OrigenAlerta.MANUAL`) que salta la cuenta regresiva | A | ✅ #4 (sin `OrigenAlerta`: responde "Necesito ayuda" en el acto; el origen se guarda con P-30) |
