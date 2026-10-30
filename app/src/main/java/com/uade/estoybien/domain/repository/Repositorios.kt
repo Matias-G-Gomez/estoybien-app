@@ -5,6 +5,7 @@ import com.uade.estoybien.domain.model.Ajustes
 import com.uade.estoybien.domain.model.ContactoAgenda
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAviso
+import com.uade.estoybien.domain.model.EstadoSenal
 import com.uade.estoybien.domain.model.EventoCaida
 import com.uade.estoybien.domain.model.IntentoAviso
 import com.uade.estoybien.domain.model.LecturaSensor
@@ -76,6 +77,18 @@ interface AlertasRepository {
     suspend fun enviarSms(telefono: String, mensaje: String): Boolean
     /** Llama y suspende hasta que la llamada termina. */
     suspend fun llamar(telefono: String): ResultadoLlamada
+    /**
+     * Abre el marcador con el número de emergencias cargado (opción A de PENDIENTES §3).
+     * Android no deja que una app común llame sola a emergencias: la persona toca "Llamar".
+     * Devuelve true si se pudo abrir.
+     */
+    suspend fun abrirMarcadorEmergencia(numero: String): Boolean
+}
+
+/** Estado de la red celular para decidir el siguiente paso de la escalada. */
+interface EstadoSenalRepository {
+    // TODO(P-31): exponerlo como StateFlow para reintentar los SMS apenas vuelve la señal.
+    suspend fun estadoActual(): EstadoSenal
 }
 
 /** Alarma sonora, vibración y flash de la pantalla de confirmación (RNF07). */

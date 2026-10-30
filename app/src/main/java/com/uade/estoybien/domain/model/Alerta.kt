@@ -5,6 +5,32 @@ enum class RespuestaAlerta { ESTOY_BIEN, ME_CAI, SIN_RESPUESTA }
 
 enum class ResultadoLlamada { ATENDIDA, NO_ATENDIDA, FALLIDA }
 
+/** Estado de la red celular al decidir el siguiente paso (PENDIENTES §4). */
+enum class EstadoSenal {
+    CON_SERVICIO,
+    /** Sin servicio del operador, pero el teléfono puede llamar a emergencias por otra red. */
+    SOLO_EMERGENCIAS,
+    /** Sin ninguna señal (sótano, modo avión): no sale nada, ni siquiera a emergencias. */
+    SIN_SERVICIO,
+}
+
+/**
+ * Pasos de la escalada (P-10): `EnviandoSms → Llamando(contacto) → Emergencia → Finalizada`.
+ * Qué paso sigue lo decide [com.uade.estoybien.domain.alerta.PoliticaDeEscalamiento].
+ */
+sealed interface PasoEscalamiento {
+    /** Se lanzan los SMS a todos los contactos; salen en paralelo con las llamadas. */
+    data object EnviandoSms : PasoEscalamiento
+
+    /** [indice] es la posición del contacto en la cascada, empezando en 0. */
+    data class Llamando(val indice: Int) : PasoEscalamiento
+
+    /** 2.º SMS a los contactos y marcador con el 911 / 107 cargado (P-12). */
+    data object Emergencia : PasoEscalamiento
+
+    data class Finalizada(val resultado: ResultadoEvento) : PasoEscalamiento
+}
+
 data class AvisoContacto(
     val contacto: ContactoEmergencia,
     val estado: EstadoAviso = EstadoAviso.PENDIENTE,
@@ -18,14 +44,32 @@ data class ProgresoAlerta(
     val ubicacion: Ubicacion? = null,
     val sms: List<AvisoContacto> = emptyList(),
     val llamadas: List<AvisoContacto> = emptyList(),
-    /** Índice en [llamadas] del contacto al que se está llamando, o null si no hay llamada en curso. */
-    val llamadaActual: Int? = null,
+    val paso: PasoEscalamiento = PasoEscalamiento.EnviandoSms,
+    val numeroEmergencia: NumeroEmergencia = NumeroEmergencia.POLICIA_911,
+    /** null mientras no se llegó al paso de emergencia; ENVIADO si se abrió el marcador. */
+    val emergencia: EstadoAviso? = null,
     val resultado: ResultadoEvento = ResultadoEvento.PENDIENTE,
 ) {
+    /** Índice en [llamadas] del contacto al que se está llamando, o null si no hay llamada en curso. */
+    val llamadaActual: Int? get() = (paso as? PasoEscalamiento.Llamando)?.indice
+
     val smsEnviados: Int get() = sms.count { it.estado == EstadoAviso.ENVIADO }
     val smsFallidos: List<AvisoContacto> get() = sms.filter { it.estado == EstadoAviso.FALLIDO }
     val contactoQueAtendio: ContactoEmergencia?
         get() = llamadas.firstOrNull { it.estado == EstadoAviso.ATENDIDA }?.contacto
+
+    /**
+     * Contactos que ya se enteraron de algo: les llegó el SMS o les sonó el teléfono.
+     * Son los que reciben el SMS de falsa alarma si la persona cancela (P-15).
+     */
+    val contactosAvisados: List<ContactoEmergencia>
+        get() {
+            val conSms = sms.filter { it.estado == EstadoAviso.ENVIADO }.map { it.contacto }
+            val llamados = llamadas
+                .filter { it.estado == EstadoAviso.ATENDIDA || it.estado == EstadoAviso.NO_ATENDIDA }
+                .map { it.contacto }
+            return (conSms + llamados).distinctBy { it.id }
+        }
 }
 
 /** Estado global de una alerta. Lo publica [com.uade.estoybien.domain.alerta.CoordinadorAlerta]. */

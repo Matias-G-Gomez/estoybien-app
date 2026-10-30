@@ -54,7 +54,10 @@ class CoordinadorAlerta(
         respuestaPendiente?.complete(respuesta)
     }
 
-    /** "Ya estoy bien" mientras se está avisando: corta la cascada. */
+    /**
+     * "Ya estoy bien" mientras se está avisando: corta la escalada en el paso en que esté.
+     * A quienes ya se enteraron les sale el SMS de falsa alarma (P-15, ver [com.uade.estoybien.domain.usecase.EscalarAlertaUseCase]).
+     */
     fun cancelar() {
         synchronized(lock) {
             val actual = _estado.value as? EstadoAlerta.Avisando ?: return

@@ -20,6 +20,8 @@ enum class ResultadoEvento {
     SMS_ENVIADO,
     LLAMADA_ATENDIDA,
     NADIE_ATENDIO,
+    /** Nadie atendió (o no había contactos) y se abrió el marcador con el 911 / 107 (P-12). */
+    EMERGENCIAS,
     /** Ningún SMS pudo salir después de todos los reintentos (por ejemplo, sin señal). */
     AVISO_FALLIDO,
     /** La persona tocó "Ya estoy bien" durante la cascada de llamadas. */
@@ -42,6 +44,7 @@ data class IntentoAviso(
     val reintentos: Int = 0,
 )
 
-enum class TipoAviso { SMS, LLAMADA }
+/** EMERGENCIA: se abrió el marcador con el 911 / 107; la persona confirma la llamada. */
+enum class TipoAviso { SMS, LLAMADA, EMERGENCIA }
 
 enum class EstadoAviso { PENDIENTE, ENVIADO, FALLIDO, ATENDIDA, NO_ATENDIDA }

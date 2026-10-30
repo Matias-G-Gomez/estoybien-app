@@ -55,6 +55,7 @@ import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAlerta
 import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.NumeroEmergencia
+import com.uade.estoybien.domain.model.PasoEscalamiento
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
 import com.uade.estoybien.domain.model.RespuestaAlerta
@@ -222,11 +223,12 @@ fun AvisandoScreen(
                     CircularProgressIndicator(color = colores.error)
                 }
             } else {
-                PasoSms(progreso)
+                // Sin contactos se va directo a emergencias: no hay SMS ni llamadas que mostrar.
+                if (progreso.sms.isNotEmpty()) PasoSms(progreso)
                 progreso.llamadas.forEachIndexed { indice, aviso ->
                     PasoLlamada(aviso = aviso, numero = indice + 1, enCurso = indice == progreso.llamadaActual)
                 }
-                // TODO(P-12): agregar el paso "Llamar al 911 / 107 — si nadie atiende".
+                PasoEmergencia(progreso)
             }
         }
 
@@ -282,6 +284,21 @@ private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean) {
         EstadoAviso.NO_ATENDIDA -> Paso(Icons.Filled.Call, "$nombre no atendió", "Contacto $numero", EstadoPaso.FALLIDO)
         EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "No pudimos llamar a $nombre", "Contacto $numero", EstadoPaso.FALLIDO)
         EstadoAviso.PENDIENTE, EstadoAviso.ENVIADO -> Paso(Icons.Filled.Call, "Llamar a $nombre", "Contacto $numero", EstadoPaso.PENDIENTE)
+    }
+}
+
+/**
+ * Último paso (P-12). Abrir el marcador no es llamar: hasta que la persona toque "Llamar"
+ * se sigue mostrando en curso.
+ */
+@Composable
+private fun PasoEmergencia(progreso: ProgresoAlerta) {
+    val numero = progreso.numeroEmergencia.etiqueta
+    when (progreso.emergencia) {
+        null -> Paso(Icons.Filled.Call, "Llamar al $numero", "Si nadie atiende", EstadoPaso.PENDIENTE)
+        EstadoAviso.PENDIENTE -> Paso(Icons.Filled.Call, "Abriendo el teléfono con el $numero…", "Nadie atendió", EstadoPaso.EN_CURSO)
+        EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "No pudimos abrir el teléfono", "Marcá el $numero a mano", EstadoPaso.FALLIDO)
+        else -> Paso(Icons.Filled.Call, "Tocá Llamar para hablar con el $numero", "El número ya está cargado", EstadoPaso.EN_CURSO)
     }
 }
 
@@ -458,7 +475,7 @@ private fun AvisandoPreview() {
                 buscandoUbicacion = false,
                 sms = listOf(AvisoContacto(juanPreview, EstadoAviso.ENVIADO), AvisoContacto(anaPreview, EstadoAviso.ENVIADO)),
                 llamadas = listOf(AvisoContacto(juanPreview), AvisoContacto(anaPreview)),
-                llamadaActual = 0,
+                paso = PasoEscalamiento.Llamando(0),
             ),
             onCancelar = {},
         )

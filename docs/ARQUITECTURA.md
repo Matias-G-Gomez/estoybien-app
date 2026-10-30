@@ -32,15 +32,16 @@ com.uade.estoybien
 ├── domain/
 │   ├── model/                      Perfil, ContactoEmergencia, Ajustes, EventoCaida, Alerta, Sensores
 │   ├── detector/                   DetectorCaidas (máquina de estados) + UmbralesDetector
-│   ├── alerta/                     CoordinadorAlerta: cuenta regresiva y ciclo de la alerta
-│   ├── usecase/                    DetectarCaida, ResolverAlerta, EnviarAlerta, ConstruirMensajeSms,
+│   ├── alerta/                     CoordinadorAlerta (cuenta regresiva y ciclo de la alerta) y
+│   │                               PoliticaDeEscalamiento (qué paso sigue en la escalada)
+│   ├── usecase/                    DetectarCaida, ResolverAlerta, EscalarAlerta, ConstruirMensajeSms,
 │   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo
 │   └── repository/Repositorios.kt  Interfaces
 ├── data/
 │   ├── local/                      EstoyBienDatabase, Entidades, Daos, Mappers (Room)
 │   ├── repository/                 AjustesRepositoryImpl (DataStore), RepositoriosLocales (Room)
-│   └── dispositivo/                Sensores, Actividad, Ubicación, Alertas (SMS y llamadas),
-│                                   Alarma, Agenda, Permisos
+│   └── dispositivo/                Sensores, Actividad, Ubicación, Alertas (SMS, llamadas y marcador
+│                                   de emergencias), EstadoSenal, Alarma, Agenda, Permisos
 └── presentation/
     ├── MainActivity + MainViewModel  Decide si arranca en la bienvenida o en Inicio
     ├── navegacion/                 EstoyBienNavHost y Rutas
@@ -61,7 +62,8 @@ sequenceDiagram
     participant CA as CoordinadorAlerta
     participant UI as AlertaActivity
     participant RA as ResolverAlertaUseCase
-    participant EA as EnviarAlertaUseCase
+    participant EA as EscalarAlertaUseCase
+    participant PE as PoliticaDeEscalamiento
 
     S->>DC: lecturas de acelerómetro y giroscopio
     DC->>DC: DetectorCaidas: caída libre → impacto → inactividad
@@ -71,8 +73,12 @@ sequenceDiagram
     CA->>UI: cuenta regresiva + alarma, vibración y flash
     UI->>CA: Estoy bien / Necesito ayuda / (sin respuesta)
     CA->>RA: respuesta
-    RA->>EA: SMS a todos + llamada en cascada
-    EA->>CA: progreso de cada SMS y llamada
+    RA->>EA: escalar(caida)
+    loop hasta un paso Finalizada
+        EA->>PE: resultado del paso + estado de la señal
+        PE-->>EA: siguiente paso (SMS → Llamando → Emergencia → Finalizada)
+    end
+    EA->>CA: progreso de cada SMS, llamada y emergencia
     CA->>UI: avisando → resultado final
 ```
 
@@ -80,7 +86,20 @@ sequenceDiagram
 - **"Pedir ayuda"** (Inicio) usa el mismo recorrido: inicia la alerta y responde "Necesito ayuda" en el acto, sin cuenta regresiva.
 - **"Probar alerta"** marca la caída con `esPrueba = true`: muestra las pantallas pero no avisa a nadie.
 
-<!-- COMPLETAR después de P-11 y P-12: flujo unificado (sin respuesta también llama) y paso al 911/107. -->
+### Escalada (P-10, P-11, P-12, P-15)
+
+"Necesito ayuda" y "sin respuesta" disparan la misma escalada. `PoliticaDeEscalamiento` es una función pura que decide el paso siguiente; `EscalarAlertaUseCase` hace cada paso y lo registra en el historial.
+
+| Situación | Qué pasa |
+| --- | --- |
+| Con señal | SMS a todos (en paralelo) → llamadas del contacto 1 al 3 → si nadie atiende, 2.º SMS ("nadie atendió") y marcador con el 911 / 107 |
+| Alguien atiende | Se corta la escalada |
+| Sin contactos | Directo al marcador de emergencias |
+| Solo emergencias (sin servicio del operador) | Los SMS quedan reintentándose; se saltean las llamadas y se va al marcador |
+| Sin ninguna señal (modo avión) | Los SMS quedan reintentándose; no se llama a nadie |
+| La persona cancela | Se corta en el paso en que esté y sale un SMS de falsa alarma a quienes ya recibieron un SMS o una llamada |
+
+El marcador se abre con `ACTION_DIAL`: la persona toca "Llamar". Ni un error ni una prueba pueden generar una llamada real al 911 (ver [LIMITACIONES.md](LIMITACIONES.md)).
 
 ## Persistencia
 

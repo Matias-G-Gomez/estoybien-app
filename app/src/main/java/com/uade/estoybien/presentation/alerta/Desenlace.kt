@@ -52,18 +52,49 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
             } else {
                 noPudimosAvisar
             }
+        ResultadoEvento.EMERGENCIAS -> {
+            // P-12: el marcador ya se abrió, pero la persona tiene que tocar "Llamar".
+            val numero = progreso?.numeroEmergencia?.etiqueta ?: "911"
+            val tocaLlamar = "Abrimos el teléfono con el $numero: tocá Llamar."
+            when {
+                smsEnviados > 0 -> Desenlace(
+                    titulo = "Nadie atendió",
+                    detalle = "Enviamos el SMS con tu ubicación a ${contactos(smsEnviados)}, pero nadie atendió la llamada. $tocaLlamar",
+                    ofrecerEmergencias = true,
+                )
+                progreso?.sms.isNullOrEmpty() -> Desenlace(
+                    titulo = "Llamá al $numero",
+                    detalle = "No tenés contactos de emergencia cargados. $tocaLlamar",
+                    ofrecerEmergencias = true,
+                )
+                else -> Desenlace(
+                    titulo = "No pudimos avisar",
+                    detalle = "No salió ningún SMS y nadie atendió. $tocaLlamar",
+                    ofrecerEmergencias = true,
+                )
+            }
+        }
         ResultadoEvento.AVISO_FALLIDO -> noPudimosAvisar
-        // Resultado del flujo anterior a P-11 (solo SMS); puede aparecer en eventos viejos.
+        // Sin señal para llamar, pero al menos un SMS salió (también aparece en eventos anteriores a P-11).
         ResultadoEvento.SMS_ENVIADO ->
-            Desenlace("Alerta enviada", "Enviamos el SMS con tu ubicación a ${contactos(smsEnviados)}.", ofrecerEmergencias = false)
+            Desenlace(
+                titulo = "Alerta enviada",
+                detalle = "Enviamos el SMS con tu ubicación a ${contactos(smsEnviados)}, pero no hubo señal para llamar. " +
+                    "Si podés, llamá a emergencias.",
+                ofrecerEmergencias = true,
+            )
         ResultadoEvento.FALSA_ALARMA ->
             Desenlace("Qué bueno que estés bien", "No avisamos a nadie. Quedó registrado en el historial.", ofrecerEmergencias = false)
-        ResultadoEvento.CANCELADA ->
-            Desenlace(
-                titulo = "Alerta cancelada",
-                detalle = "Dejamos de llamar. Los SMS que ya salieron no se pueden deshacer: avisales a tus contactos que estás bien.",
-                ofrecerEmergencias = false,
-            )
+        ResultadoEvento.CANCELADA -> {
+            // P-15: a quienes ya se enteraron les sale un SMS de falsa alarma.
+            val avisados = progreso?.contactosAvisados?.size ?: 0
+            val detalle = if (avisados > 0) {
+                "Dejamos de pedir ayuda. Les estamos enviando un SMS a ${contactos(avisados)} para avisarles que estás bien."
+            } else {
+                "Dejamos de pedir ayuda. No habíamos avisado a nadie todavía."
+            }
+            Desenlace("Alerta cancelada", detalle, ofrecerEmergencias = false)
+        }
         ResultadoEvento.PENDIENTE, null -> Desenlace("Alerta registrada", "", ofrecerEmergencias = false)
     }
 }
@@ -71,7 +102,8 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
 private fun detalleDePrueba(respuesta: RespuestaAlerta): String = when (respuesta) {
     RespuestaAlerta.ESTOY_BIEN -> "En una caída real, \"Estoy bien\" cancela todo y no se avisa a nadie."
     RespuestaAlerta.ME_CAI, RespuestaAlerta.SIN_RESPUESTA ->
-        "En una caída real enviaríamos un SMS con tu ubicación a todos tus contactos y los llamaríamos en orden."
+        "En una caída real enviaríamos un SMS con tu ubicación a todos tus contactos, los llamaríamos en orden " +
+            "y, si nadie atiende, abriríamos el teléfono con el número de emergencias."
 }
 
 private fun contactos(cantidad: Int): String = if (cantidad == 1) "1 contacto" else "$cantidad contactos"

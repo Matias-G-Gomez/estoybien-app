@@ -1,6 +1,7 @@
 package com.uade.estoybien.domain.usecase
 
 import com.uade.estoybien.domain.model.Ajustes
+import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.Perfil
 import com.uade.estoybien.domain.model.Ubicacion
 import java.time.Clock
@@ -10,7 +11,14 @@ import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 /**
- * Arma el SMS de alerta (RF04): texto configurable, hora, link de mapa y datos médicos.
+ * Arma los SMS que reciben los contactos (RF04, P-17). Todos terminan con la firma de la app.
+ *
+ * - [construir]: la alerta, con hora, link de mapa y datos médicos.
+ * - [designacion]: al agregar a alguien como contacto de emergencia.
+ * - [nadieAtendio]: antes de abrir el marcador de emergencias (P-12).
+ * - [falsaAlarma]: si la persona cancela después de haber avisado (P-15).
+ * - [conDemora] y [seguimientoUbicacion]: para los SMS que salen tarde o sin ubicación (P-32, P-36).
+ *
  * Si no hay ubicación, lo indica en lugar de no enviar nada.
  */
 class ConstruirMensajeSms @Inject constructor(clock: Clock) {
@@ -18,20 +26,13 @@ class ConstruirMensajeSms @Inject constructor(clock: Clock) {
     private val zona: ZoneId = clock.zone
 
     fun construir(textoBase: String, perfil: Perfil?, hora: Instant, ubicacion: Ubicacion?): String {
-        val nombre = perfil?.nombre?.takeIf { it.isNotBlank() } ?: "Tu contacto"
         val texto = textoBase.ifBlank { Ajustes.TEXTO_SMS_POR_DEFECTO }
-            .replace(Ajustes.MARCADOR_NOMBRE, nombre)
+            .replace(Ajustes.MARCADOR_NOMBRE, nombreDe(perfil))
 
         return buildString {
             append(texto)
             append("\nHora: ").append(FORMATO_HORA.format(hora.atZone(zona)))
-            append("\nUbicación: ")
-            if (ubicacion != null) {
-                append(ubicacion.linkMapa)
-                ubicacion.precisionMetros?.let { append(" (±").append(it.toInt()).append(" m)") }
-            } else {
-                append(UBICACION_NO_DISPONIBLE)
-            }
+            append("\nUbicación: ").append(textoUbicacion(ubicacion))
             if (perfil != null && perfil.tieneDatosMedicos) {
                 append("\nDatos médicos:")
                 perfil.tipoSangre?.let { append(" Sangre ").append(it.etiqueta).append('.') }
@@ -39,12 +40,51 @@ class ConstruirMensajeSms @Inject constructor(clock: Clock) {
                 if (perfil.alergias.isNotBlank()) append(" Alergias: ").append(perfil.alergias).append('.')
                 if (perfil.medicacion.isNotBlank()) append(" Medicación: ").append(perfil.medicacion).append('.')
             }
-            append("\n- Enviado por EstoyBien")
+            append(FIRMA)
+        }
+    }
+
+    /** Avisa al familiar que fue elegido y, de paso, detecta números inválidos antes de una emergencia. */
+    fun designacion(perfil: Perfil?): String =
+        "Hola. ${nombreDe(perfil)} te eligió como contacto de emergencia. " +
+            "Si detectamos una posible caída te vamos a avisar por SMS y por llamada. " +
+            "No hace falta que respondas.$FIRMA"
+
+    /** 2.º SMS: nadie atendió (o no se pudo llamar) y se va a llamar a emergencias. */
+    fun nadieAtendio(perfil: Perfil?, numero: NumeroEmergencia, ubicacion: Ubicacion?): String =
+        "${nombreDe(perfil)} sigue sin responder y nadie atendió nuestras llamadas. " +
+            "Estamos llamando al ${numero.etiqueta}." +
+            "\nUbicación: ${textoUbicacion(ubicacion)}$FIRMA"
+
+    fun falsaAlarma(perfil: Perfil?, horaAlerta: Instant): String =
+        "${nombreDe(perfil)} está bien: canceló la alerta de las ${hora(horaAlerta)}. " +
+            "Fue una falsa alarma, no hace falta que hagas nada.$FIRMA"
+
+    /** Sufijo para un SMS que salió cuando volvió la señal (PENDIENTES §4.2). */
+    fun conDemora(mensaje: String, horaAlerta: Instant): String =
+        "$mensaje\n(enviado con demora, alerta de las ${hora(horaAlerta)})"
+
+    /** Cuando el primer SMS salió sin ubicación y el GPS la encontró después. */
+    fun seguimientoUbicacion(perfil: Perfil?, ubicacion: Ubicacion): String =
+        "Ubicación de ${nombreDe(perfil)}: ${textoUbicacion(ubicacion)}$FIRMA"
+
+    private fun nombreDe(perfil: Perfil?): String = perfil?.nombre?.takeIf { it.isNotBlank() } ?: NOMBRE_GENERICO
+
+    private fun hora(instante: Instant): String = FORMATO_HORA_CORTA.format(instante.atZone(zona))
+
+    private fun textoUbicacion(ubicacion: Ubicacion?): String = when (ubicacion) {
+        null -> UBICACION_NO_DISPONIBLE
+        else -> buildString {
+            append(ubicacion.linkMapa)
+            ubicacion.precisionMetros?.let { append(" (±").append(it.toInt()).append(" m)") }
         }
     }
 
     companion object {
         const val UBICACION_NO_DISPONIBLE = "ubicación no disponible"
+        const val NOMBRE_GENERICO = "Tu contacto"
+        const val FIRMA = "\n- Enviado por EstoyBien"
         private val FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm 'del' dd/MM/yyyy")
+        private val FORMATO_HORA_CORTA = DateTimeFormatter.ofPattern("HH:mm")
     }
 }
