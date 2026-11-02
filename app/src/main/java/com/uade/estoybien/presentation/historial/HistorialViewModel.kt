@@ -3,6 +3,7 @@ package com.uade.estoybien.presentation.historial
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uade.estoybien.domain.model.EventoCaida
+import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.repository.EventosRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,8 +36,8 @@ class HistorialViewModel @Inject constructor(
                 HistorialUiState.Contenido(
                     eventos = lista,
                     totalEventos = lista.size,
-                    falsasAlarmas = lista.count { it.resultado.name == "FALSA_ALARMA" },
-                    alertasReales = lista.count { it.resultado.name != "FALSA_ALARMA" },
+                    falsasAlarmas = lista.count { it.resultado == ResultadoEvento.FALSA_ALARMA },
+                    alertasReales = lista.count { it.resultado != ResultadoEvento.FALSA_ALARMA },
                 )
             }
         }

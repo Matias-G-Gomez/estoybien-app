@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.uade.estoybien.domain.alerta.CoordinadorAlerta
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAviso
+import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.RespuestaAlerta
@@ -44,6 +45,8 @@ sealed interface InicioUiState {
         val sensorDisponible: Boolean,
         /** Contactos a los que no se pudo avisar en la última alerta ("revisá su número"). */
         val contactosConFalla: List<String>,
+        /** Número que se ofrece llamar si nadie atiende (Configuración). */
+        val numeroEmergencia: NumeroEmergencia,
     ) : InicioUiState {
         val bloqueado: Boolean get() = contactos.isEmpty()
 
@@ -83,6 +86,7 @@ class InicioViewModel @Inject constructor(
             monitoreoActivo = ajustes.monitoreoActivo,
             contactos = contactos,
             sensorDisponible = sensoresRepository.acelerometroDisponible(),
+            numeroEmergencia = ajustes.numeroEmergencia,
             contactosConFalla = ultimaAlerta?.intentos
                 ?.filter { it.tipo == TipoAviso.SMS && it.estado == EstadoAviso.FALLIDO }
                 ?.map { it.nombreContacto }
@@ -107,13 +111,6 @@ class InicioViewModel @Inject constructor(
                 ErrorMonitoreo.SIN_PERFIL -> _eventos.send(EventoInicio.Mensaje("Completá tu perfil para activar el monitoreo."))
                 ErrorMonitoreo.SIN_CONTACTOS -> _eventos.send(EventoInicio.Mensaje("Agregá al menos un contacto con teléfono válido."))
             }
-        }
-    }
-
-    fun desactivar() {
-        viewModelScope.launch {
-            cambiarMonitoreo.desactivar()
-            controlMonitoreo.detener()
         }
     }
 
@@ -143,20 +140,5 @@ class InicioViewModel @Inject constructor(
         }
     }
 
-    /** Muestra la pantalla "¿Estás bien?" sin avisar a nadie. */
-    fun probarAlerta() {
-        val prueba = PosibleCaida(
-            detectadaEn = clock.instant(),
-            magnitudImpactoG = 0f,
-            actividad = Actividad.DESCONOCIDA,
-            esPrueba = true,
-        )
-        viewModelScope.launch {
-            if (coordinadorAlerta.iniciar(prueba)) {
-                _eventos.send(EventoInicio.AbrirAlerta)
-            } else {
-                _eventos.send(EventoInicio.Mensaje("Ya hay una alerta en curso."))
-            }
-        }
-    }
+    // "Pausar la detección" y "Probar alerta" están en Configuración (P-51).
 }

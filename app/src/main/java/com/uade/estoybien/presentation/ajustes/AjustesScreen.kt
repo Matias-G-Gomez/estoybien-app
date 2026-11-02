@@ -9,12 +9,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -48,12 +53,14 @@ import com.uade.estoybien.presentation.theme.EstoyBienTheme
 import com.uade.estoybien.presentation.theme.Medidas
 
 /**
- * P-59: Ajustes (RNF08). Conecta la pantalla con su ViewModel y atiende los eventos
- * (abrir la alerta de prueba, mostrar mensajes). [AjustesContenido] solo dibuja.
+ * Configuración (P-59 y P-51, pantalla 12 del diseño). Se abre con ⚙️ desde Inicio.
+ * Conecta la pantalla con su ViewModel y atiende los eventos (abrir la alerta de prueba,
+ * mostrar mensajes). [AjustesContenido] solo dibuja.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AjustesScreen(
+    onVolver: () -> Unit,
     onEditarPerfil: () -> Unit,
     onVerPermisos: () -> Unit,
     viewModel: AjustesViewModel = hiltViewModel(),
@@ -72,11 +79,21 @@ fun AjustesScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Ajustes") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Configuración") },
+                navigationIcon = {
+                    // P-51: flecha de 56 dp para volver a Inicio.
+                    IconButton(onClick = onVolver, modifier = Modifier.size(Medidas.BotonGrande)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { relleno ->
         when (val actual = estado) {
-            AjustesUiState.Cargando -> Cargando("Cargando ajustes…", Modifier.padding(relleno))
+            AjustesUiState.Cargando -> Cargando("Cargando configuración…", Modifier.padding(relleno))
             is AjustesUiState.Contenido -> AjustesContenido(
                 estado = actual,
                 modifier = Modifier.padding(relleno),
@@ -248,6 +265,8 @@ private fun <T> Selector(
                 selected = opcion == seleccionada,
                 onClick = { onElegir(opcion) },
                 shape = SegmentedButtonDefaults.itemShape(index = indice, count = opciones.size),
+                // Como en el diseño: la opción elegida se marca con el color de fondo, sin tilde.
+                icon = {},
             ) {
                 Text(etiqueta(opcion))
             }
