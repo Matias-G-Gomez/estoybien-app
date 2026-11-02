@@ -14,9 +14,10 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (15) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-54, P-55, P-56, P-57, P-59, P-71, P-75 |
-| 🟡 Parciales (9) | P-13, P-20, P-31, P-33, P-37, P-60, P-72, P-76, P-77 |
-| ⏳ Pendientes (21) | P-01, P-02, P-03, P-14, P-30, P-32, P-34, P-35, P-36, P-38, P-50, P-51, P-52, P-53, P-58, P-61, P-62, P-70, P-73, P-74, P-78 |
+
+   | ✅ Hechas (16) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-54, P-55, P-56, P-57, P-58, P-59, P-71, P-75 |
+   | 🟡 Parciales (9) | P-13, P-20, P-31, P-33, P-37, P-60, P-72, P-76, P-77 |
+   | ⏳ Pendientes (20) | P-01, P-02, P-03, P-14, P-30, P-32, P-34, P-35, P-36, P-38, P-50, P-51, P-52, P-53, P-61, P-62, P-70, P-73, P-74, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -206,7 +207,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-55 | "¿Estás bien?" (09) sobre `errorContainer`, "Estoy bien" 120 dp, "Necesito ayuda" outlined 72 dp | A | ✅ #3 |
 | P-56 | "Pidiendo ayuda" (10–11): lista de pasos con estado, contador de segundos de la llamada, banner sin señal, hoja de cancelar | A | ✅ #9; el paso del 911 se agregó con P-12. Falta el banner sin señal (§4.2) |
 | P-57 | Finales (12–13): "Ayuda en camino" y "Nadie atendió — Llamá al 911" (re-dispara la llamada de emergencia) | A | ✅ #9; textos para "emergencias", "sin señal" y "cancelada con falsa alarma" agregados con P-12/P-15 |
-| P-58 | **Historial** (14): resumen, cards por evento, estado vacío. Hoy es un stub | A | ⏳ |
+| P-58 | **Historial** (14): resumen, cards por evento, estado vacío. Hoy es un stub | A | ✅ rama `feature/p58-historial`: `HistorialScreen`, `DetalleEventoScreen` y `HistorialViewModel` con tests |
 | P-59 | **Ajustes** (15): sensibilidad, tiempo para responder y número de emergencia con `SegmentedButton`, switch de detección, flash, vista previa del SMS, probar alerta | A | ✅ #2 |
 | P-60 | Confirmaciones con `ModalBottomSheet` (80 dp) en lugar de `AlertDialog` | B | 🟡 solo en "Pedir ayuda"; falta en cancelar y en las demás confirmaciones |
 | P-61 | Si `POST_NOTIFICATIONS` está denegado, la pantalla de alerta no aparece con el teléfono bloqueado (la escalada igual corre). Mostrarlo como permiso esencial | B | ⏳ |
