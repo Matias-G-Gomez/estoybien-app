@@ -19,6 +19,7 @@ import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.uade.estoybien.domain.alerta.CriterioAtendio
 import com.uade.estoybien.domain.model.ResultadoLlamada
 import com.uade.estoybien.domain.repository.AlertasRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -46,7 +47,8 @@ import javax.inject.Singleton
  * Telefonía: SMS con SmsManager y llamadas con TelecomManager. Ninguna necesita internet.
  *
  * Android no informa si el otro atendió. Al terminar la llamada se lee su duración en el
- * registro de llamadas: 0 segundos = no atendió. Un contestador automático cuenta como atendida.
+ * registro de llamadas y se aplica [CriterioAtendio]: menos de 10 segundos = no atendió.
+ * Un contestador automático que tarda más que eso cuenta como atendida.
  */
 @Singleton
 class AlertasRepositoryImpl @Inject constructor(
@@ -148,7 +150,7 @@ class AlertasRepositoryImpl @Inject constructor(
         if (!termino) return ResultadoLlamada.FALLIDA
 
         val duracion = leerDuracionUltimaLlamada(desde = inicio) ?: return ResultadoLlamada.NO_ATENDIDA
-        return if (duracion > 0) ResultadoLlamada.ATENDIDA else ResultadoLlamada.NO_ATENDIDA
+        return if (CriterioAtendio.atendio(duracion)) ResultadoLlamada.ATENDIDA else ResultadoLlamada.NO_ATENDIDA
     }
 
     /**
