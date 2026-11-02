@@ -29,7 +29,7 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 | Inmovilidad del detector | — (abrir la alerta en < 3 s) | **2 s** | Con más tiempo no se cumple abrir "¿Estás bien?" en menos de 3 s; la cuenta regresiva ya cubre la confirmación | ✅ |
 | Giroscopio y Activity Recognition | Sí | **Se mantienen** | Bajan las falsas alarmas y funcionan sin internet | ✅ |
 | Reintento de SMS | 3 veces | **3 veces** (WorkManager postergado) | Alcanza para la v1; WorkManager queda como trabajo futuro | ✅ |
-| Saber si el contacto atendió | Duración > 0 s en el registro de llamadas | **Duración ≥ 10 s** | El buzón de voz atiende y dura más de 0 s; 10 s reduce ese error (no lo elimina) | ⏳ P-13 |
+| Saber si el contacto atendió | Duración > 0 s en el registro de llamadas | **Duración ≥ 10 s** | El buzón de voz atiende y dura más de 0 s; 10 s reduce ese error (no lo elimina) | ✅ P-13 (umbral de 10 s) |
 
 ## Postergadas para una v2
 
