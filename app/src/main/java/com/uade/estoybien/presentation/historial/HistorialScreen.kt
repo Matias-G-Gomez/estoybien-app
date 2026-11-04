@@ -1,6 +1,5 @@
 package com.uade.estoybien.presentation.historial
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,20 +30,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.EventoCaida
 import com.uade.estoybien.domain.model.IntentoAviso
 import com.uade.estoybien.domain.model.ResultadoEvento
@@ -54,16 +53,16 @@ import com.uade.estoybien.presentation.componentes.EstadoVacio
 import com.uade.estoybien.presentation.componentes.formatear
 import com.uade.estoybien.presentation.componentes.texto
 import com.uade.estoybien.presentation.theme.Medidas
-import com.uade.estoybien.presentation.theme.RojoAlerta
-import com.uade.estoybien.presentation.theme.VerdeOk
 
 /**
- * P-58: Historial de eventos (RF04).
+ * P-58: Historial de eventos (RF04), "Avisos anteriores" en el diseño (pantalla 14).
  * Lista de caídas y falsas alarmas con resumen, estado de aviso y acceso al detalle.
+ * Se abre desde Inicio con "Ver avisos anteriores" (P-51).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorialScreen(
+    onVolver: () -> Unit,
     onVerEvento: (Long) -> Unit,
     viewModel: HistorialViewModel = hiltViewModel(),
 ) {
@@ -72,7 +71,12 @@ fun HistorialScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Historial de alertas") },
+                title = { Text("Avisos anteriores") },
+                navigationIcon = {
+                    IconButton(onClick = onVolver, modifier = Modifier.size(Medidas.BotonGrande)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
             )
         },
     ) { padding ->
@@ -91,7 +95,7 @@ fun HistorialScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
-                        ResumenHistorialCard(
+                        ResumenHistorial(
                             total = actual.totalEventos,
                             falsasAlarmas = actual.falsasAlarmas,
                             alertasReales = actual.alertasReales,
@@ -107,38 +111,29 @@ fun HistorialScreen(
     }
 }
 
+/**
+ * Resumen como en el diseño: "1 aviso enviado · 3 falsas alarmas evitadas".
+ * Es una sola frase (no tres columnas) para que entre en cualquier pantalla con texto de 18 sp.
+ */
 @Composable
-private fun ResumenHistorialCard(
+private fun ResumenHistorial(
     total: Int,
     falsasAlarmas: Int,
     alertasReales: Int,
 ) {
-    Card(
+    Text(
+        text = "${plural(alertasReales, "aviso enviado", "avisos enviados")} · " +
+            plural(falsasAlarmas, "falsa alarma evitada", "falsas alarmas evitadas"),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "Resumen",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text("Total registrados: $total", style = MaterialTheme.typography.bodyMedium)
-                Text("Alertas: $alertasReales", style = MaterialTheme.typography.bodyMedium, color = RojoAlerta)
-                Text("Falsas alarmas: $falsasAlarmas", style = MaterialTheme.typography.bodyMedium, color = VerdeOk)
-            }
-        }
-    }
+            .padding(vertical = 8.dp)
+            .semantics { contentDescription = "$total eventos registrados, $alertasReales avisos y $falsasAlarmas falsas alarmas" },
+    )
 }
+
+private fun plural(cantidad: Int, singular: String, plural: String): String =
+    if (cantidad == 1) "1 $singular" else "$cantidad $plural"
 
 @Composable
 private fun TarjetaEvento(
@@ -146,14 +141,10 @@ private fun TarjetaEvento(
     onClick: () -> Unit,
 ) {
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .semantics { contentDescription = "Evento del ${evento.fechaHora.formatear()}, resultado: ${evento.resultado.texto()}" },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -221,24 +212,29 @@ private fun TarjetaEvento(
     }
 }
 
+/**
+ * Chip con el resultado. Usa colores del tema (funcionan en modo claro y oscuro, P-50):
+ * verde para lo que terminó bien y rojo solo para lo que puede necesitar atención.
+ */
 @Composable
 private fun ChipResultado(resultado: ResultadoEvento) {
+    val colores = MaterialTheme.colorScheme
     val (colorFondo, colorTexto, icono) = when (resultado) {
         ResultadoEvento.FALSA_ALARMA, ResultadoEvento.CANCELADA ->
-            Triple(VerdeOk.copy(alpha = 0.15f), VerdeOk, Icons.Default.CheckCircle)
+            Triple(colores.secondaryContainer, colores.onSecondaryContainer, Icons.Default.CheckCircle)
         ResultadoEvento.LLAMADA_ATENDIDA, ResultadoEvento.SMS_ENVIADO ->
-            Triple(Color(0xFF006A6A).copy(alpha = 0.15f), Color(0xFF006A6A), Icons.Default.Phone)
+            Triple(colores.primaryContainer, colores.onPrimaryContainer, Icons.Default.Phone)
         ResultadoEvento.NADIE_ATENDIO, ResultadoEvento.EMERGENCIAS, ResultadoEvento.AVISO_FALLIDO ->
-            Triple(RojoAlerta.copy(alpha = 0.15f), RojoAlerta, Icons.Default.Warning)
+            Triple(colores.errorContainer, colores.onErrorContainer, Icons.Default.Warning)
         ResultadoEvento.PENDIENTE ->
-            Triple(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, Icons.Default.Info)
+            Triple(colores.surfaceVariant, colores.onSurfaceVariant, Icons.Default.Info)
     }
 
     SuggestionChip(
         onClick = {},
         label = { Text(resultado.texto(), color = colorTexto, fontWeight = FontWeight.Medium) },
         icon = { Icon(icono, contentDescription = null, tint = colorTexto, modifier = Modifier.size(16.dp)) },
-        colors = androidx.compose.material3.SuggestionChipDefaults.suggestionChipColors(containerColor = colorFondo),
+        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = colorFondo),
     )
 }
 
@@ -356,7 +352,7 @@ private fun FilaIntento(intento: IntentoAviso) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "${intento.tipo.name}: ${intento.nombreContacto}",
+                    text = "${intento.tipo.texto()}: ${intento.nombreContacto}",
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -376,12 +372,19 @@ private fun FilaIntento(intento: IntentoAviso) {
                 label = { Text(intento.estado.texto()) },
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = when (intento.estado) {
-                        com.uade.estoybien.domain.model.EstadoAviso.ATENDIDA, com.uade.estoybien.domain.model.EstadoAviso.ENVIADO -> VerdeOk.copy(alpha = 0.2f)
-                        com.uade.estoybien.domain.model.EstadoAviso.FALLIDO, com.uade.estoybien.domain.model.EstadoAviso.NO_ATENDIDA -> RojoAlerta.copy(alpha = 0.15f)
-                        com.uade.estoybien.domain.model.EstadoAviso.PENDIENTE -> MaterialTheme.colorScheme.surfaceVariant
+                        EstadoAviso.ATENDIDA, EstadoAviso.ENVIADO -> MaterialTheme.colorScheme.primaryContainer
+                        EstadoAviso.FALLIDO, EstadoAviso.NO_ATENDIDA -> MaterialTheme.colorScheme.errorContainer
+                        EstadoAviso.PENDIENTE -> MaterialTheme.colorScheme.surfaceVariant
                     },
                 ),
             )
         }
     }
+}
+
+/** Nombre legible del tipo de aviso para el detalle. */
+private fun TipoAviso.texto(): String = when (this) {
+    TipoAviso.SMS -> "SMS"
+    TipoAviso.LLAMADA -> "Llamada"
+    TipoAviso.EMERGENCIA -> "Emergencias"
 }

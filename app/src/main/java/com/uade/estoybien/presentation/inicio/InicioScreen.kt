@@ -2,6 +2,7 @@ package com.uade.estoybien.presentation.inicio
 
 import android.Manifest
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +35,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,23 +47,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uade.estoybien.data.dispositivo.Permisos
+import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.presentation.alerta.AlertaActivity
 import com.uade.estoybien.presentation.componentes.Cargando
-import com.uade.estoybien.presentation.componentes.EstadoVacio
 import com.uade.estoybien.presentation.theme.Medidas
 
 /** Diámetro del botón "Pedir ayuda": el elemento más grande de Inicio. */
 private val DiametroBotonAyuda = 160.dp
+
+/** Aro alrededor del botón (pantalla 07): lo hace todavía más visible. */
+private val DiametroAroAyuda = 184.dp
 
 private val permisosCriticos = listOf(
     Manifest.permission.SEND_SMS,
@@ -72,21 +84,26 @@ private val permisosCriticos = listOf(
 )
 
 /**
- * Inicio (P-54, pantallas 07–08 del diseño): saludo, estado del monitoreo siempre visible,
- * botón "Pedir ayuda" (P-16) y a quién se avisa.
+ * Inicio (P-54 y P-51, pantallas 07–08 del diseño): el centro de la app.
+ *
+ * No hay barra inferior: desde acá se llega a todo. ⚙️ abre Configuración, "Cambiar" abre
+ * Contactos y "Ver avisos anteriores" abre el Historial.
+ *
+ * La detección se activa desde acá pero se pausa desde Configuración, para que no se apague
+ * por un toque accidental en la pantalla principal.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InicioScreen(
     onAgregarContacto: () -> Unit,
-    onEditarPerfil: () -> Unit,
+    onCambiarContactos: () -> Unit,
+    onAbrirConfiguracion: () -> Unit,
+    onVerHistorial: () -> Unit,
     onVerPermisos: () -> Unit,
     viewModel: InicioViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var confirmarPausa by rememberSaveable { mutableStateOf(false) }
     var confirmarAyuda by rememberSaveable { mutableStateOf(false) }
     var refresco by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -104,40 +121,34 @@ fun InicioScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("EstoyBien") },
-                actions = {
-                    IconButton(onClick = onEditarPerfil) {
-                        Icon(Icons.Filled.AccountCircle, contentDescription = "Editar perfil")
-                    }
-                },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { relleno ->
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { relleno ->
         when (val actual = estado) {
             InicioUiState.Cargando -> Cargando("Iniciando…", Modifier.padding(relleno))
             is InicioUiState.Contenido -> if (actual.bloqueado) {
-                EstadoVacio(
-                    mensaje = "Sin contactos el monitoreo está bloqueado: no tendríamos a quién avisar.",
-                    accion = "Agregar contacto",
-                    onAccion = onAgregarContacto,
-                    modifier = Modifier.padding(relleno),
-                )
+                // Sin contactos no se puede detectar caídas, pero sí pedir ayuda:
+                // la alerta va directo al número de emergencias (P-12).
+                Column(
+                    modifier = Modifier
+                        .padding(relleno)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Medidas.Margen)
+                        .padding(bottom = Medidas.Margen),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Encabezado(saludo = actual.saludo, nombre = actual.nombre, onAbrirConfiguracion = onAbrirConfiguracion)
+                    TarjetaSinContactos(onAgregarContacto = onAgregarContacto)
+                    BotonPedirAyuda(onClick = { confirmarAyuda = true })
+                }
             } else {
                 Column(
                     modifier = Modifier
                         .padding(relleno)
                         .verticalScroll(rememberScrollState())
-                        .padding(Medidas.Margen),
+                        .padding(horizontal = Medidas.Margen)
+                        .padding(bottom = Medidas.Margen),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
-                        if (actual.nombre.isNotBlank()) "${actual.saludo}, ${actual.nombre}" else actual.saludo,
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
+                    Encabezado(saludo = actual.saludo, nombre = actual.nombre, onAbrirConfiguracion = onAbrirConfiguracion)
                     if (!actual.sensorDisponible) {
                         Aviso("Este teléfono no tiene acelerómetro: no podemos detectar caídas.")
                     }
@@ -147,16 +158,21 @@ fun InicioScreen(
                     actual.contactosConFalla.forEach { nombre ->
                         Aviso("No pudimos avisar a $nombre: revisá su número.")
                     }
-                    TarjetaEstado(
-                        activo = actual.monitoreoActivo,
-                        onCambiar = { activar -> if (activar) viewModel.activar() else confirmarPausa = true },
-                    )
+                    // TODO(P-54): banner "Sin internet. No pasa nada: los avisos salen por mensaje de texto y llamada."
+                    TarjetaEstado(activo = actual.monitoreoActivo, onActivar = viewModel::activar)
                     BotonPedirAyuda(onClick = { confirmarAyuda = true })
-                    TarjetaAQuienAvisamos(contactos = actual.contactos.map { it.nombre })
-                    OutlinedButton(
-                        onClick = viewModel::probarAlerta,
+                    AQuienAvisamos(
+                        contactos = actual.contactos.map { it.nombre },
+                        numeroEmergencia = actual.numeroEmergencia,
+                        onCambiar = onCambiarContactos,
+                    )
+                    FilledTonalButton(
+                        onClick = onVerHistorial,
                         modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
-                    ) { Text("Probar alerta (no avisa a nadie)") }
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        Text("Ver avisos anteriores")
+                    }
                 }
             }
         }
@@ -166,6 +182,7 @@ fun InicioScreen(
     if (confirmarAyuda && contenido != null) {
         HojaPedirAyuda(
             primerContacto = contenido.primerContacto,
+            numeroEmergencia = contenido.numeroEmergencia,
             onConfirmar = {
                 confirmarAyuda = false
                 viewModel.pedirAyuda()
@@ -173,54 +190,135 @@ fun InicioScreen(
             onCancelar = { confirmarAyuda = false },
         )
     }
+}
 
-    if (confirmarPausa) {
-        AlertDialog(
-            onDismissRequest = { confirmarPausa = false },
-            title = { Text("¿Pausar el monitoreo?") },
-            text = { Text("Mientras esté pausado no vamos a detectar caídas ni avisar a tus contactos.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.desactivar()
-                    confirmarPausa = false
-                }) { Text("Pausar") }
-            },
-            dismissButton = { TextButton(onClick = { confirmarPausa = false }) { Text("Seguir activo") } },
+/** Inicio sin contactos: explica qué falta y lleva a cargar el primero. */
+@Composable
+private fun TarjetaSinContactos(onAgregarContacto: () -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoCircular(Icons.Filled.Warning, fondo = colores.errorContainer, tinte = colores.error)
+                Text(
+                    "Todavía no tenés contactos",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+            Text(
+                "Sin contactos no podemos detectar caídas: no tendríamos a quién avisar. " +
+                    "Igual podés pedir ayuda: abrimos el teléfono con el número de emergencias.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colores.onSurfaceVariant,
+            )
+            Button(
+                onClick = onAgregarContacto,
+                modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
+            ) { Text("Agregar contacto") }
+        }
+    }
+}
+
+/** "Buen día, Matías" con el acceso a Configuración a la derecha, como en el diseño. */
+@Composable
+private fun Encabezado(saludo: String, nombre: String, onAbrirConfiguracion: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (nombre.isNotBlank()) "$saludo, $nombre" else saludo,
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
+        IconButton(onClick = onAbrirConfiguracion, modifier = Modifier.size(Medidas.BotonGrande)) {
+            Icon(Icons.Filled.Settings, contentDescription = "Configuración")
+        }
     }
 }
 
 /**
- * Botón circular grande y rojo, el elemento más visible de Inicio: es la acción más urgente.
- * Siempre pide confirmación antes de avisar ([HojaPedirAyuda]) para evitar toques por error.
+ * Estado de la detección. Activa: "Te estamos cuidando". Pausada: explica qué pasa y ofrece
+ * activarla en un toque. Pausarla, en cambio, solo se puede desde Configuración.
  */
 @Composable
-private fun BotonPedirAyuda(onClick: () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Button(
-            onClick = onClick,
-            modifier = Modifier
-                .size(DiametroBotonAyuda)
-                .semantics { contentDescription = "Pedir ayuda. Avisa a tus contactos." },
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(40.dp))
-                Text("Pedir ayuda", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+private fun TarjetaEstado(activo: Boolean, onActivar: () -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoCircular(
+                    icono = if (activo) Icons.Filled.Check else Icons.Filled.Warning,
+                    fondo = if (activo) colores.primary else colores.errorContainer,
+                    tinte = if (activo) colores.onPrimary else colores.error,
+                )
+                Text(
+                    if (activo) "Te estamos cuidando" else "Detección pausada",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+            Text(
+                if (activo) {
+                    "Si detectamos una caída, primero te preguntamos si estás bien."
+                } else {
+                    "No estamos detectando caídas. Igual podés pedir ayuda con el botón."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = colores.onSurfaceVariant,
+            )
+            if (!activo) {
+                Button(
+                    onClick = onActivar,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
+                ) { Text("Activar la detección") }
             }
         }
     }
 }
 
-/** Confirmación de "Pedir ayuda": dice qué va a pasar y a quién se llama primero. */
+/**
+ * Botón circular grande y rojo con un aro: el elemento más visible de Inicio porque es la acción
+ * más urgente. Siempre pide confirmación antes de avisar ([HojaPedirAyuda]).
+ */
+@Composable
+private fun BotonPedirAyuda(onClick: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(DiametroAroAyuda)
+                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.2f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Button(
+                onClick = onClick,
+                modifier = Modifier
+                    .size(DiametroBotonAyuda)
+                    .semantics { contentDescription = "Pedir ayuda. Avisa a tus contactos." },
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(36.dp))
+                    Text("Pedir ayuda", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+/** Confirmación de "Pedir ayuda": dice qué va a pasar y a quién se llama primero (en negrita). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaPedirAyuda(
     primerContacto: String?,
+    numeroEmergencia: NumeroEmergencia,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
@@ -233,10 +331,16 @@ private fun HojaPedirAyuda(
         ) {
             Text("¿Pedimos ayuda ahora?", style = MaterialTheme.typography.headlineSmall)
             Text(
-                if (primerContacto != null) {
-                    "Vamos a mandar un mensaje a tus contactos y llamar a $primerContacto."
-                } else {
-                    "Vamos a avisar a tus contactos."
+                buildAnnotatedString {
+                    if (primerContacto != null) {
+                        append("Vamos a mandar un mensaje y llamar a ")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(primerContacto) }
+                        append(".")
+                    } else {
+                        append("No tenés contactos cargados: vamos a abrir el teléfono con el ")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(numeroEmergencia.etiqueta) }
+                        append(" para que llames.")
+                    }
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -257,61 +361,82 @@ private fun HojaPedirAyuda(
 }
 
 /**
- * Los contactos en el orden en que se los llama.
- * TODO(P-12): agregar al final "911 si nadie atiende" cuando exista el escalamiento.
+ * Los contactos en el orden en que se los llama y, al final, el número de emergencias.
+ * Si nadie atiende, la pantalla final ofrece llamarlo (P-57); el paso automático es P-12.
  */
 @Composable
-private fun TarjetaAQuienAvisamos(contactos: List<String>) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("A quién avisamos", style = MaterialTheme.typography.titleMedium)
-            contactos.forEachIndexed { indice, nombre ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${indice + 1}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(end = 12.dp),
-                    )
-                    Text(nombre, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
+private fun AQuienAvisamos(
+    contactos: List<String>,
+    numeroEmergencia: NumeroEmergencia,
+    onCambiar: () -> Unit,
+) {
+    val colores = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "A quién avisamos",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            TextButton(onClick = onCambiar, modifier = Modifier.heightIn(min = Medidas.BotonGrande)) { Text("Cambiar") }
         }
+        contactos.forEachIndexed { indice, nombre ->
+            FilaAviso(
+                circulo = { NumeroCircular(indice + 1) },
+                texto = buildAnnotatedString { append(nombre) },
+            )
+            HorizontalDivider(color = colores.outlineVariant)
+        }
+        FilaAviso(
+            circulo = { IconoCircular(Icons.Filled.Call, fondo = colores.errorContainer, tinte = colores.error) },
+            texto = buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(numeroEmergencia.etiqueta) }
+                append(" si nadie atiende")
+            },
+        )
     }
 }
 
 @Composable
-private fun TarjetaEstado(activo: Boolean, onCambiar: (Boolean) -> Unit) {
-    val colores = if (activo) {
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    } else {
-        CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+private fun FilaAviso(circulo: @Composable () -> Unit, texto: AnnotatedString) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Medidas.BotonGrande)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        circulo()
+        Text(texto, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
     }
-    Card(modifier = Modifier.fillMaxWidth(), colors = colores) {
-        Row(
-            modifier = Modifier.padding(20.dp).heightIn(min = 96.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    if (activo) "Te estamos cuidando" else "Detección pausada",
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(
-                    if (activo) "Te cuidamos aunque la app esté cerrada." else "No estamos detectando caídas.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            Switch(
-                checked = activo,
-                onCheckedChange = onCambiar,
-                modifier = Modifier.semantics {
-                    contentDescription = "Monitoreo de caídas"
-                    stateDescription = if (activo) "Activo" else "Pausado"
-                },
-            )
-        }
+}
+
+@Composable
+private fun NumeroCircular(numero: Int) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "$numero",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
     }
+}
+
+@Composable
+private fun IconoCircular(icono: ImageVector, fondo: Color, tinte: Color) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .background(fondo, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icono, contentDescription = null, tint = tinte, modifier = Modifier.size(20.dp)) }
 }
 
 @Composable

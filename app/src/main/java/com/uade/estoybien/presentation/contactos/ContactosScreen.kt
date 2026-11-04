@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -52,6 +54,8 @@ import com.uade.estoybien.presentation.theme.Medidas
 @Composable
 fun ContactosScreen(
     onboarding: Boolean,
+    /** P-51: flecha para volver a Inicio. En el primer uso (onboarding) no se muestra. */
+    onVolver: () -> Unit,
     onEditar: (Long?) -> Unit,
     onTerminarOnboarding: () -> Unit,
     viewModel: ContactosViewModel = hiltViewModel(),
@@ -69,7 +73,18 @@ fun ContactosScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Contactos de emergencia") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Contactos de emergencia") },
+                navigationIcon = {
+                    if (!onboarding) {
+                        IconButton(onClick = onVolver, modifier = Modifier.size(Medidas.BotonGrande)) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        }
+                    }
+                },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             val contenido = estado as? ContactosUiState.Contenido
