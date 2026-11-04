@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 29/10/2026: `develop` (PRs #1 a #9) más la rama `feature/p10-p12-p15-p17-p71-escalamiento`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 04/11/2026: `develop` con todos los PR mergeados (hasta P-51). Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -14,10 +14,9 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-
-   | ✅ Hechas (16) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-54, P-55, P-56, P-57, P-58, P-59, P-71, P-75 |
-   | 🟡 Parciales (9) | P-13, P-20, P-31, P-33, P-37, P-60, P-72, P-76, P-77 |
-   | ⏳ Pendientes (20) | P-01, P-02, P-03, P-14, P-30, P-32, P-34, P-35, P-36, P-38, P-50, P-51, P-52, P-53, P-61, P-62, P-70, P-73, P-74, P-78 |
+| ✅ Hechas (20) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-50, P-51, P-54, P-55, P-56, P-57, P-58, P-59, P-71, P-75, P-76, P-77 |
+| 🟡 Parciales (7) | P-13, P-20, P-31, P-33, P-37, P-60, P-72 |
+| ⏳ Pendientes (18) | P-01, P-02, P-03, P-14, P-30, P-32, P-34, P-35, P-36, P-38, P-52, P-53, P-61, P-62, P-70, P-73, P-74, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -29,13 +28,17 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `d43337e` | P-18 |
 | #9 `feature/p56-p57-pidiendo-ayuda` | P-56, P-57 |
 | `feature/p10-p12-p15-p17-p71-escalamiento` | P-10, P-12, P-15, P-17, P-71 (y la base de P-31 y P-33) |
-| `feature/p13-atendio-10s` | P-13 (parcial: solo el umbral de 10 s) |
+| #11 `feature/p13-atendio-10s` | P-13 (parcial: solo el umbral de 10 s) |
+| #12 `feature/p58-historial` | P-58 |
+| #13 `feature/p50-tema` | P-50 |
+| `feature/p51-sin-barra` | P-51 (y ajustes de diseño de Inicio, Configuración y Avisos anteriores) |
+| `docs/cierre` | P-76, P-77 |
 
 ---
 
 ## 1. Dónde estamos
 
-El proyecto compila (`./gradlew :app:assembleDebug`), tiene la arquitectura completa en tres capas y 52 tests unitarios que pasan (`./gradlew :app:testDebugUnitTest`).
+El proyecto compila (`./gradlew :app:assembleDebug`), tiene la arquitectura completa en tres capas y 62 tests unitarios que pasan (`./gradlew :app:testDebugUnitTest`).
 
 | Capa | Hecho | Falta |
 |---|---|---|
@@ -199,8 +202,8 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
-| P-50 | **Tema** según el handoff §5.2–5.4: paleta, tipografía (Roboto Mono para números y horas), formas pill, tamaños de 120/96/72/56 dp | A | ⏳ |
-| P-51 | **Quitar la barra inferior**: Inicio es el centro y las demás pantallas tienen flecha atrás de 56 dp | A | ⏳ (`NavigationBar` sigue en `EstoyBienNavHost`) |
+| P-50 | **Tema** según el handoff §5.2–5.4: paleta, tipografía (Roboto Mono para números y horas), formas pill, tamaños de 120/96/72/56 dp | A | ✅ #13: paleta medida del Figma (claro y oscuro), números tabulares en lugar de Roboto Mono, formas y `Medidas`; `ContrasteTest` |
+| P-51 | **Quitar la barra inferior**: Inicio es el centro y las demás pantallas tienen flecha atrás de 56 dp | A | ✅ rama `feature/p51-sin-barra`: Inicio como centro, flecha ← en Configuración, Contactos y Avisos anteriores |
 | P-52 | Onboarding: Bienvenida + 4 pantallas de permiso con barra de progreso + "Permiso rechazado" (pantallas 01–03). Incluir `READ_CONTACTS`, `RECEIVE_SMS` y la **exclusión de optimización de batería** | A | ⏳ |
 | P-53 | Contactos (pantallas 04–06): cargando, agenda vacía (`ACTION_INSERT`), lista con buscador, orden de toque, "Listo (N)", snackbar al 4.º. Envía el SMS de designación al guardar (`ConstruirMensajeSms.designacion`) | A | ⏳ |
 | P-54 | Inicio (07–08): saludo por horario, estado protegida/pausada, **botón "Pedir ayuda" + hoja de confirmación**, "A quién avisamos" con el 911 al final, banner sin internet | A | ✅ #4 |
@@ -223,8 +226,8 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-73 | Tests de UI con Compose UI Test para "¿Estás bien?" y onboarding | C | ⏳ |
 | P-74 | GitHub Actions: compilar y correr los tests en cada PR | B | ⏳ |
 | P-75 | Commitear `app/schemas/` (esquema exportado de Room) | B | ✅ |
-| P-76 | Actualizar `README.md` (decisiones de §2, estructura, versiones, cómo probar sin generar llamadas reales al 911) y `CONTRIBUTING.md` | B | 🟡 base en #5; completar al cierre |
-| P-77 | Documentar en la entrega: restricción del 911 (§3), heurística de "atendió", cambio de 5 a 3 contactos, fabricantes que matan servicios (Xiaomi, Samsung) y pasos para excluir la app | B | 🟡 base en `LIMITACIONES.md` y `DECISIONES.md`; faltan los pasos por fabricante |
+| P-76 | Actualizar `README.md` (decisiones de §2, estructura, versiones, cómo probar sin generar llamadas reales al 911) y `CONTRIBUTING.md` | B | ✅ base en #5 y cierre en `docs/cierre`: estado de los RF, flujo de uso, tests, problemas del emulador |
+| P-77 | Documentar en la entrega: restricción del 911 (§3), heurística de "atendió", cambio de 5 a 3 contactos, fabricantes que matan servicios (Xiaomi, Samsung) y pasos para excluir la app | B | ✅ `LIMITACIONES.md` (restricción del 911, "atendió", fabricantes con los pasos para excluir la app, emulador) y `DECISIONES.md` |
 | P-78 | Prueba de punta a punta en un dispositivo real de gama baja: pantalla bloqueada, reinicio, modo avión, sin chip | A | ⏳ |
 
 ---

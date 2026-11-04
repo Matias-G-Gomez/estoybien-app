@@ -13,16 +13,33 @@ Lo que la app no puede hacer, o hace con restricciones, y por qué. Varias son l
 | **Notificaciones denegadas** | Sin `POST_NOTIFICATIONS`, la pantalla "¿Estás bien?" puede no aparecer con el teléfono bloqueado (la alerta igual corre) | Se pide en la bienvenida; mostrarlo como permiso esencial es P-61 |
 | **Permisos que no existen en Android viejos** | "Actividad física" existe desde Android 10 y "Notificaciones" desde Android 13 | En versiones anteriores no se piden y la app funciona igual |
 
+### Cómo evitar que el celular corte la detección
+
+Los nombres de los menús cambian según la marca y la versión de Android; estos son los caminos más comunes.
+
+| Marca | Pasos |
+| --- | --- |
+| Cualquiera (Android puro, Motorola, Pixel) | Ajustes → Aplicaciones → EstoyBien → Batería → **Sin restricciones** |
+| Samsung | Ajustes → Mantenimiento del dispositivo (o Batería) → Límites de uso en segundo plano → **Aplicaciones que nunca se suspenden** → agregar EstoyBien |
+| Xiaomi / Redmi / POCO | Ajustes → Aplicaciones → Administrar aplicaciones → EstoyBien → Ahorro de batería → **Sin restricciones**, y activar **Inicio automático** |
+| Huawei / Honor | Ajustes → Batería → Inicio de aplicaciones → EstoyBien → **Gestionar manualmente** y activar las tres opciones |
+
 ## De la detección
 
 | Limitación | Detalle |
 | --- | --- |
-| **Umbrales empíricos** | Los valores de caída libre, impacto e inactividad se eligieron con referencias generales y deben calibrarse con pruebas reales (P-03) |
+| **Umbrales sin calibrar con datos reales** | Los valores de caída libre (0,6 g), impacto (2,5 g), giro (2 rad/s) e inactividad (2 s) se eligieron con referencias generales. No se llegó a grabar movimientos reales para ajustarlos (P-03), así que pueden aparecer falsas alarmas o caídas no detectadas. La pantalla "¿Estás bien?" y el botón "Pedir ayuda" cubren esos casos |
 | **El celular tiene que estar encima** | Si el teléfono está sobre una mesa, no detecta la caída de la persona |
 | **Dejar caer el celular parece una caída** | Produce caída libre, impacto y quietud, igual que una caída real. Por eso existe la pantalla "¿Estás bien?" |
 | **El emulador no simula caídas** | Para probar la detección hace falta un celular real |
 
-<!-- COMPLETAR después de P-03: resultados de la calibración (qué movimientos se detectaron y cuáles no). -->
+## Del emulador
+
+| Situación | Qué pasa |
+| --- | --- |
+| Llamadas | El emulador simula la red: la llamada se "atiende" sola o corta enseguida, aunque el número sea real |
+| SMS | Figuran como enviados, pero no llegan a ningún celular |
+| Gráficos | Con algunas placas de video, la pantalla de la alerta se ve con rayas de colores. Se soluciona con *Cold Boot* o con gráficos por software |
 
 ## De conectividad
 
@@ -34,7 +51,16 @@ No hace falta internet: los SMS y las llamadas van por la red celular y el GPS f
 | Sin señal celular | La alerta se registra y los SMS se reintentan hasta 3 veces; si no salen, quedan como fallidos en el historial |
 | Sin GPS | El SMS sale igual, con el texto "ubicación no disponible" |
 
-<!-- COMPLETAR después de P-78: resultados de la prueba en un celular real (pantalla bloqueada, modo avión, sin chip). -->
+## Prueba en un celular real (P-78)
+
+| Caso | Resultado esperado | Resultado |
+| --- | --- | --- |
+| Dejar caer el celular sobre la cama con la pantalla bloqueada | Aparece "¿Estás bien?" sobre el bloqueo | *(completar)* |
+| Sin responder | Llega el SMS al contacto y suena la llamada | *(completar)* |
+| Nadie atiende | Llega el 2.º SMS y se abre el marcador con el 911 (**no tocar "Llamar"**) | *(completar)* |
+| "Ya estoy bien, cancelar" | Llega el SMS de falsa alarma | *(completar)* |
+| Reiniciar el celular | La detección vuelve a quedar activa | *(completar)* |
+| Modo avión | La alerta queda registrada y los SMS se reintentan | *(completar)* |
 
 ## Trabajo futuro
 
