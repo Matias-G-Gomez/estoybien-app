@@ -16,12 +16,28 @@ Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facult
 
 | Requisito | Qué hace | Estado |
 | --- | --- | --- |
-| **RF01** Perfil y contactos | La persona carga su nombre y datos médicos opcionales, y elige sus contactos de emergencia (desde la agenda o a mano) en orden de prioridad | ✅ Implementado |
-| **RF02** Detección en segundo plano | Acelerómetro + giroscopio detectan caída libre → impacto → inactividad. Activity Recognition descarta los picos yendo en un vehículo. Funciona con la app cerrada y la pantalla bloqueada | ✅ Implementado · ⏳ Falta calibrar con pruebas reales (P-03) |
-| **RF03** Confirmación | Pantalla completa "¿Estás bien?" con cuenta regresiva, alarma, vibración y flash. También se puede pedir ayuda a mano desde Inicio | ✅ Implementado |
-| **RF04** Alerta a contactos | SMS a todos con mensaje, hora, link de ubicación y datos médicos, y llamada en cascada del contacto 1 al último | ✅ Implementado · ⏳ Flujo unificado y paso al 911 en desarrollo (P-11, P-12) |
+| **RF01** Perfil y contactos | La persona carga su nombre y datos médicos opcionales, y elige hasta **3** contactos de emergencia (desde la agenda o a mano) en orden de prioridad | ✅ Implementado |
+| **RF02** Detección en segundo plano | Acelerómetro + giroscopio detectan caída libre → impacto → inactividad. Activity Recognition descarta los picos yendo en un vehículo. Funciona con la app cerrada y la pantalla bloqueada | ✅ Implementado · ⚠️ Umbrales sin calibrar con datos reales (ver [LIMITACIONES.md](docs/LIMITACIONES.md#de-la-detección)) |
+| **RF03** Confirmación | Pantalla completa "¿Estás bien?" con cuenta regresiva (15/20/30 s), alarma, vibración y flash. También se puede **pedir ayuda a mano** desde Inicio | ✅ Implementado |
+| **RF04** Alerta a contactos | SMS a todos (mensaje, hora, link de ubicación y datos médicos) → llamada en cascada del contacto 1 al 3 → si nadie atiende, 2.º SMS y se abre el marcador con el **911 / 107**. Al cancelar, SMS de falsa alarma. Todo queda en el historial | ✅ Implementado |
 
-<!-- COMPLETAR al final: actualizar la columna "Estado" con lo que quedó implementado. -->
+### Cómo se usa
+
+```mermaid
+flowchart LR
+    A["Primer uso<br/>permisos · perfil · contactos"] --> I["Inicio"]
+    I -- "⚙️" --> C["Configuración"]
+    I -- "Cambiar" --> K["Contactos"]
+    I -- "Ver avisos anteriores" --> H["Avisos anteriores"]
+    I -- "Pedir ayuda" --> P["Pidiendo ayuda"]
+    S["Caída detectada<br/>(app cerrada)"] --> E["¿Estás bien?"]
+    C -- "Probar alerta" --> E
+    E -- "Necesito ayuda /<br/>sin respuesta" --> P
+    E -- "Estoy bien" --> F["Resultado"]
+    P --> F
+```
+
+Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a todo y las demás pantallas tienen flecha para volver.
 
 ## Cómo ejecutar
 
@@ -46,25 +62,42 @@ Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facult
 | El emulador no toma el teclado de la compu | Device Manager → ⋮ del emulador → **Cold Boot Now** |
 | *Unable to delete directory …\build\…* | Mover el proyecto fuera de OneDrive y borrar `app/build` |
 | Android Studio sugiere actualizar el Android Gradle Plugin | **No actualizar**: cambia la configuración de todo el equipo |
+| El emulador muestra rayas de colores o se traba al abrir la alerta | Error gráfico del emulador, no de la app: **Cold Boot Now**; si sigue, Device Manager → Edit → Graphics: **Software** |
 
 ## Cómo probar sin generar emergencias reales
 
 > **Nunca probar contra el 911 ni el 107 reales.** Para probar llamadas y SMS, cargar como contacto el número de un compañero.
 
-- **Probar alerta** (en Inicio o en Ajustes) recorre la pantalla "¿Estás bien?" en **modo prueba**: no envía SMS ni llama a nadie.
-- **Pedir ayuda** en Inicio dispara una alerta **real**: solo usarla con contactos de prueba.
+- **Probar alerta** (en Configuración) recorre la pantalla "¿Estás bien?" en **modo prueba**: no envía SMS ni llama a nadie.
+- **Pedir ayuda** en Inicio dispara una alerta **real** (sin cuenta regresiva, porque ya se confirmó): solo usarla con contactos de prueba. Si nadie atiende, se abre el marcador con el 911: **no tocar "Llamar"**.
 - Para simular una caída en un celular real: dejarlo caer sobre una cama o un colchón desde ~1 m y no moverlo durante 2 s.
 
-**Tests unitarios:** en Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
+> **En el emulador** las llamadas se "atienden" solas y los SMS figuran como enviados aunque no lleguen a ningún lado: el emulador simula la red. La prueba real de SMS y llamadas es en un celular con chip.
 
-<!-- COMPLETAR al final: cantidad total de tests y qué cubren. -->
+### Tests unitarios
+
+En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
+
+**62 tests**, todos sobre lógica que no depende de Android, así que corren sin celular:
+
+| Test | Qué verifica | Cantidad |
+| --- | --- | --- |
+| `PoliticaDeEscalamientoTest` | Cada camino de la escalada: con y sin contactos, con y sin señal, alguien atiende, nadie atiende | 15 |
+| `EscalarAlertaUseCaseTest` | La escalada completa con repositorios falsos y tiempo virtual: SMS, cascada, 911, cancelar | 12 |
+| `ConstruirMensajeSmsTest` | Los textos de los SMS: nombre, hora, ubicación, datos médicos | 11 |
+| `DesenlaceTest` | El texto de la pantalla final; nunca dice que salió un SMS si falló | 8 |
+| `CriterioAtendioTest` | Una llamada cuenta como atendida solo si dura 10 s o más | 6 |
+| `SaludoTest` | Buen día / Buenas tardes / Buenas noches según la hora | 3 |
+| `AjustesTest` | Tiempo para responder: solo 15, 20 o 30 s | 3 |
+| `HistorialViewModelTest` | Estados del historial: vacío y con eventos | 2 |
+| `ContrasteTest` | Todos los textos tienen contraste ≥ 4,5:1, en modo claro y oscuro (RNF06) | 2 |
 
 ## Tecnologías
 
 | Tecnología | Versión | Para qué |
 | --- | --- | --- |
 | Kotlin | 2.0.21 | Lenguaje |
-| Jetpack Compose + Material 3 | BOM 2024.11.00 | Toda la interfaz |
+| Jetpack Compose + Material 3 | BOM 2024.11.00 | Toda la interfaz, con modo claro y oscuro (sigue el del celular) |
 | Navigation Compose | 2.8.4 | Navegación entre pantallas |
 | ViewModel + StateFlow + Coroutines | Lifecycle 2.8.7 | Estado de cada pantalla (MVVM) |
 | Hilt | 2.52 | Inyección de dependencias |
@@ -74,7 +107,7 @@ Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facult
 | SensorManager | SDK | Acelerómetro y giroscopio |
 | Foreground Service | SDK | Detección con la app cerrada |
 | SmsManager, `ACTION_CALL`, CallLog | SDK | SMS y llamadas en cascada |
-| JUnit 4 + kotlinx-coroutines-test | — | Tests unitarios |
+| JUnit 4 + kotlinx-coroutines-test + Turbine | — | Tests unitarios |
 
 `compileSdk` y `targetSdk` 35 · `minSdk` 26 (Android 8.0).
 

@@ -20,6 +20,10 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 | Texto del SMS | Editable | **Fijo**, con vista previa en Ajustes | Evita mensajes vacíos o confusos en una emergencia | ✅ vista previa (P-59) · ✅ textos (P-17) · ⏳ quitar el texto editable de DataStore (P-37) |
 | Perfil y datos médicos | Sí | **Se mantiene** | El nombre identifica a la persona en el SMS y los datos médicos ayudan a quien asiste | ✅ |
 | Carga de contactos | Agenda o manual | **Se mantienen las dos** | Si el familiar no está agendado, la persona no queda bloqueada | ✅ |
+| Navegación | Sin detallar | **Sin barra inferior**: Inicio es el centro; ⚙️, "Cambiar" y "Ver avisos anteriores" llevan al resto | Menos opciones a la vista para el usuario objetivo; es lo que muestra el diseño | ✅ P-51 |
+| Pausar la detección | Switch en Inicio | **Se activa desde Inicio y se pausa solo desde Configuración** | Que la protección no se apague por un toque accidental en la pantalla principal | ✅ P-51 |
+| "Pedir ayuda" sin contactos | Inicio bloqueado sin contactos | **"Pedir ayuda" disponible**: va directo al marcador de emergencias | Una persona sin contactos cargados también puede necesitar ayuda | ✅ P-51 + P-12 |
+| Modo oscuro | — | **Sigue el tema del celular**, sin opción propia | Es lo que la persona espera y es una decisión menos; el diseño no tiene esa opción | ✅ P-50 |
 
 ## Técnicas
 
@@ -30,6 +34,9 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 | Giroscopio y Activity Recognition | Sí | **Se mantienen** | Bajan las falsas alarmas y funcionan sin internet | ✅ |
 | Reintento de SMS | 3 veces | **3 veces** (WorkManager postergado) | Alcanza para la v1; WorkManager queda como trabajo futuro | ✅ |
 | Saber si el contacto atendió | Duración > 0 s en el registro de llamadas | **Duración ≥ 10 s** | El buzón de voz atiende y dura más de 0 s; 10 s reduce ese error (no lo elimina) | ✅ P-13 (umbral de 10 s) |
+| Rojo de urgencia | `#C0392B` (diseño) | **`#B83526`** | Como texto sobre rojo claro el del diseño daba 4,32:1; el mínimo de accesibilidad es 4,5:1. A la vista es casi igual | ✅ P-50 |
+| Fuente para números | Roboto Mono (diseño) | **Roboto con números tabulares** (`tnum`) | Logra lo mismo (los dígitos no "bailan" en la cuenta regresiva) sin agregar una fuente | ✅ P-50 |
+| Contraste | Objetivo ≥ 4,5:1 | **Verificado por un test** (`ContrasteTest`) en modo claro y oscuro | Si alguien cambia un color y deja de cumplir, el test falla | ✅ P-50 |
 
 ## Postergadas para una v2
 
@@ -40,4 +47,4 @@ Se analizaron pero no entran en la entrega; el motivo de cada una está en [LIMI
 - Retomar una alerta después de reiniciar el teléfono.
 - Reintentar SMS con WorkManager hasta que vuelva la señal.
 
-<!-- COMPLETAR al final: actualizar la columna "Estado" (⏳ → ✅) y agregar cualquier decisión nueva que surja de las pruebas. -->
+

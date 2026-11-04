@@ -32,8 +32,9 @@ com.uade.estoybien
 ├── domain/
 │   ├── model/                      Perfil, ContactoEmergencia, Ajustes, EventoCaida, Alerta, Sensores
 │   ├── detector/                   DetectorCaidas (máquina de estados) + UmbralesDetector
-│   ├── alerta/                     CoordinadorAlerta (cuenta regresiva y ciclo de la alerta) y
-│   │                               PoliticaDeEscalamiento (qué paso sigue en la escalada)
+│   ├── alerta/                     CoordinadorAlerta (cuenta regresiva y ciclo de la alerta),
+│   │                               PoliticaDeEscalamiento (qué paso sigue en la escalada) y
+│   │                               CriterioAtendio (una llamada cuenta si dura ≥ 10 s)
 │   ├── usecase/                    DetectarCaida, ResolverAlerta, EscalarAlerta, ConstruirMensajeSms,
 │   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo
 │   └── repository/Repositorios.kt  Interfaces
@@ -44,12 +45,13 @@ com.uade.estoybien
 │                                   de emergencias), EstadoSenal, Alarma, Agenda, Permisos
 └── presentation/
     ├── MainActivity + MainViewModel  Decide si arranca en la bienvenida o en Inicio
-    ├── navegacion/                 EstoyBienNavHost y Rutas
+    ├── navegacion/                 EstoyBienNavHost y Rutas (sin barra inferior: Inicio es el centro)
     ├── inicio/ perfil/ contactos/ historial/ ajustes/ permisos/
-    ├── alerta/                     AlertaActivity: "¿Estás bien?", avisando y resultado
+    ├── alerta/                     AlertaActivity: "¿Estás bien?", "Pidiendo ayuda" y resultado;
+    │                               Desenlace decide el texto final (función pura)
     ├── servicio/                   MonitoreoService, ControlMonitoreo, Notificaciones, InicioSistemaReceiver
     ├── componentes/                Piezas reutilizables (Cargando, EstadoVacio…)
-    └── theme/                      Colores, tipografía grande y Medidas
+    └── theme/                      Color, Tipografia, Formas, Medidas y Theme (claro y oscuro)
 ```
 
 ## Recorrido de una alerta
@@ -84,7 +86,8 @@ sequenceDiagram
 
 - **`CoordinadorAlerta` vive en el alcance de la app**, no en la pantalla: si Android cierra "¿Estás bien?", la cuenta regresiva sigue y al llegar a 0 se avisa igual.
 - **"Pedir ayuda"** (Inicio) usa el mismo recorrido: inicia la alerta y responde "Necesito ayuda" en el acto, sin cuenta regresiva.
-- **"Probar alerta"** marca la caída con `esPrueba = true`: muestra las pantallas pero no avisa a nadie.
+- **"Probar alerta"** (en Configuración) marca la caída con `esPrueba = true`: muestra las pantallas pero no avisa a nadie.
+- **Sin contactos**, Inicio igual muestra "Pedir ayuda": la escalada va directo al marcador de emergencias.
 
 ### Escalada (P-10, P-11, P-12, P-15)
 
@@ -100,6 +103,19 @@ sequenceDiagram
 | La persona cancela | Se corta en el paso en que esté y sale un SMS de falsa alarma a quienes ya recibieron un SMS o una llamada |
 
 El marcador se abre con `ACTION_DIAL`: la persona toca "Llamar". Ni un error ni una prueba pueden generar una llamada real al 911 (ver [LIMITACIONES.md](LIMITACIONES.md)).
+
+## Navegación (P-51)
+
+No hay barra inferior: **Inicio es el centro** y desde ahí se llega a todo. Menos opciones a la vista = menos carga para la persona.
+
+| Desde Inicio | Lleva a |
+| --- | --- |
+| ⚙️ | Configuración (sensibilidad, tiempo, número de emergencia, detección, flash, vista previa del SMS, perfil, permisos, probar alerta) |
+| "Cambiar" | Contactos |
+| "Ver avisos anteriores" | Historial → detalle de cada evento |
+| "Pedir ayuda" | Hoja de confirmación → "Pidiendo ayuda" |
+
+Las demás pantallas tienen flecha ← de 56 dp. La detección se **activa** desde Inicio y se **pausa** solo desde Configuración, para que no se apague por un toque accidental. La pantalla de la alerta no está en el `NavHost`: la abre el servicio en `AlertaActivity`, que puede mostrarse sobre la pantalla bloqueada.
 
 ## Persistencia
 
@@ -133,7 +149,7 @@ Todo queda en el teléfono: no hay backend ni servicios en la nube. Los SMS y la
 
 **Valores con nombre.** Umbrales en `UmbralesDetector`, medidas en `Medidas`, límites como constantes (`MAX_CONTACTOS`, `OPCIONES_SEGUNDOS`). Nada de números sueltos.
 
-**Accesibilidad.** Textos en `sp`, botones de al menos 64 dp (96–120 dp en la alerta), `contentDescription` en íconos y botones sin texto, y `liveRegion` en lo que cambia solo (la cuenta regresiva).
+**Tema y accesibilidad.** Colores siempre desde `MaterialTheme.colorScheme` (nunca fijos), así funciona el modo oscuro; el contraste ≥ 4,5:1 lo verifica `ContrasteTest`. Textos en `sp` (base 18 sp), botones de al menos 56 dp (`Medidas.BotonGrande`; 72–120 dp en la alerta), `contentDescription` en íconos y botones sin texto, y `liveRegion` en lo que cambia solo (la cuenta regresiva).
 
 **Comentarios.** KDoc en clases y funciones públicas explicando **por qué**, citando el requisito o la tarea (`RF02`, `P-55`). Lo pendiente, como `TODO(P-xx): …`.
 
