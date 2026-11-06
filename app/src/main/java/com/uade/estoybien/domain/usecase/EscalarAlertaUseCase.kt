@@ -94,13 +94,23 @@ class EscalarAlertaUseCase @Inject constructor(
 
         val ultimoPaso = try {
             coroutineScope {
+                // P-36: el 1.er SMS espera la ubicación hasta 10 s. La búsqueda sigue mientras dure
+                // la alerta y, si llega tarde, va en un SMS de seguimiento.
+                val busqueda = async {
+                    withTimeoutOrNull(TIMEOUT_SEGUIMIENTO_MS) { ubicacionRepository.obtenerUbicacionActual() }
+                }
                 val ubicacion = async {
-                    val obtenida = withTimeoutOrNull(TIMEOUT_UBICACION_MS) {
-                        ubicacionRepository.obtenerUbicacionActual()
-                    }
+                    val obtenida = withTimeoutOrNull(TIMEOUT_UBICACION_MS) { busqueda.await() }
                     if (obtenida != null) eventosRepository.actualizarUbicacion(eventoId, obtenida)
                     actualizar { it.copy(buscandoUbicacion = false, ubicacion = obtenida) }
                     obtenida
+                }
+                launch {
+                    if (ubicacion.await() != null) return@launch
+                    val tardia = busqueda.await() ?: return@launch
+                    eventosRepository.actualizarUbicacion(eventoId, tardia)
+                    actualizar { it.copy(ubicacion = tardia) }
+                    enviarUnaVez(eventoId, contactos, construirMensajeSms.seguimientoUbicacion(perfil, tardia))
                 }
 
                 var paso = progreso.value.paso
@@ -138,6 +148,10 @@ class EscalarAlertaUseCase @Inject constructor(
                     val siguiente = paso
                     actualizar { it.copy(paso = siguiente) }
                 }
+                // Primero se resuelve el 1.er SMS (depende de la búsqueda); después, terminada la
+                // alerta, se deja de buscar para no demorar la pantalla final ni gastar batería.
+                ubicacion.join()
+                busqueda.cancel()
                 paso
             }
         } catch (e: CancellationException) {
@@ -271,7 +285,8 @@ class EscalarAlertaUseCase @Inject constructor(
     companion object {
         const val MAX_REINTENTOS_SMS = 3
         const val ESPERA_ENTRE_REINTENTOS_MS = 15_000L
-        const val TIMEOUT_UBICACION_MS = 15_000L
+        const val TIMEOUT_UBICACION_MS = 10_000L
+        const val TIMEOUT_SEGUIMIENTO_MS = 120_000L
         /** Nombre con el que el intento al 911 / 107 aparece en el historial. */
         const val NOMBRE_EMERGENCIAS = "Emergencias"
     }

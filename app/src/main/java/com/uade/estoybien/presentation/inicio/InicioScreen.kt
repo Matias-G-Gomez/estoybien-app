@@ -67,6 +67,8 @@ import com.uade.estoybien.data.dispositivo.Permisos
 import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.presentation.alerta.AlertaActivity
 import com.uade.estoybien.presentation.componentes.Cargando
+import com.uade.estoybien.presentation.permisos.ajustesParaResolver
+import com.uade.estoybien.presentation.permisos.problemaAlerta
 import com.uade.estoybien.presentation.theme.Medidas
 
 /** Diámetro del botón "Pedir ayuda": el elemento más grande de Inicio. */
@@ -80,7 +82,6 @@ private val permisosCriticos = listOf(
     Manifest.permission.ACTIVITY_RECOGNITION,
     Manifest.permission.ACCESS_FINE_LOCATION,
     Manifest.permission.CALL_PHONE,
-    Manifest.permission.POST_NOTIFICATIONS,
 )
 
 /**
@@ -111,6 +112,7 @@ fun InicioScreen(
         onPauseOrDispose { }
     }
     val faltanPermisos = refresco >= 0 && !Permisos.todosConcedidos(context, permisosCriticos)
+    val problemaAlerta = if (refresco >= 0) problemaAlerta(context) else null
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collect { evento ->
@@ -151,6 +153,12 @@ fun InicioScreen(
                     Encabezado(saludo = actual.saludo, nombre = actual.nombre, onAbrirConfiguracion = onAbrirConfiguracion)
                     if (!actual.sensorDisponible) {
                         Aviso("Este teléfono no tiene acelerómetro: no podemos detectar caídas.")
+                    }
+                    // P-61: va antes que los demás avisos porque sin esto la persona no se entera de la alerta.
+                    problemaAlerta?.let { problema ->
+                        Aviso(problema.texto, problema.accion) {
+                            context.startActivity(ajustesParaResolver(context, problema))
+                        }
                     }
                     if (faltanPermisos) {
                         Aviso("Faltan permisos: algunas funciones no van a andar.", "Revisar permisos", onVerPermisos)

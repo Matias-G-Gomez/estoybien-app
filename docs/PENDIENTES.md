@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 04/11/2026: `develop` con todos los PR mergeados (hasta P-51). Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 05/11/2026: `develop` con todos los PR mergeados (hasta P-51), más la rama `feature/p03-p61-p70-p72-p78-sensores-calidad` (sin mergear). Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -14,9 +14,9 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (20) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-50, P-51, P-54, P-55, P-56, P-57, P-58, P-59, P-71, P-75, P-76, P-77 |
-| 🟡 Parciales (7) | P-13, P-20, P-31, P-33, P-37, P-60, P-72 |
-| ⏳ Pendientes (18) | P-01, P-02, P-03, P-14, P-30, P-32, P-34, P-35, P-36, P-38, P-52, P-53, P-61, P-62, P-70, P-73, P-74, P-78 |
+| ✅ Hechas (26) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-31, P-36, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-61, P-71, P-72, P-75, P-76, P-77 |
+| 🟡 Parciales (9) | P-03, P-13, P-20, P-33, P-35, P-37, P-60, P-70, P-74 |
+| ⏳ Pendientes (10) | P-01, P-02, P-14, P-30, P-32, P-34, P-38, P-62, P-73, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -33,21 +33,22 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | #13 `feature/p50-tema` | P-50 |
 | `feature/p51-sin-barra` | P-51 (y ajustes de diseño de Inicio, Configuración y Avisos anteriores) |
 | `docs/cierre` | P-76, P-77 |
+| `feature/p03-p61-p70-p72-p78-sensores-calidad` | P-31, P-36, P-52, P-53, P-61, P-72; parciales P-03 (grabador), P-35, P-70 (datos simulados) y P-74 |
 
 ---
 
 ## 1. Dónde estamos
 
-El proyecto compila (`./gradlew :app:assembleDebug`), tiene la arquitectura completa en tres capas y 62 tests unitarios que pasan (`./gradlew :app:testDebugUnitTest`).
+El proyecto compila (`./gradlew :app:assembleDebug`), tiene la arquitectura completa en tres capas y 152 tests unitarios que pasan (`./gradlew :app:testDebugUnitTest`). Otros 5 figuran como ignorados a propósito: son los de las grabaciones reales de P-03, que todavía no existen.
 
 | Capa | Hecho | Falta |
 |---|---|---|
 | Dominio | Modelos, detector (máquina de estados), casos de uso de perfil, contactos, monitoreo y detección, `CoordinadorAlerta` (cuenta regresiva), **`PoliticaDeEscalamiento`** pura y **`EscalarAlertaUseCase`** (SMS → llamadas → 911/107), alerta manual, SMS de falsa alarma al cancelar, todos los textos de SMS | Persistencia del paso, criterio de "atendió" ≥ 10 s y "OK" por SMS, modo prueba guardado |
-| Datos | Room (perfil, contactos, eventos, intentos), DataStore, sensores, Activity Recognition, ubicación, SMS, llamadas + registro de llamadas, **marcador de emergencias** (`ACTION_DIAL`), **lectura puntual del estado de la señal**, alarma/vibración/flash, agenda | Escucha continua de la señal, WorkManager, recepción de SMS "OK", altavoz, migración del esquema |
-| Presentación | Tema, servicio en primer plano, notificaciones, reinicio al encender, navegación, permisos, perfil, contactos, Inicio con "Pedir ayuda", Ajustes, "¿Estás bien?", "Pidiendo ayuda" con el **paso del 911**, pantallas finales | Historial (stub), onboarding, rediseño de Contactos, tema del handoff, quitar la barra inferior, banner sin señal |
-| Calidad | Tests de la política, de la escalada con fakes y tiempo virtual, de los SMS, del desenlace, de Ajustes y del saludo. `app/schemas/` commiteado | Tests del detector, CI, prueba en dispositivo real |
+| Datos | Room (perfil, contactos, eventos, intentos), DataStore, sensores, Activity Recognition, ubicación con espera de 10 s y seguimiento, SMS, llamadas + registro de llamadas, **marcador de emergencias** (`ACTION_DIAL`), **estado de la señal** (lectura puntual y escucha continua), alarma/vibración/flash, agenda (selector y lista completa) | WorkManager, recepción de SMS "OK", altavoz, migración del esquema |
+| Presentación | Tema, servicio en primer plano, notificaciones, reinicio al encender, navegación sin barra inferior, **onboarding** (bienvenida + 4 permisos), perfil, **elegir contactos de la agenda**, contactos, Inicio con "Pedir ayuda" y aviso de notificaciones apagadas, Ajustes, "¿Estás bien?", "Pidiendo ayuda" con el **paso del 911** y aviso sin señal, pantallas finales, historial | Confirmaciones con hoja inferior (P-60), accesibilidad (P-62), banner sin internet |
+| Calidad | Tests de la política, de la escalada con fakes y tiempo virtual, de los SMS, del desenlace, de Ajustes, del saludo, del **detector** (datos simulados), del validador y de los contactos. Grabador de movimientos en la versión debug. Workflow de GitHub Actions. `app/schemas/` commiteado | Grabaciones reales (P-03), prueba en dispositivo real (P-78) |
 
-> Nada de lo implementado se probó todavía en un dispositivo. Los accesos al teléfono (sensores, SMS, llamadas, marcador) requieren validación manual.
+> Nada de lo implementado se probó todavía en un dispositivo real. En el emulador se probaron el onboarding, la elección de contactos y el aviso de notificaciones apagadas. Los accesos al teléfono (sensores, SMS, llamadas, marcador) requieren validación manual.
 
 ---
 
@@ -137,10 +138,10 @@ Nada de la alerta usa internet: los SMS y las llamadas van por la red celular y 
 
 ### 4.2 Reglas a implementar
 
-- 🟡 **Leer el estado de la señal** para decidir el paso. Hecho: lectura puntual antes de cada paso (`EstadoSenalRepository.estadoActual()`). Falta: escuchar el cambio (`TelephonyCallback.ServiceStateListener`) como `StateFlow` (P-31).
+- ✅ **Leer el estado de la señal** para decidir el paso: lectura puntual antes de cada paso (`EstadoSenalRepository.estadoActual()`) y escucha de los cambios (`observarEstado()`, con `TelephonyCallback` en Android 12+ y `PhoneStateListener` antes), que "Pidiendo ayuda" expone como `StateFlow` (P-31). Reintentar los SMS apenas vuelve la señal queda para P-32.
 - ⏳ **SMS pendientes**: se encolan en Room y se envían con WorkManager. Reintentar cada 10 s los primeros 10 min y después cada 1 min hasta 2 h. Además, **reintentar de inmediato cuando la señal vuelve**. Los que salen tarde llevan el sufijo `(enviado con demora, alerta de las HH:mm)` (el texto ya existe: `ConstruirMensajeSms.conDemora`). Hoy se reintenta 3 veces en memoria (P-32).
-- ⏳ **Ubicación sin bloquear el SMS**: esperar al GPS como máximo 10 s (hoy 15 s). Si no llega, enviar el SMS con "ubicación no disponible" y mandar un **SMS de seguimiento** con la ubicación cuando aparezca, hasta 2 min (el texto ya existe: `ConstruirMensajeSms.seguimientoUbicacion`) (P-36).
-- ⏳ **Sin señal**: la pantalla muestra "No hay señal de celular. Reintentamos solos. Si podés, acercate a una ventana" y la alarma sigue sonando para que alguien cercano escuche.
+- ✅ **Ubicación sin bloquear el SMS**: el 1.er SMS espera al GPS como máximo 10 s. Si no llega, sale con "ubicación no disponible" y se manda un **SMS de seguimiento** con la ubicación cuando aparezca, hasta 2 min (P-36). Límite: la búsqueda se corta cuando termina la alerta, para no demorar la pantalla final.
+- ✅ **Sin señal**: "Pidiendo ayuda" muestra "No hay señal de celular. Reintentamos solos. Si podés, acercate a una ventana" (P-31) y la alarma sigue sonando para que alguien cercano escuche.
 - ⏳ **Sin internet** no cambia nada para el usuario; Inicio muestra el banner informativo del handoff (pantalla 08).
 
 ### 4.3 Saber si el contacto se enteró
@@ -166,7 +167,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 |---|---|---|---|
 | P-01 | **Spike del 911** en 2 dispositivos reales: `ACTION_CALL` al 911/107, `placeCall` con y sin `ROLE_DIALER`, marcador sobre la pantalla de bloqueo, llamada en modo "solo emergencias", altavoz automático, qué estado de servicio informa el teléfono sin chip y sin señal. Usar un número de prueba en lugar del 911 donde sea posible y **no generar llamadas reales a emergencias** | A | ⏳ |
 | P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | ⏳ |
-| P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | ⏳ |
+| P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | 🟡 grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Falta grabar con un celular real |
 
 ### 5.2 Dominio
 
@@ -179,7 +180,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-14 | **Persistir el paso actual** en cada transición y retomar la alerta al reiniciar el proceso o el teléfono. `ProgresoAlerta.paso` ya tiene el paso; falta guardarlo (depende de P-30) | A | ⏳ |
 | P-15 | Cancelar en cualquier paso → SMS de falsa alarma a los contactos ya avisados | A | ✅ rama `feature/p10-…`: a quienes recibieron un SMS o una llamada |
 | P-16 | Alerta **manual** (`OrigenAlerta.MANUAL`) que salta la cuenta regresiva | A | ✅ #4 (sin `OrigenAlerta`: responde "Necesito ayuda" en el acto; el origen se guarda con P-30) |
-| P-17 | Textos de SMS del handoff (designación, alerta, nadie atendió, falsa alarma, demora, seguimiento de ubicación) en `ConstruirMensajeSms`, con nombre y datos médicos del perfil | A | ✅ rama `feature/p10-…`. Designación, demora y seguimiento todavía no se envían (P-53, P-32, P-36) |
+| P-17 | Textos de SMS del handoff (designación, alerta, nadie atendió, falsa alarma, demora, seguimiento de ubicación) en `ConstruirMensajeSms`, con nombre y datos médicos del perfil | A | ✅ rama `feature/p10-…`. Designación y seguimiento se envían desde P-53 y P-36; el de demora todavía no (P-32) |
 | P-18 | `MAX_CONTACTOS = 3` y validaciones correspondientes en `GestionarContactosUseCase` | A | ✅ `d43337e` |
 | P-19 | Cuenta regresiva 15/20/30 s, por defecto 20 | B | ✅ #2 |
 | P-20 | Modo prueba: recorre el flujo sin enviar ni llamar y se guarda con `esPrueba = true` | B | 🟡 "Probar alerta" muestra las pantallas sin avisar; falta guardarlo en el historial (depende de P-30) |
@@ -189,12 +190,12 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
 | P-30 | Migrar el esquema de Room: `AlertaEntity` (origen, paso actual, estado, resultado, contacto que atendió, ubicación, `esPrueba`), `IntentoContactoEntity` (duración), cola de SMS pendientes, `lookupKey` en contactos. Como no hay versión publicada, se puede rehacer la versión 1. El tipo `EMERGENCIA` y el resultado `EMERGENCIAS` ya existen (Room guarda los enum por nombre, sin cambiar el esquema) | A | ⏳ |
-| P-31 | `EstadoSenalRepository`: con servicio / solo emergencias / sin servicio, como `StateFlow` | A | 🟡 lectura puntual (`estadoActual()`); falta el `StateFlow` con `ServiceStateListener` |
+| P-31 | `EstadoSenalRepository`: con servicio / solo emergencias / sin servicio, como `StateFlow` | A | ✅ rama `feature/p03-…`: `observarEstado()` + `AlertaViewModel.sinSenal` y aviso en "Pidiendo ayuda" |
 | P-32 | Envío de SMS con **WorkManager** + reintento al volver la señal (§4.2). Agregar la dependencia `androidx.work`. Usar `ConstruirMensajeSms.conDemora` | A | ⏳ |
 | P-33 | Llamada de emergencia (opción A y, si se aprueba, B) y activación del altavoz | A | 🟡 opción A con `ACTION_DIAL`; falta el altavoz y la decisión sobre B (P-01) |
 | P-34 | Receptor de SMS "OK" (`RECEIVE_SMS`) | A | ⏳ |
-| P-35 | Contactos desde la agenda con `READ_CONTACTS`: búsqueda, `lookupKey`, revalidación al abrir la app; mantener la carga manual | A | ⏳ |
-| P-36 | Ubicación con espera máxima de 10 s y SMS de seguimiento si llega después (`ConstruirMensajeSms.seguimientoUbicacion`) | B | ⏳ |
+| P-35 | Contactos desde la agenda con `READ_CONTACTS`: búsqueda, `lookupKey`, revalidación al abrir la app; mantener la carga manual | A | 🟡 rama `feature/p03-…`: lista de la agenda con `READ_CONTACTS` y buscador (P-53), selector del sistema y carga manual. Faltan `lookupKey` y la revalidación (dependen de P-30) |
+| P-36 | Ubicación con espera máxima de 10 s y SMS de seguimiento si llega después (`ConstruirMensajeSms.seguimientoUbicacion`) | B | ✅ rama `feature/p03-…`: `TIMEOUT_UBICACION_MS` = 10 s y seguimiento mientras dure la alerta (5 tests nuevos en `EscalarAlertaUseCaseTest`) |
 | P-37 | DataStore: `onboardingCompleto`, `numeroEmergencia` ("911"/"107"), `segundosEspera`; quitar `textoSms` editable (los textos pasan a ser fijos) | B | 🟡 `numeroEmergencia` y tiempo hechos; faltan `onboardingCompleto` y quitar `textoSms` |
 | P-38 | Liberar el wake lock al pausar el monitoreo y revisar el consumo (RNF03/RNF08: ≤ 5 % en 8 h) | B | ⏳ |
 
@@ -204,31 +205,31 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 |---|---|---|---|
 | P-50 | **Tema** según el handoff §5.2–5.4: paleta, tipografía (Roboto Mono para números y horas), formas pill, tamaños de 120/96/72/56 dp | A | ✅ #13: paleta medida del Figma (claro y oscuro), números tabulares en lugar de Roboto Mono, formas y `Medidas`; `ContrasteTest` |
 | P-51 | **Quitar la barra inferior**: Inicio es el centro y las demás pantallas tienen flecha atrás de 56 dp | A | ✅ rama `feature/p51-sin-barra`: Inicio como centro, flecha ← en Configuración, Contactos y Avisos anteriores |
-| P-52 | Onboarding: Bienvenida + 4 pantallas de permiso con barra de progreso + "Permiso rechazado" (pantallas 01–03). Incluir `READ_CONTACTS`, `RECEIVE_SMS` y la **exclusión de optimización de batería** | A | ⏳ |
-| P-53 | Contactos (pantallas 04–06): cargando, agenda vacía (`ACTION_INSERT`), lista con buscador, orden de toque, "Listo (N)", snackbar al 4.º. Envía el SMS de designación al guardar (`ConstruirMensajeSms.designacion`) | A | ⏳ |
+| P-52 | Onboarding: Bienvenida + 4 pantallas de permiso con barra de progreso + "Permiso rechazado" (pantallas 01–03). Incluir `READ_CONTACTS`, `RECEIVE_SMS` y la **exclusión de optimización de batería** | A | ✅ rama `feature/p03-…`: `OnboardingScreen` (contactos → teléfono y SMS → ubicación → avisos), "Permiso rechazado" solo para los esenciales, con "Seguir sin este permiso", y pedido de exclusión de batería al final. `RECEIVE_SMS` no se pide porque P-34 quedó en trabajo futuro |
+| P-53 | Contactos (pantallas 04–06): cargando, agenda vacía (`ACTION_INSERT`), lista con buscador, orden de toque, "Listo (N)", snackbar al 4.º. Envía el SMS de designación al guardar (`ConstruirMensajeSms.designacion`) | A | ✅ rama `feature/p03-…`: `ElegirContactosScreen`, `GuardarEleccionContactosUseCase` y `AvisarDesignacionUseCase` (también al cargar a mano). La pantalla de contactos de siempre queda para ordenar, editar y cargar a mano |
 | P-54 | Inicio (07–08): saludo por horario, estado protegida/pausada, **botón "Pedir ayuda" + hoja de confirmación**, "A quién avisamos" con el 911 al final, banner sin internet | A | ✅ #4 |
 | P-55 | "¿Estás bien?" (09) sobre `errorContainer`, "Estoy bien" 120 dp, "Necesito ayuda" outlined 72 dp | A | ✅ #3 |
-| P-56 | "Pidiendo ayuda" (10–11): lista de pasos con estado, contador de segundos de la llamada, banner sin señal, hoja de cancelar | A | ✅ #9; el paso del 911 se agregó con P-12. Falta el banner sin señal (§4.2) |
+| P-56 | "Pidiendo ayuda" (10–11): lista de pasos con estado, contador de segundos de la llamada, banner sin señal, hoja de cancelar | A | ✅ #9; el paso del 911 se agregó con P-12 y el aviso sin señal con P-31 |
 | P-57 | Finales (12–13): "Ayuda en camino" y "Nadie atendió — Llamá al 911" (re-dispara la llamada de emergencia) | A | ✅ #9; textos para "emergencias", "sin señal" y "cancelada con falsa alarma" agregados con P-12/P-15 |
 | P-58 | **Historial** (14): resumen, cards por evento, estado vacío. Hoy es un stub | A | ✅ rama `feature/p58-historial`: `HistorialScreen`, `DetalleEventoScreen` y `HistorialViewModel` con tests |
 | P-59 | **Ajustes** (15): sensibilidad, tiempo para responder y número de emergencia con `SegmentedButton`, switch de detección, flash, vista previa del SMS, probar alerta | A | ✅ #2 |
 | P-60 | Confirmaciones con `ModalBottomSheet` (80 dp) en lugar de `AlertDialog` | B | 🟡 solo en "Pedir ayuda"; falta en cancelar y en las demás confirmaciones |
-| P-61 | Si `POST_NOTIFICATIONS` está denegado, la pantalla de alerta no aparece con el teléfono bloqueado (la escalada igual corre). Mostrarlo como permiso esencial | B | ⏳ |
+| P-61 | Si `POST_NOTIFICATIONS` está denegado, la pantalla de alerta no aparece con el teléfono bloqueado (la escalada igual corre). Mostrarlo como permiso esencial | B | ✅ rama `feature/p03-…`: aviso en Inicio con acceso directo si las notificaciones o el canal de la alerta están apagados, o si falta la pantalla completa (Android 14+), con `ProblemaAlertaTest`. "Esencial" en la pantalla de permisos |
 | P-62 | Pasada de accesibilidad: TalkBack en todos los controles, fuente del sistema al 200 % sin cortes, contraste ≥ 4,5:1, estados con texto + ícono | B | ⏳ |
 
 ### 5.5 Calidad, documentación y entrega
 
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
-| P-70 | Tests JUnit del detector con datos simulados y los grabados en P-03 (caída real, teléfono que cae solo, sentarse de golpe, caminar, vehículo) | A | ⏳ |
+| P-70 | Tests JUnit del detector con datos simulados y los grabados en P-03 (caída real, teléfono que cae solo, sentarse de golpe, caminar, vehículo) | A | 🟡 rama `feature/p03-…`: `DetectorCaidasTest` (26 casos simulados), `DetectarCaidaUseCaseTest` y `GrabacionesDetectorTest`, que lee los CSV de P-03 a 25 Hz. Hasta tener grabaciones, sus 5 tests figuran como ignorados |
 | P-71 | Tests de `PoliticaDeEscalamiento` con fakes y tiempo virtual: atiende el 1.º, atiende el 3.º, nadie atiende → 911, 0 contactos → 911, solo emergencias → 911, sin señal → reintentos, cancelar en cada paso. Objetivo: cobertura ≥ 80 % del dominio (RNF10) | A | ✅ rama `feature/p10-…`: `PoliticaDeEscalamientoTest` (15) y `EscalarAlertaUseCaseTest` (12). Los casos de "OK" por SMS y reintento con WorkManager van con P-13, P-34 y P-32. La cobertura no se midió (sumar JaCoCo con P-74) |
-| P-72 | Tests de `ConstruirMensajeSms`, validador de teléfono y casos de uso de contactos | B | 🟡 `ConstruirMensajeSms` cubierto (11 tests); faltan validador y contactos |
+| P-72 | Tests de `ConstruirMensajeSms`, validador de teléfono y casos de uso de contactos | B | ✅ rama `feature/p03-…`: `ValidadorTelefonoTest` y `GestionarContactosUseCaseTest` (incluye `CambiarMonitoreoUseCase`). El validador ahora rechaza letras: antes "abc12345678" pasaba como válido |
 | P-73 | Tests de UI con Compose UI Test para "¿Estás bien?" y onboarding | C | ⏳ |
-| P-74 | GitHub Actions: compilar y correr los tests en cada PR | B | ⏳ |
+| P-74 | GitHub Actions: compilar y correr los tests en cada PR | B | 🟡 rama `feature/p03-…`: `.github/workflows/android.yml` (tests + debug y release). Falta verlo correr en el primer PR. Sin JaCoCo todavía |
 | P-75 | Commitear `app/schemas/` (esquema exportado de Room) | B | ✅ |
 | P-76 | Actualizar `README.md` (decisiones de §2, estructura, versiones, cómo probar sin generar llamadas reales al 911) y `CONTRIBUTING.md` | B | ✅ base en #5 y cierre en `docs/cierre`: estado de los RF, flujo de uso, tests, problemas del emulador |
 | P-77 | Documentar en la entrega: restricción del 911 (§3), heurística de "atendió", cambio de 5 a 3 contactos, fabricantes que matan servicios (Xiaomi, Samsung) y pasos para excluir la app | B | ✅ `LIMITACIONES.md` (restricción del 911, "atendió", fabricantes con los pasos para excluir la app, emulador) y `DECISIONES.md` |
-| P-78 | Prueba de punta a punta en un dispositivo real de gama baja: pantalla bloqueada, reinicio, modo avión, sin chip | A | ⏳ |
+| P-78 | Prueba de punta a punta en un dispositivo real de gama baja: pantalla bloqueada, reinicio, modo avión, sin chip | A | ⏳ la planilla está en `LIMITACIONES.md` (con "sin chip" y "notificaciones apagadas"). Revisar que lleguen los 3 SMS de designación: en el emulador quedó registrado 1 de 3 y no se pudo repetir la prueba |
 
 ---
 
@@ -249,13 +250,12 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 
 ## 7. Orden sugerido para lo que falta
 
-1. **Spikes** P-01, P-02 y P-03. Sus resultados definen §3 y §4.3.
-2. **Escalada, segunda parte**: P-13 (≥ 10 s + "OK") junto con P-34, y P-31 completo. Se apoyan en la política ya hecha.
-3. **Datos**: P-30 y después P-14 y P-20 (dependen del esquema nuevo), P-32 y P-36.
-4. **Configuración**: P-52, P-53 (con el SMS de designación), P-35, P-58.
-5. **Tema y accesibilidad**: P-50, P-51, P-60, P-61, P-62.
-6. **Tests**: P-70 (con los datos de P-03), P-72, P-73.
-7. **Cierre**: P-74, P-76, P-77, P-78.
+1. **Antes de la defensa**: P-78 en un celular real y las grabaciones de P-03 (los tests de P-70 ya las leen). Ver correr el workflow de P-74 en el PR.
+2. **Spikes** P-01 y P-02. Sus resultados definen §3 y §4.3.
+3. **Escalada, segunda parte**: P-13 (≥ 10 s + "OK") junto con P-34.
+4. **Datos**: P-30 y después P-14, P-20 y el resto de P-35 (dependen del esquema nuevo), y P-32.
+5. **Accesibilidad**: P-60, P-62.
+6. **Tests**: P-73.
 
 ## 8. Preguntas abiertas
 

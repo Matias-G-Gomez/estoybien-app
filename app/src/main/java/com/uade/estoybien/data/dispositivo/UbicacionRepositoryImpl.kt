@@ -55,6 +55,7 @@ class UbicacionRepositoryImpl @Inject constructor(
 
     private companion object {
         const val EDAD_MAXIMA_MS = 60_000L
-        const val DURACION_MAXIMA_MS = 15_000L
+        /** Igual que `TIMEOUT_SEGUIMIENTO_MS` (P-36): un GPS sin datos puede tardar más de 10 s. */
+        const val DURACION_MAXIMA_MS = 120_000L
     }
 }

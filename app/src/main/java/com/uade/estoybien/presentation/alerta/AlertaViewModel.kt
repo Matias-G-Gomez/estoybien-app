@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uade.estoybien.domain.alerta.CoordinadorAlerta
 import com.uade.estoybien.domain.model.EstadoAlerta
+import com.uade.estoybien.domain.model.EstadoSenal
 import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.repository.AjustesRepository
+import com.uade.estoybien.domain.repository.EstadoSenalRepository
 import com.uade.estoybien.presentation.servicio.Notificaciones
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,9 +24,15 @@ class AlertaViewModel @Inject constructor(
     private val coordinador: CoordinadorAlerta,
     private val notificaciones: Notificaciones,
     ajustesRepository: AjustesRepository,
+    estadoSenalRepository: EstadoSenalRepository,
 ) : ViewModel() {
 
     val estado: StateFlow<EstadoAlerta> = coordinador.estado
+
+    /** P-31: solo se escucha con la pantalla visible; ante la duda se asume que hay señal. */
+    val sinSenal: StateFlow<Boolean> = estadoSenalRepository.observarEstado()
+        .map { it != EstadoSenal.CON_SERVICIO }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Número elegido en Ajustes (911 o 107), para el botón "Llamar" de la pantalla final (P-57). */
     val numeroEmergencia: StateFlow<NumeroEmergencia> = ajustesRepository.ajustes

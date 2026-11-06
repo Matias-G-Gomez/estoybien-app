@@ -184,6 +184,7 @@ private fun CuentaRegresiva(segundosRestantes: Int, segundosTotales: Int) {
 @Composable
 fun AvisandoScreen(
     progreso: ProgresoAlerta?,
+    sinSenal: Boolean = false,
     onCancelar: () -> Unit,
 ) {
     val colores = MaterialTheme.colorScheme
@@ -217,6 +218,19 @@ fun AvisandoScreen(
                 color = colores.onErrorContainer,
                 style = MaterialTheme.typography.bodyLarge,
             )
+
+            // P-31 (pantalla 11 del diseño): oscuro para que se distinga del fondo de la alerta.
+            if (sinSenal) {
+                Text(
+                    "No hay señal de celular. Reintentamos solos. Si podés, acercate a una ventana.",
+                    color = colores.inverseOnSurface,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colores.inverseSurface, MaterialTheme.shapes.medium)
+                        .padding(16.dp),
+                )
+            }
 
             if (progreso == null) {
                 Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
