@@ -87,8 +87,9 @@ interface AlertasRepository {
 
 /** Estado de la red celular para decidir el siguiente paso de la escalada. */
 interface EstadoSenalRepository {
-    // TODO(P-31): exponerlo como StateFlow para reintentar los SMS apenas vuelve la señal.
     suspend fun estadoActual(): EstadoSenal
+    /** P-31: el estado actual y cada cambio mientras haya un colector activo. */
+    fun observarEstado(): Flow<EstadoSenal>
 }
 
 /** Alarma sonora, vibración y flash de la pantalla de confirmación (RNF07). */
@@ -100,4 +101,6 @@ interface AlarmaRepository {
 interface AgendaRepository {
     /** Lee nombre y teléfono del contacto elegido en la agenda. [uri] es el resultado del selector. */
     suspend fun leerContacto(uri: String): ContactoAgenda?
+    /** P-53: los teléfonos de la agenda, sin repetir. Vacío si no hay permiso o no hay contactos. */
+    suspend fun listarContactos(): List<ContactoAgenda>
 }

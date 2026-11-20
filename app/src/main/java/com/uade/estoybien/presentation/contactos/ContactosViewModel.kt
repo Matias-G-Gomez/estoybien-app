@@ -3,13 +3,18 @@ package com.uade.estoybien.presentation.contactos
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.uade.estoybien.di.AlcanceAplicacion
+import com.uade.estoybien.domain.model.ContactoAgenda
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.repository.AgendaRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
+import com.uade.estoybien.domain.usecase.AvisarDesignacionUseCase
 import com.uade.estoybien.domain.usecase.ErrorContacto
 import com.uade.estoybien.domain.usecase.GestionarContactosUseCase
+import com.uade.estoybien.domain.usecase.GuardarEleccionContactosUseCase
 import com.uade.estoybien.presentation.navegacion.Rutas
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +62,79 @@ class ContactosViewModel @Inject constructor(
     }
 }
 
+sealed interface ElegirContactosUiState {
+    data object Cargando : ElegirContactosUiState
+    data class Contenido(
+        val contactos: List<ContactoAgenda>,
+        val seleccion: SeleccionAgenda = SeleccionAgenda(),
+        val busqueda: String = "",
+        val guardado: Boolean = false,
+    ) : ElegirContactosUiState {
+        val visibles: List<ContactoAgenda> get() = filtrarContactos(contactos, busqueda)
+    }
+}
+
+/** P-53: elegir hasta 3 contactos de la agenda con un toque. */
+@HiltViewModel
+class ElegirContactosViewModel @Inject constructor(
+    private val agendaRepository: AgendaRepository,
+    private val contactosRepository: ContactosRepository,
+    private val guardarEleccion: GuardarEleccionContactosUseCase,
+    private val avisarDesignacion: AvisarDesignacionUseCase,
+    @AlcanceAplicacion private val alcanceAplicacion: CoroutineScope,
+) : ViewModel() {
+
+    private val _estado = MutableStateFlow<ElegirContactosUiState>(ElegirContactosUiState.Cargando)
+    val estado: StateFlow<ElegirContactosUiState> = _estado.asStateFlow()
+
+    private val _mensaje = MutableStateFlow<String?>(null)
+    val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
+
+    /** Se llama al volver a la pantalla: la persona pudo dar el permiso o agregar a alguien a la agenda. */
+    fun cargar() {
+        viewModelScope.launch {
+            val actuales = contactosRepository.obtenerContactos().map { ContactoAgenda(it.nombre, it.telefono) }
+            val contactos = contactosParaElegir(agendaRepository.listarContactos(), actuales)
+            _estado.update { anterior ->
+                // Al recargar no se pierde lo que ya se tocó ni lo que se estaba buscando.
+                (anterior as? ElegirContactosUiState.Contenido)?.copy(contactos = contactos)
+                    ?: ElegirContactosUiState.Contenido(contactos, SeleccionAgenda(actuales))
+            }
+        }
+    }
+
+    fun buscar(texto: String) = actualizarContenido { it.copy(busqueda = texto) }
+
+    fun alternar(contacto: ContactoAgenda) = actualizarContenido { actual ->
+        if (actual.seleccion.completa && actual.seleccion.orden(contacto) == null) {
+            _mensaje.value = "Ya elegiste ${ContactoEmergencia.MAX_CONTACTOS}. Tocá a uno para sacarlo."
+        }
+        actual.copy(seleccion = actual.seleccion.alternar(contacto))
+    }
+
+    fun mensajeMostrado() {
+        _mensaje.value = null
+    }
+
+    fun guardar() {
+        val actual = _estado.value as? ElegirContactosUiState.Contenido ?: return
+        viewModelScope.launch {
+            when (val resultado = guardarEleccion(actual.seleccion.elegidos)) {
+                is GuardarEleccionContactosUseCase.Resultado.Guardado -> {
+                    alcanceAplicacion.launch { avisarDesignacion(resultado.nuevos) }
+                    actualizarContenido { it.copy(guardado = true) }
+                }
+                is GuardarEleccionContactosUseCase.Resultado.Error ->
+                    _mensaje.value = "No pudimos guardar. Revisá los contactos elegidos."
+            }
+        }
+    }
+
+    private fun actualizarContenido(cambio: (ElegirContactosUiState.Contenido) -> ElegirContactosUiState.Contenido) {
+        _estado.update { (it as? ElegirContactosUiState.Contenido)?.let(cambio) ?: it }
+    }
+}
+
 data class EditarContactoUiState(
     val cargando: Boolean = true,
     val esNuevo: Boolean = true,
@@ -75,6 +153,8 @@ class EditarContactoViewModel @Inject constructor(
     private val contactosRepository: ContactosRepository,
     private val agendaRepository: AgendaRepository,
     private val gestionarContactos: GestionarContactosUseCase,
+    private val avisarDesignacion: AvisarDesignacionUseCase,
+    @AlcanceAplicacion private val alcanceAplicacion: CoroutineScope,
 ) : ViewModel() {
 
     private val id: Long = savedStateHandle.get<Long>("id") ?: Rutas.NUEVO
@@ -124,6 +204,10 @@ class EditarContactoViewModel @Inject constructor(
                     prioridad = prioridad,
                 ),
             )
+            if (error == null && actual.esNuevo) {
+                // Fuera del ViewModel: la pantalla se cierra al guardar y el SMS tiene que salir igual.
+                alcanceAplicacion.launch { avisarDesignacion(listOf(ContactoAgenda(actual.nombre, actual.telefono))) }
+            }
             _estado.update {
                 when (error) {
                     null -> it.copy(guardado = true)

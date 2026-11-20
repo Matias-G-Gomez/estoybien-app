@@ -34,6 +34,7 @@ class AlertaActivity : ComponentActivity() {
             EstoyBienTheme {
                 val estado by viewModel.estado.collectAsStateWithLifecycle()
                 val numeroEmergencia by viewModel.numeroEmergencia.collectAsStateWithLifecycle()
+                val sinSenal by viewModel.sinSenal.collectAsStateWithLifecycle()
                 // Durante la alerta no se sale con "atrás" por accidente: hay que elegir una opción.
                 BackHandler(enabled = estado.enCurso) { }
 
@@ -48,6 +49,7 @@ class AlertaActivity : ComponentActivity() {
                     )
                     is EstadoAlerta.Avisando -> AvisandoScreen(
                         progreso = actual.progreso,
+                        sinSenal = sinSenal,
                         onCancelar = viewModel::cancelarAvisos,
                     )
                     is EstadoAlerta.Finalizada -> AlertaFinalizadaScreen(

@@ -8,9 +8,9 @@ Lo que la app no puede hacer, o hace con restricciones, y por qué. Varias son l
 | --- | --- | --- |
 | **No se puede llamar sola al 911 / 107** | Android protege los números de emergencia: una app común solo puede abrir el marcador con el número cargado y la persona tiene que tocar "Llamar". Solo pueden llamar sin intervención las apps del sistema o la elegida como "Teléfono predeterminado" | Antes del 911 ya se avisó a los contactos por SMS y llamada. La alarma sigue sonando para que alguien cercano escuche |
 | **No se sabe con certeza si el contacto atendió** | Android no informa si la otra persona levantó. Se infiere por la duración en el registro de llamadas: un **buzón de voz cuenta como "atendió"** | Se considera atendida solo si dura 10 s o más (P-13). Todos los contactos reciben además el SMS con la ubicación |
-| **Fabricantes que cierran servicios** | Algunas marcas (Xiaomi, Samsung, Huawei, entre otras) detienen apps en segundo plano para ahorrar batería, y la detección puede pararse | Servicio en primer plano con notificación fija y reinicio al encender el teléfono. Recomendación al usuario: excluir EstoyBien de la optimización de batería |
+| **Fabricantes que cierran servicios** | Algunas marcas (Xiaomi, Samsung, Huawei, entre otras) detienen apps en segundo plano para ahorrar batería, y la detección puede pararse | Servicio en primer plano con notificación fija y reinicio al encender el teléfono. Al terminar el onboarding se pide excluir EstoyBien de la optimización de batería (P-52); en algunas marcas además hay que seguir los pasos de abajo |
 | **Permisos restringidos en Google Play** | SMS, registro de llamadas y llamadas directas tienen restricciones de política en la tienda | La app se distribuye como APK (ya estaba fuera de alcance en la preentrega) |
-| **Notificaciones denegadas** | Sin `POST_NOTIFICATIONS`, la pantalla "¿Estás bien?" puede no aparecer con el teléfono bloqueado (la alerta igual corre) | Se pide en la bienvenida; mostrarlo como permiso esencial es P-61 |
+| **Notificaciones denegadas** | Sin `POST_NOTIFICATIONS`, la pantalla "¿Estás bien?" puede no aparecer con el teléfono bloqueado (la alerta igual corre) | Se pide en el onboarding como permiso esencial. Si falta, o si se apagan las notificaciones (o solo el canal de la alerta) desde Ajustes, Inicio muestra un aviso con acceso directo para activarlas. En Android 14+ también avisa si falta el permiso de pantalla completa (P-61) |
 | **Permisos que no existen en Android viejos** | "Actividad física" existe desde Android 10 y "Notificaciones" desde Android 13 | En versiones anteriores no se piden y la app funciona igual |
 
 ### Cómo evitar que el celular corte la detección
@@ -28,9 +28,9 @@ Los nombres de los menús cambian según la marca y la versión de Android; esto
 
 | Limitación | Detalle |
 | --- | --- |
-| **Umbrales sin calibrar con datos reales** | Los valores de caída libre (0,6 g), impacto (2,5 g), giro (2 rad/s) e inactividad (2 s) se eligieron con referencias generales. No se llegó a grabar movimientos reales para ajustarlos (P-03), así que pueden aparecer falsas alarmas o caídas no detectadas. La pantalla "¿Estás bien?" y el botón "Pedir ayuda" cubren esos casos |
+| **Umbrales sin calibrar con datos reales** | Los valores de caída libre (0,6 g), impacto (2,5 g), giro (2 rad/s) e inactividad (2 s) se eligieron con referencias generales. La versión debug trae el grabador **EB Grabador** y los tests ya leen las grabaciones (P-03, P-70), pero mientras no se graben movimientos reales pueden aparecer falsas alarmas o caídas no detectadas. La pantalla "¿Estás bien?" y el botón "Pedir ayuda" cubren esos casos |
 | **El celular tiene que estar encima** | Si el teléfono está sobre una mesa, no detecta la caída de la persona |
-| **Dejar caer el celular parece una caída** | Produce caída libre, impacto y quietud, igual que una caída real. Por eso existe la pantalla "¿Estás bien?" |
+| **Dejar caer el celular puede parecer una caída** | Si cae girando, produce caída libre, impacto, giro y quietud, igual que una caída real. Si cae plano, el giro mínimo lo descarta. Por eso existe la pantalla "¿Estás bien?" |
 | **El emulador no simula caídas** | Para probar la detección hace falta un celular real |
 
 ## Del emulador
@@ -48,19 +48,21 @@ No hace falta internet: los SMS y las llamadas van por la red celular y el GPS f
 | Situación | Qué pasa |
 | --- | --- |
 | Sin internet, con señal | Todo funciona. La ubicación puede tardar más (solo GPS) |
-| Sin señal celular | La alerta se registra y los SMS se reintentan hasta 3 veces; si no salen, quedan como fallidos en el historial |
-| Sin GPS | El SMS sale igual, con el texto "ubicación no disponible" |
+| Sin señal celular | La alerta se registra y los SMS se reintentan hasta 3 veces; si no salen, quedan como fallidos en el historial. "Pidiendo ayuda" muestra que no hay señal (P-31) |
+| Sin GPS | El 1.er SMS espera la ubicación hasta 10 s; si no llega, sale con "ubicación no disponible". Si aparece después y la alerta sigue en curso (hasta 2 min), se manda un SMS de seguimiento con la ubicación (P-36) |
 
 ## Prueba en un celular real (P-78)
 
 | Caso | Resultado esperado | Resultado |
 | --- | --- | --- |
-| Dejar caer el celular sobre la cama con la pantalla bloqueada | Aparece "¿Estás bien?" sobre el bloqueo | *(completar)* |
+| Dejar caer el celular girando sobre la cama con la pantalla bloqueada | Aparece "¿Estás bien?" sobre el bloqueo | *(completar)* |
 | Sin responder | Llega el SMS al contacto y suena la llamada | *(completar)* |
 | Nadie atiende | Llega el 2.º SMS y se abre el marcador con el 911 (**no tocar "Llamar"**) | *(completar)* |
 | "Ya estoy bien, cancelar" | Llega el SMS de falsa alarma | *(completar)* |
 | Reiniciar el celular | La detección vuelve a quedar activa | *(completar)* |
-| Modo avión | La alerta queda registrada y los SMS se reintentan | *(completar)* |
+| Modo avión | La alerta queda registrada, los SMS se reintentan y aparece el aviso "No hay señal" | *(completar)* |
+| Sin chip | Los SMS y las llamadas fallan; se abre el marcador con el 911 (**no tocar "Llamar"**) | *(completar)* |
+| Apagar las notificaciones desde Ajustes | Inicio muestra "Las notificaciones están apagadas" con el botón para activarlas | *(completar)* |
 
 ## Trabajo futuro
 

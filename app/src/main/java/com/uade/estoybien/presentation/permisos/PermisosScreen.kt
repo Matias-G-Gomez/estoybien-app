@@ -54,6 +54,8 @@ data class GrupoPermiso(
     val paraQue: String,
     val siSeRechaza: String,
     val permisos: List<String>,
+    /** P-61: sin este permiso la persona no se entera de la alerta. */
+    val esencial: Boolean = false,
 )
 
 private val gruposPermisos = buildList {
@@ -61,9 +63,10 @@ private val gruposPermisos = buildList {
         add(
             GrupoPermiso(
                 "Notificaciones",
-                "Para mostrar que el monitoreo está activo y abrir la pantalla \"¿Te caíste?\".",
-                "No vas a ver la alerta si el teléfono está bloqueado.",
+                "Para mostrar que el monitoreo está activo y abrir la pantalla \"¿Estás bien?\".",
+                "Con el teléfono bloqueado no vas a ver la alerta ni vas a poder cancelarla. Igual avisamos a tus contactos.",
                 listOf(Manifest.permission.POST_NOTIFICATIONS),
+                esencial = true,
             ),
         )
     }
@@ -77,6 +80,14 @@ private val gruposPermisos = buildList {
             ),
         )
     }
+    add(
+        GrupoPermiso(
+            "Contactos",
+            "Para que elijas de tu agenda a quién avisar. Solo guardamos a quienes elijas.",
+            "Vas a tener que cargar los contactos a mano.",
+            listOf(Manifest.permission.READ_CONTACTS),
+        ),
+    )
     add(
         GrupoPermiso(
             "Ubicación",
@@ -97,7 +108,7 @@ private val gruposPermisos = buildList {
         GrupoPermiso(
             "Llamadas",
             "Para llamar a tus contactos uno por uno y saber si atendieron.",
-            "Si tocás \"Me caí\" no vamos a poder llamar; solo se enviará el SMS.",
+            "No vamos a poder llamar a tus contactos; solo se enviará el SMS.",
             listOf(
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.READ_PHONE_STATE,
@@ -108,12 +119,13 @@ private val gruposPermisos = buildList {
 }
 
 /**
- * Bienvenida y permisos. Cada permiso explica para qué sirve y qué deja de funcionar si se rechaza;
- * si se rechazó, ofrece ir a los ajustes del sistema para activarlo.
+ * Revisar los permisos después del primer uso (el primer uso es [OnboardingScreen]). Cada permiso
+ * explica para qué sirve y qué deja de funcionar si se rechaza; si se rechazó, ofrece ir a los
+ * ajustes del sistema para activarlo.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PermisosScreen(esBienvenida: Boolean, onContinuar: () -> Unit) {
+fun PermisosScreen(onContinuar: () -> Unit) {
     val context = LocalContext.current
     // Se incrementa al volver a la pantalla para releer el estado de los permisos.
     var refresco by remember { mutableIntStateOf(0) }
@@ -128,30 +140,20 @@ fun PermisosScreen(esBienvenida: Boolean, onContinuar: () -> Unit) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(if (esBienvenida) "Bienvenida" else "Permisos") }) },
+        topBar = { TopAppBar(title = { Text("Permisos") }) },
     ) { relleno ->
         LazyColumn(
             modifier = Modifier.padding(relleno),
             contentPadding = PaddingValues(Medidas.Margen),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (esBienvenida) {
-                item {
-                    Text("EstoyBien te cuida si te caés", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        "Una vez configurada, la app trabaja sola. Si detecta una caída te pregunta si estás bien " +
-                            "y, si no respondés, avisa a tus contactos. Para eso necesita estos permisos:",
-                        modifier = Modifier.padding(top = 8.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
             items(gruposPermisos, key = { it.titulo }) { grupo ->
                 val concedido = refresco >= 0 && Permisos.todosConcedidos(context, grupo.permisos)
                 TarjetaPermiso(
                     titulo = grupo.titulo,
                     paraQue = grupo.paraQue,
                     siSeRechaza = grupo.siSeRechaza,
+                    esencial = grupo.esencial,
                     concedido = concedido,
                     rechazado = grupo.permisos.any { it in rechazados },
                     onPermitir = { lanzador.launch(grupo.permisos.toTypedArray()) },
@@ -163,8 +165,9 @@ fun PermisosScreen(esBienvenida: Boolean, onContinuar: () -> Unit) {
                     val manager = context.getSystemService(NotificationManager::class.java)
                     TarjetaPermiso(
                         titulo = "Alerta en pantalla completa",
-                        paraQue = "Para que \"¿Te caíste?\" aparezca aunque el teléfono esté bloqueado.",
+                        paraQue = "Para que \"¿Estás bien?\" aparezca aunque el teléfono esté bloqueado.",
                         siSeRechaza = "La alerta llega como notificación y hay que tocarla.",
+                        esencial = true,
                         concedido = refresco >= 0 && manager.canUseFullScreenIntent(),
                         rechazado = true,
                         onPermitir = {},
@@ -183,7 +186,7 @@ fun PermisosScreen(esBienvenida: Boolean, onContinuar: () -> Unit) {
                 Button(
                     onClick = onContinuar,
                     modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
-                ) { Text(if (esBienvenida) "Continuar" else "Listo") }
+                ) { Text("Listo") }
             }
         }
     }
@@ -194,6 +197,7 @@ private fun TarjetaPermiso(
     titulo: String,
     paraQue: String,
     siSeRechaza: String,
+    esencial: Boolean = false,
     concedido: Boolean,
     rechazado: Boolean,
     onPermitir: () -> Unit,
@@ -208,6 +212,9 @@ private fun TarjetaPermiso(
                     tint = if (concedido) VerdeOk else MaterialTheme.colorScheme.error,
                 )
                 Text(titulo, modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            if (esencial) {
+                Text("Esencial", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
             }
             Text(paraQue, style = MaterialTheme.typography.bodyMedium)
             if (!concedido) {
@@ -230,5 +237,5 @@ private fun TarjetaPermiso(
     }
 }
 
-private fun ajustesDeLaApp(context: Context) =
+internal fun ajustesDeLaApp(context: Context) =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))

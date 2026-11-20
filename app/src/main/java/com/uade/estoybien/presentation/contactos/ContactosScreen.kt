@@ -57,6 +57,7 @@ fun ContactosScreen(
     /** P-51: flecha para volver a Inicio. En el primer uso (onboarding) no se muestra. */
     onVolver: () -> Unit,
     onEditar: (Long?) -> Unit,
+    onElegirDeAgenda: () -> Unit,
     onTerminarOnboarding: () -> Unit,
     viewModel: ContactosViewModel = hiltViewModel(),
 ) {
@@ -81,6 +82,15 @@ fun ContactosScreen(
                         IconButton(onClick = onVolver, modifier = Modifier.size(Medidas.BotonGrande)) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                         }
+                    }
+                },
+                actions = {
+                    // En el onboarding ya se viene de elegir: acá se llega para cargar a mano.
+                    if (!onboarding) {
+                        TextButton(
+                            onClick = onElegirDeAgenda,
+                            modifier = Modifier.heightIn(min = Medidas.BotonGrande),
+                        ) { Text("Agenda") }
                     }
                 },
             )
@@ -154,7 +164,7 @@ private fun ListaContactos(
     ) {
         item {
             Text(
-                "Si tocás \"Me caí\", llamamos en este orden. Si no respondés, todos reciben un SMS.",
+                "Si tocás \"Necesito ayuda\" o no respondés, todos reciben un SMS y llamamos en este orden.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

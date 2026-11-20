@@ -10,16 +10,19 @@ import androidx.navigation.navArgument
 import com.uade.estoybien.presentation.ajustes.AjustesScreen
 import com.uade.estoybien.presentation.contactos.ContactosScreen
 import com.uade.estoybien.presentation.contactos.EditarContactoScreen
+import com.uade.estoybien.presentation.contactos.ElegirContactosScreen
 import com.uade.estoybien.presentation.historial.DetalleEventoScreen
 import com.uade.estoybien.presentation.historial.HistorialScreen
 import com.uade.estoybien.presentation.inicio.InicioScreen
 import com.uade.estoybien.presentation.perfil.PerfilScreen
+import com.uade.estoybien.presentation.permisos.OnboardingScreen
 import com.uade.estoybien.presentation.permisos.PermisosScreen
 
 object Rutas {
     const val BIENVENIDA = "bienvenida"
     const val PERFIL = "perfil?onboarding={onboarding}"
     const val CONTACTOS = "contactos?onboarding={onboarding}"
+    const val ELEGIR_CONTACTOS = "elegir-contactos?onboarding={onboarding}"
     const val EDITAR_CONTACTO = "contacto/{id}"
     const val INICIO = "inicio"
     const val HISTORIAL = "historial"
@@ -29,6 +32,7 @@ object Rutas {
 
     fun perfil(onboarding: Boolean = false) = "perfil?onboarding=$onboarding"
     fun contactos(onboarding: Boolean = false) = "contactos?onboarding=$onboarding"
+    fun elegirContactos(onboarding: Boolean = false) = "elegir-contactos?onboarding=$onboarding"
     fun editarContacto(id: Long?) = "contacto/${id ?: NUEVO}"
     fun detalleEvento(id: Long) = "evento/$id"
 
@@ -36,7 +40,7 @@ object Rutas {
 }
 
 /**
- * Grafo de navegación. Primer uso: Bienvenida y permisos → Perfil → Contactos → Inicio.
+ * Grafo de navegación. Primer uso: Bienvenida y permisos → Perfil → Elegir contactos → Inicio.
  * La pantalla "¿Estás bien?" no está acá: la abre el servicio en AlertaActivity.
  *
  * P-51: no hay barra inferior. Inicio es el centro y desde ahí se llega a todo; las demás
@@ -48,13 +52,10 @@ fun EstoyBienNavHost(destinoInicial: String, navController: NavHostController = 
 
     NavHost(navController = navController, startDestination = destinoInicial) {
         composable(Rutas.BIENVENIDA) {
-            PermisosScreen(
-                esBienvenida = true,
-                onContinuar = { navController.navigate(Rutas.perfil(onboarding = true)) },
-            )
+            OnboardingScreen(onTerminar = { navController.navigate(Rutas.perfil(onboarding = true)) })
         }
         composable(Rutas.PERMISOS) {
-            PermisosScreen(esBienvenida = false, onContinuar = { navController.popBackStack() })
+            PermisosScreen(onContinuar = { navController.popBackStack() })
         }
         composable(
             Rutas.PERFIL,
@@ -65,12 +66,32 @@ fun EstoyBienNavHost(destinoInicial: String, navController: NavHostController = 
                 onboarding = onboarding,
                 onGuardado = {
                     if (onboarding) {
-                        navController.navigate(Rutas.contactos(onboarding = true))
+                        navController.navigate(Rutas.elegirContactos(onboarding = true))
                     } else {
                         navController.popBackStack()
                     }
                 },
                 onVolver = { navController.popBackStack() },
+            )
+        }
+        composable(
+            Rutas.ELEGIR_CONTACTOS,
+            arguments = listOf(navArgument("onboarding") { type = NavType.BoolType; defaultValue = false }),
+        ) { backStack ->
+            val onboarding = backStack.arguments?.getBoolean("onboarding") == true
+            ElegirContactosScreen(
+                onboarding = onboarding,
+                onVolver = volver,
+                onCargarAMano = { navController.navigate(Rutas.contactos(onboarding)) },
+                onListo = {
+                    if (onboarding) {
+                        navController.navigate(Rutas.INICIO) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
+                    } else {
+                        navController.popBackStack()
+                    }
+                },
             )
         }
         composable(
@@ -81,6 +102,7 @@ fun EstoyBienNavHost(destinoInicial: String, navController: NavHostController = 
                 onboarding = backStack.arguments?.getBoolean("onboarding") == true,
                 onVolver = volver,
                 onEditar = { id -> navController.navigate(Rutas.editarContacto(id)) },
+                onElegirDeAgenda = { navController.navigate(Rutas.elegirContactos()) },
                 onTerminarOnboarding = {
                     navController.navigate(Rutas.INICIO) {
                         popUpTo(navController.graph.id) { inclusive = true }

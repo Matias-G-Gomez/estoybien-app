@@ -236,6 +236,80 @@ class EscalarAlertaUseCaseTest {
         assertNull(progresos.last().emergencia)
     }
 
+    // --- Ubicación (P-36) ---
+
+    private fun smsDeSeguimiento() = alertas.sms.filter { it.second.startsWith("Ubicación de Rosa") }
+
+    @Test
+    fun `si la ubicacion llega a tiempo va en el primer SMS y no hay seguimiento`() = runTest {
+        ubicacion.ubicacion = Ubicacion(-34.6037, -58.3816)
+        ubicacion.demoraMs = 9_000
+        alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
+
+        escalar()(caida) { progresos += it }
+
+        assertTrue(alertas.sms.first().second.contains("maps.google.com"))
+        assertTrue(smsDeSeguimiento().isEmpty())
+    }
+
+    @Test
+    fun `el primer SMS no espera mas de 10 s a la ubicacion`() = runTest {
+        ubicacion.ubicacion = Ubicacion(-34.6037, -58.3816)
+        ubicacion.demoraMs = 60_000
+        alertas.llamadaQueNoTermina = "1111"
+
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        advanceTimeBy(9_999)
+        runCurrent()
+        assertTrue(alertas.sms.isEmpty())
+
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(3, alertas.sms.size)
+        assertTrue(alertas.sms.none { it.second.contains("maps.google.com") })
+        trabajo.cancel()
+    }
+
+    @Test
+    fun `si la ubicacion llega tarde se manda el seguimiento a todos`() = runTest {
+        ubicacion.ubicacion = Ubicacion(-34.6037, -58.3816)
+        ubicacion.demoraMs = 30_000
+        alertas.demoraLlamadaMs = 60_000
+        alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
+
+        escalar()(caida) { progresos += it }
+
+        assertEquals(listOf("1111", "2222", "3333"), smsDeSeguimiento().map { it.first })
+        assertTrue(smsDeSeguimiento().all { it.second.contains("maps.google.com") })
+        assertEquals(ubicacion.ubicacion, progresos.last().ubicacion)
+    }
+
+    @Test
+    fun `si la alerta termina antes no sigue buscando ni demora el final`() = runTest {
+        ubicacion.ubicacion = Ubicacion(-34.6037, -58.3816)
+        ubicacion.demoraMs = 100_000
+        alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
+        val inicio = testScheduler.currentTime
+
+        escalar()(caida) { progresos += it }
+
+        assertEquals(EscalarAlertaUseCase.TIMEOUT_UBICACION_MS, testScheduler.currentTime - inicio)
+        assertTrue(smsDeSeguimiento().isEmpty())
+    }
+
+    @Test
+    fun `sin ubicacion no se manda seguimiento`() = runTest {
+        ubicacion.ubicacion = null
+        ubicacion.demoraMs = 30_000
+        alertas.demoraLlamadaMs = 60_000
+        alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
+
+        escalar()(caida) { progresos += it }
+
+        assertEquals(3, alertas.sms.size)
+        assertTrue(smsDeSeguimiento().isEmpty())
+    }
+
     // --- Fakes ---
 
     private class FakeAlertas : AlertasRepository {
@@ -247,6 +321,7 @@ class EscalarAlertaUseCaseTest {
         var smsDisponible = true
         var marcadorDisponible = true
         var llamadaQueNoTermina: String? = null
+        var demoraLlamadaMs = 0L
 
         fun smsA(): List<String> = sms.map { it.first }
 
@@ -258,6 +333,7 @@ class EscalarAlertaUseCaseTest {
         override suspend fun llamar(telefono: String): ResultadoLlamada {
             llamadas += telefono
             if (telefono == llamadaQueNoTermina) awaitCancellation()
+            delay(demoraLlamadaMs)
             return respuestas[telefono] ?: ResultadoLlamada.NO_ATENDIDA
         }
 
@@ -294,6 +370,7 @@ class EscalarAlertaUseCaseTest {
     private class FakeSenal : EstadoSenalRepository {
         var estado = EstadoSenal.CON_SERVICIO
         override suspend fun estadoActual() = estado
+        override fun observarEstado(): Flow<EstadoSenal> = flowOf(estado)
     }
 
     private class FakeUbicacion : UbicacionRepository {

@@ -29,7 +29,7 @@ class Notificaciones @Inject constructor(
                     setShowBadge(false)
                 },
                 NotificationChannel(CANAL_ALERTA, "Alerta de caída", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Pantalla \"¿Te caíste?\" cuando se detecta una posible caída"
+                    description = "Pantalla \"¿Estás bien?\" cuando se detecta una posible caída"
                     // El sonido lo maneja AlarmaRepository en el canal de alarma.
                     setSound(null, null)
                     enableVibration(false)
@@ -58,7 +58,7 @@ class Notificaciones @Inject constructor(
         val pantalla = abrir(AlertaActivity::class.java, CODIGO_ALERTA)
         val notificacion = NotificationCompat.Builder(context, CANAL_ALERTA)
             .setSmallIcon(R.drawable.ic_notificacion)
-            .setContentTitle("¿Te caíste?")
+            .setContentTitle("¿Estás bien?")
             .setContentText("Tocá para responder. Si no respondés, avisamos a tus contactos.")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
