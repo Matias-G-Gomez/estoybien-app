@@ -63,7 +63,7 @@ class AjustesViewModel @Inject constructor(
         ajustesRepository.ajustes,
         perfilRepository.perfil,
     ) { ajustes, perfil ->
-        AjustesUiState.Contenido(ajustes = ajustes, vistaPreviaSms = vistaPrevia(ajustes, perfil))
+        AjustesUiState.Contenido(ajustes = ajustes, vistaPreviaSms = vistaPrevia(perfil))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AjustesUiState.Cargando)
 
     private val _eventos = Channel<EventoAjustes>(Channel.BUFFERED)
@@ -119,9 +119,9 @@ class AjustesViewModel @Inject constructor(
      * Arma el SMS con el mismo código que se usa en una alerta real, así la vista previa
      * nunca queda desactualizada. La ubicación todavía no existe: se muestra un texto que lo explica.
      */
-    private fun vistaPrevia(ajustes: Ajustes, perfil: Perfil?): String =
+    private fun vistaPrevia(perfil: Perfil?): String =
         construirMensajeSms
-            .construir(ajustes.textoSms, perfil, clock.instant(), ubicacion = null)
+            .construir(perfil, clock.instant(), ubicacion = null)
             .replace(ConstruirMensajeSms.UBICACION_NO_DISPONIBLE, TEXTO_UBICACION_EN_VISTA_PREVIA)
 
     private companion object {

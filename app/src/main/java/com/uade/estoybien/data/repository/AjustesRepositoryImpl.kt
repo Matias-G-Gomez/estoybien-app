@@ -38,7 +38,7 @@ class AjustesRepositoryImpl @Inject constructor(
             prefs[FLASH] = nuevos.flashActivo
             prefs[SENSIBILIDAD] = nuevos.sensibilidad.name
             prefs[NUMERO_EMERGENCIA] = nuevos.numeroEmergencia.name
-            prefs[TEXTO_SMS] = nuevos.textoSms
+            prefs[ONBOARDING_COMPLETO] = nuevos.onboardingCompleto
         }
     }
 
@@ -51,7 +51,7 @@ class AjustesRepositoryImpl @Inject constructor(
             flashActivo = this[FLASH] ?: porDefecto.flashActivo,
             sensibilidad = enumPorNombre(this[SENSIBILIDAD], porDefecto.sensibilidad),
             numeroEmergencia = enumPorNombre(this[NUMERO_EMERGENCIA], porDefecto.numeroEmergencia),
-            textoSms = this[TEXTO_SMS] ?: porDefecto.textoSms,
+            onboardingCompleto = this[ONBOARDING_COMPLETO] ?: porDefecto.onboardingCompleto,
         )
     }
 
@@ -66,6 +66,7 @@ class AjustesRepositoryImpl @Inject constructor(
         val FLASH = booleanPreferencesKey("flashActivo")
         val SENSIBILIDAD = stringPreferencesKey("sensibilidad")
         val NUMERO_EMERGENCIA = stringPreferencesKey("numeroEmergencia")
-        val TEXTO_SMS = stringPreferencesKey("textoSms")
+        // "textoSms" ya no se lee ni se escribe (P-37); si quedó guardado de una versión vieja, no molesta.
+        val ONBOARDING_COMPLETO = booleanPreferencesKey("onboardingCompleto")
     }
 }

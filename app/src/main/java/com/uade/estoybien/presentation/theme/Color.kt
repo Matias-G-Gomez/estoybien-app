@@ -86,17 +86,3 @@ internal val EsquemaOscuro = darkColorScheme(
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
 )
-
-// ---- Colores que usan pantallas puntuales ----
-// Se mantienen públicos para no romper código existente; lo nuevo debería usar
-// MaterialTheme.colorScheme (así funciona en modo claro y oscuro).
-
-/** Rojo de urgencia. Preferir `MaterialTheme.colorScheme.error`. */
-val RojoAlerta = Rojo
-
-val RojoAlertaOscuro = Color(0xFF8C1D18)
-
-/** Fondo oscuro de las pantallas viejas de la alerta. Se deja de usar con P-56/P-57. */
-val FondoAlerta = Color(0xFF1B1B1F)
-
-val VerdeOk = Color(0xFF1E6B3A)

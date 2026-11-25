@@ -17,13 +17,16 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 | Cuenta regresiva | 30 s, deslizador de 15 a 60 s | **20 s, opciones 15 / 20 / 30 s** | Más rápido, y elegir entre 3 opciones es más fácil que un deslizador | ✅ P-19 |
 | Pantalla de confirmación | "¿Te caíste?", dos botones de 96 dp | **"¿Estás bien?"**, "Estoy bien" de 120 dp y "Necesito ayuda" de 72 dp | La mayoría de las detecciones son falsas alarmas: la acción más probable tiene que ser la más fácil de tocar (ley de Fitts) | ✅ P-55 |
 | Alarma | Activable en Ajustes | **Siempre activa** | Es la forma de notar la alerta (RNF07); permitir apagarla le quita sentido | ✅ P-59 |
-| Texto del SMS | Editable | **Fijo**, con vista previa en Ajustes | Evita mensajes vacíos o confusos en una emergencia | ✅ vista previa (P-59) · ✅ textos (P-17) · ⏳ quitar el texto editable de DataStore (P-37) |
+| Texto del SMS | Editable | **Fijo**, con vista previa en Configuración | Evita mensajes vacíos o confusos en una emergencia | ✅ P-17, P-37, P-59 |
 | Perfil y datos médicos | Sí | **Se mantiene** | El nombre identifica a la persona en el SMS y los datos médicos ayudan a quien asiste | ✅ |
 | Carga de contactos | Agenda o manual | **Se mantienen las dos** | Si el familiar no está agendado, la persona no queda bloqueada | ✅ |
 | Navegación | Sin detallar | **Sin barra inferior**: Inicio es el centro; ⚙️, "Cambiar" y "Ver avisos anteriores" llevan al resto | Menos opciones a la vista para el usuario objetivo; es lo que muestra el diseño | ✅ P-51 |
 | Pausar la detección | Switch en Inicio | **Se activa desde Inicio y se pausa solo desde Configuración** | Que la protección no se apague por un toque accidental en la pantalla principal | ✅ P-51 |
 | "Pedir ayuda" sin contactos | Inicio bloqueado sin contactos | **"Pedir ayuda" disponible**: va directo al marcador de emergencias | Una persona sin contactos cargados también puede necesitar ayuda | ✅ P-51 + P-12 |
 | Modo oscuro | — | **Sigue el tema del celular**, sin opción propia | Es lo que la persona espera y es una decisión menos; el diseño no tiene esa opción | ✅ P-50 |
+| Confirmaciones | Diálogos | **Hoja inferior con botones de 80 dp** en pedir ayuda, cancelar la alerta, pausar la detección y borrar un contacto | Los botones quedan cerca del pulgar y son más fáciles de tocar. Se confirma todo lo que avisa a otras personas o deja a la persona sin protección | ✅ P-60 |
+| Volver a la bienvenida | Si no había contactos, la app arrancaba otra vez en la bienvenida | **Una vez completado el onboarding, siempre arranca en Inicio** | Inicio ya explica qué falta y deja pedir ayuda sin contactos; volver a la bienvenida confundía | ✅ P-37 |
+| Aviso sin internet | — | **Banner neutro en Inicio** | La app funciona sin internet; el banner tranquiliza en vez de alarmar | ✅ P-54 |
 
 ## Técnicas
 

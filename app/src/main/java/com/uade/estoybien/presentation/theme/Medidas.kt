@@ -16,6 +16,9 @@ object Medidas {
     /** "Necesito ayuda": secundario en la alerta, para no tocarlo por error. */
     val BotonSecundarioAlerta = 72.dp
 
+    /** P-60: botones de las hojas de confirmación, más grandes que los comunes porque deciden algo importante. */
+    val BotonConfirmacion = 80.dp
+
     /** Botones comunes ("Listo", "Guardar") y flecha de volver. */
     val BotonGrande = 56.dp
 

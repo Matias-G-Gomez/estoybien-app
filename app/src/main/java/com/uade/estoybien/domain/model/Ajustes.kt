@@ -9,16 +9,16 @@ data class Ajustes(
     val flashActivo: Boolean = true,
     val sensibilidad: Sensibilidad = Sensibilidad.MEDIA,
     val numeroEmergencia: NumeroEmergencia = NumeroEmergencia.POLICIA_911,
-    val textoSms: String = TEXTO_SMS_POR_DEFECTO,
+    /**
+     * P-37: se marca al llegar a Inicio por primera vez. Así la app no vuelve a la bienvenida
+     * si la persona después borra todos sus contactos.
+     */
+    val onboardingCompleto: Boolean = false,
 ) {
     companion object {
         /** Opciones de "Tiempo para responder" (P-19): 3 opciones fijas son más fáciles que un slider. */
         val OPCIONES_SEGUNDOS = listOf(15, 20, 30)
         const val SEGUNDOS_POR_DEFECTO = 20
-
-        /** `{nombre}` se reemplaza por el nombre del perfil al armar el SMS. */
-        const val MARCADOR_NOMBRE = "{nombre}"
-        const val TEXTO_SMS_POR_DEFECTO = "$MARCADOR_NOMBRE sufrió una posible caída y no responde."
 
         /**
          * Devuelve [segundos] si es una de las [OPCIONES_SEGUNDOS]; si no, el valor por defecto.

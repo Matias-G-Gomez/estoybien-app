@@ -1,6 +1,5 @@
 package com.uade.estoybien.domain.usecase
 
-import com.uade.estoybien.domain.model.Ajustes
 import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.Perfil
 import com.uade.estoybien.domain.model.Ubicacion
@@ -25,9 +24,12 @@ class ConstruirMensajeSms @Inject constructor(clock: Clock) {
 
     private val zona: ZoneId = clock.zone
 
-    fun construir(textoBase: String, perfil: Perfil?, hora: Instant, ubicacion: Ubicacion?): String {
-        val texto = textoBase.ifBlank { Ajustes.TEXTO_SMS_POR_DEFECTO }
-            .replace(Ajustes.MARCADOR_NOMBRE, nombreDe(perfil))
+    /**
+     * El texto es fijo (P-37): un mensaje editable podía quedar vacío o confuso justo en una
+     * emergencia. Se ve tal cual en la vista previa de Configuración.
+     */
+    fun construir(perfil: Perfil?, hora: Instant, ubicacion: Ubicacion?): String {
+        val texto = "${nombreDe(perfil)} sufrió una posible caída y no responde."
 
         return buildString {
             append(texto)

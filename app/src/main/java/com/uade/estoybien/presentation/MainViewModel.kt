@@ -2,9 +2,9 @@ package com.uade.estoybien.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
 import com.uade.estoybien.domain.repository.PerfilRepository
-import com.uade.estoybien.presentation.navegacion.Rutas
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +18,7 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     perfilRepository: PerfilRepository,
     contactosRepository: ContactosRepository,
+    ajustesRepository: AjustesRepository,
 ) : ViewModel() {
 
     private val _destinoInicial = MutableStateFlow<String?>(null)
@@ -25,9 +26,11 @@ class MainViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val configurado = perfilRepository.perfil.first() != null &&
-                contactosRepository.obtenerContactos().isNotEmpty()
-            _destinoInicial.value = if (configurado) Rutas.INICIO else Rutas.BIENVENIDA
+            _destinoInicial.value = destinoInicial(
+                onboardingCompleto = ajustesRepository.ajustes.first().onboardingCompleto,
+                tienePerfil = perfilRepository.perfil.first() != null,
+                tieneContactos = contactosRepository.obtenerContactos().isNotEmpty(),
+            )
         }
     }
 }

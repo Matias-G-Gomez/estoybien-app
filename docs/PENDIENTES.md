@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 05/11/2026: `develop` con todos los PR mergeados (hasta P-51), más la rama `feature/p03-p61-p70-p72-p78-sensores-calidad` (sin mergear). Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 24/11/2026: `develop` con todos los PR mergeados, incluida la rama `feature/p03-p61-p70-p72-p78-sensores-calidad`, más la rama `feature/p37-p60-p62-mejoras-finales`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -14,9 +14,9 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (26) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-31, P-36, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-61, P-71, P-72, P-75, P-76, P-77 |
-| 🟡 Parciales (9) | P-03, P-13, P-20, P-33, P-35, P-37, P-60, P-70, P-74 |
-| ⏳ Pendientes (10) | P-01, P-02, P-14, P-30, P-32, P-34, P-38, P-62, P-73, P-78 |
+| ✅ Hechas (28) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-31, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-75, P-76, P-77 |
+| 🟡 Parciales (8) | P-03, P-13, P-20, P-33, P-35, P-62, P-70, P-74 |
+| ⏳ Pendientes (9) | P-01, P-02, P-14, P-30, P-32, P-34, P-38, P-73, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -34,18 +34,19 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p51-sin-barra` | P-51 (y ajustes de diseño de Inicio, Configuración y Avisos anteriores) |
 | `docs/cierre` | P-76, P-77 |
 | `feature/p03-p61-p70-p72-p78-sensores-calidad` | P-31, P-36, P-52, P-53, P-61, P-72; parciales P-03 (grabador), P-35, P-70 (datos simulados) y P-74 |
+| `feature/p37-p60-p62-mejoras-finales` | P-37, P-60, banner "Sin internet" de P-54; parcial P-62 |
 
 ---
 
 ## 1. Dónde estamos
 
-El proyecto compila (`./gradlew :app:assembleDebug`), tiene la arquitectura completa en tres capas y 152 tests unitarios que pasan (`./gradlew :app:testDebugUnitTest`). Otros 5 figuran como ignorados a propósito: son los de las grabaciones reales de P-03, que todavía no existen.
+El proyecto compila (`./gradlew :app:assembleDebug`), tiene la arquitectura completa en tres capas y 156 tests unitarios: 151 pasan (`./gradlew :app:testDebugUnitTest`) y 5 figuran como ignorados a propósito: son los de las grabaciones reales de P-03, que todavía no existen.
 
 | Capa | Hecho | Falta |
 |---|---|---|
-| Dominio | Modelos, detector (máquina de estados), casos de uso de perfil, contactos, monitoreo y detección, `CoordinadorAlerta` (cuenta regresiva), **`PoliticaDeEscalamiento`** pura y **`EscalarAlertaUseCase`** (SMS → llamadas → 911/107), alerta manual, SMS de falsa alarma al cancelar, todos los textos de SMS | Persistencia del paso, criterio de "atendió" ≥ 10 s y "OK" por SMS, modo prueba guardado |
+| Dominio | Modelos, detector (máquina de estados), casos de uso de perfil, contactos, monitoreo y detección, `CoordinadorAlerta` (cuenta regresiva), **`PoliticaDeEscalamiento`** pura y **`EscalarAlertaUseCase`** (SMS → llamadas → 911/107), alerta manual, SMS de falsa alarma al cancelar, todos los textos de SMS | Persistencia del paso, "OK" por SMS, modo prueba guardado (trabajo futuro) |
 | Datos | Room (perfil, contactos, eventos, intentos), DataStore, sensores, Activity Recognition, ubicación con espera de 10 s y seguimiento, SMS, llamadas + registro de llamadas, **marcador de emergencias** (`ACTION_DIAL`), **estado de la señal** (lectura puntual y escucha continua), alarma/vibración/flash, agenda (selector y lista completa) | WorkManager, recepción de SMS "OK", altavoz, migración del esquema |
-| Presentación | Tema, servicio en primer plano, notificaciones, reinicio al encender, navegación sin barra inferior, **onboarding** (bienvenida + 4 permisos), perfil, **elegir contactos de la agenda**, contactos, Inicio con "Pedir ayuda" y aviso de notificaciones apagadas, Ajustes, "¿Estás bien?", "Pidiendo ayuda" con el **paso del 911** y aviso sin señal, pantallas finales, historial | Confirmaciones con hoja inferior (P-60), accesibilidad (P-62), banner sin internet |
+| Presentación | Tema, servicio en primer plano, notificaciones, reinicio al encender, navegación sin barra inferior, **onboarding** (bienvenida + 4 permisos), perfil, **elegir contactos de la agenda**, contactos, Inicio con "Pedir ayuda", aviso de notificaciones apagadas y banner sin internet, confirmaciones con hoja inferior, Ajustes, "¿Estás bien?", "Pidiendo ayuda" con el **paso del 911** y aviso sin señal, pantallas finales, historial | Prueba manual de accesibilidad con TalkBack y fuente al 200 % (P-62) |
 | Calidad | Tests de la política, de la escalada con fakes y tiempo virtual, de los SMS, del desenlace, de Ajustes, del saludo, del **detector** (datos simulados), del validador y de los contactos. Grabador de movimientos en la versión debug. Workflow de GitHub Actions. `app/schemas/` commiteado | Grabaciones reales (P-03), prueba en dispositivo real (P-78) |
 
 > Nada de lo implementado se probó todavía en un dispositivo real. En el emulador se probaron el onboarding, la elección de contactos y el aviso de notificaciones apagadas. Los accesos al teléfono (sensores, SMS, llamadas, marcador) requieren validación manual.
@@ -196,7 +197,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-34 | Receptor de SMS "OK" (`RECEIVE_SMS`) | A | ⏳ |
 | P-35 | Contactos desde la agenda con `READ_CONTACTS`: búsqueda, `lookupKey`, revalidación al abrir la app; mantener la carga manual | A | 🟡 rama `feature/p03-…`: lista de la agenda con `READ_CONTACTS` y buscador (P-53), selector del sistema y carga manual. Faltan `lookupKey` y la revalidación (dependen de P-30) |
 | P-36 | Ubicación con espera máxima de 10 s y SMS de seguimiento si llega después (`ConstruirMensajeSms.seguimientoUbicacion`) | B | ✅ rama `feature/p03-…`: `TIMEOUT_UBICACION_MS` = 10 s y seguimiento mientras dure la alerta (5 tests nuevos en `EscalarAlertaUseCaseTest`) |
-| P-37 | DataStore: `onboardingCompleto`, `numeroEmergencia` ("911"/"107"), `segundosEspera`; quitar `textoSms` editable (los textos pasan a ser fijos) | B | 🟡 `numeroEmergencia` y tiempo hechos; faltan `onboardingCompleto` y quitar `textoSms` |
+| P-37 | DataStore: `onboardingCompleto`, `numeroEmergencia` ("911"/"107"), `segundosEspera`; quitar `textoSms` editable (los textos pasan a ser fijos) | B | ✅ rama `feature/p37-…`: `onboardingCompleto` en DataStore (se marca al llegar a Inicio; `destinoInicial` con 4 tests) y texto del SMS fijo en `ConstruirMensajeSms`; `textoSms` ya no se lee ni se escribe |
 | P-38 | Liberar el wake lock al pausar el monitoreo y revisar el consumo (RNF03/RNF08: ≤ 5 % en 8 h) | B | ⏳ |
 
 ### 5.4 Presentación
@@ -213,9 +214,9 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-57 | Finales (12–13): "Ayuda en camino" y "Nadie atendió — Llamá al 911" (re-dispara la llamada de emergencia) | A | ✅ #9; textos para "emergencias", "sin señal" y "cancelada con falsa alarma" agregados con P-12/P-15 |
 | P-58 | **Historial** (14): resumen, cards por evento, estado vacío. Hoy es un stub | A | ✅ rama `feature/p58-historial`: `HistorialScreen`, `DetalleEventoScreen` y `HistorialViewModel` con tests |
 | P-59 | **Ajustes** (15): sensibilidad, tiempo para responder y número de emergencia con `SegmentedButton`, switch de detección, flash, vista previa del SMS, probar alerta | A | ✅ #2 |
-| P-60 | Confirmaciones con `ModalBottomSheet` (80 dp) en lugar de `AlertDialog` | B | 🟡 solo en "Pedir ayuda"; falta en cancelar y en las demás confirmaciones |
+| P-60 | Confirmaciones con `ModalBottomSheet` (80 dp) en lugar de `AlertDialog` | B | ✅ rama `feature/p37-…`: componente `HojaConfirmacion` (botones de 80 dp) en pedir ayuda, cancelar la alerta, pausar la detección y borrar un contacto. No queda ningún `AlertDialog` |
 | P-61 | Si `POST_NOTIFICATIONS` está denegado, la pantalla de alerta no aparece con el teléfono bloqueado (la escalada igual corre). Mostrarlo como permiso esencial | B | ✅ rama `feature/p03-…`: aviso en Inicio con acceso directo si las notificaciones o el canal de la alerta están apagados, o si falta la pantalla completa (Android 14+), con `ProblemaAlertaTest`. "Esencial" en la pantalla de permisos |
-| P-62 | Pasada de accesibilidad: TalkBack en todos los controles, fuente del sistema al 200 % sin cortes, contraste ≥ 4,5:1, estados con texto + ícono | B | ⏳ |
+| P-62 | Pasada de accesibilidad: TalkBack en todos los controles, fuente del sistema al 200 % sin cortes, contraste ≥ 4,5:1, estados con texto + ícono | B | 🟡 rama `feature/p37-…`: flechas de volver de 56 dp en todas las pantallas, colores siempre del tema (se quitaron `VerdeOk`, `RojoAlerta` y `FondoAlerta`), medidas de la alerta en `Medidas`, banner sin internet con `liveRegion`. Falta la prueba manual con TalkBack y la fuente al 200 % (va con P-78) |
 
 ### 5.5 Calidad, documentación y entrega
 

@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.uade.estoybien.data.dispositivo.Permisos
 import com.uade.estoybien.presentation.theme.Medidas
-import com.uade.estoybien.presentation.theme.VerdeOk
 
 /** Un grupo de permisos con la explicación que se muestra antes de pedirlo (RNF10). */
 data class GrupoPermiso(
@@ -209,7 +208,8 @@ private fun TarjetaPermiso(
                 Icon(
                     imageVector = if (concedido) Icons.Filled.CheckCircle else Icons.Filled.Warning,
                     contentDescription = if (concedido) "Concedido" else "Pendiente",
-                    tint = if (concedido) VerdeOk else MaterialTheme.colorScheme.error,
+                    // Colores del tema: el verde fijo de antes no se distinguía en modo oscuro.
+                    tint = if (concedido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
                 Text(titulo, modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
             }

@@ -12,6 +12,7 @@ import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.domain.repository.AjustesRepository
+import com.uade.estoybien.domain.repository.ConectividadRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
 import com.uade.estoybien.domain.repository.EventosRepository
 import com.uade.estoybien.domain.repository.PerfilRepository
@@ -47,6 +48,8 @@ sealed interface InicioUiState {
         val contactosConFalla: List<String>,
         /** Número que se ofrece llamar si nadie atiende (Configuración). */
         val numeroEmergencia: NumeroEmergencia,
+        /** P-54: sin internet solo se informa; los avisos salen igual por SMS y llamada. */
+        val sinInternet: Boolean = false,
     ) : InicioUiState {
         val bloqueado: Boolean get() = contactos.isEmpty()
 
@@ -67,6 +70,7 @@ class InicioViewModel @Inject constructor(
     eventosRepository: EventosRepository,
     private val ajustesRepository: AjustesRepository,
     private val sensoresRepository: SensoresRepository,
+    conectividadRepository: ConectividadRepository,
     private val cambiarMonitoreo: CambiarMonitoreoUseCase,
     private val controlMonitoreo: ControlMonitoreo,
     private val coordinadorAlerta: CoordinadorAlerta,
@@ -78,7 +82,8 @@ class InicioViewModel @Inject constructor(
         contactosRepository.contactos,
         ajustesRepository.ajustes,
         eventosRepository.eventos,
-    ) { perfil, contactos, ajustes, eventos ->
+        conectividadRepository.hayInternet(),
+    ) { perfil, contactos, ajustes, eventos, hayInternet ->
         val ultimaAlerta = eventos.firstOrNull { it.resultado != ResultadoEvento.FALSA_ALARMA }
         InicioUiState.Contenido(
             saludo = saludoPara(LocalTime.now(clock)),
@@ -87,6 +92,7 @@ class InicioViewModel @Inject constructor(
             contactos = contactos,
             sensorDisponible = sensoresRepository.acelerometroDisponible(),
             numeroEmergencia = ajustes.numeroEmergencia,
+            sinInternet = !hayInternet,
             contactosConFalla = ultimaAlerta?.intentos
                 ?.filter { it.tipo == TipoAviso.SMS && it.estado == EstadoAviso.FALLIDO }
                 ?.map { it.nombreContacto }
@@ -98,9 +104,12 @@ class InicioViewModel @Inject constructor(
     val eventos: Flow<EventoInicio> = _eventos.receiveAsFlow()
 
     init {
-        // Si el monitoreo figura activo, se asegura de que el servicio esté corriendo.
         viewModelScope.launch {
-            if (ajustesRepository.ajustes.first().monitoreoActivo) controlMonitoreo.iniciar()
+            val ajustes = ajustesRepository.ajustes.first()
+            // Si el monitoreo figura activo, se asegura de que el servicio esté corriendo.
+            if (ajustes.monitoreoActivo) controlMonitoreo.iniciar()
+            // P-37: llegar a Inicio cierra el onboarding; la app no vuelve a la bienvenida.
+            if (!ajustes.onboardingCompleto) ajustesRepository.actualizar { it.copy(onboardingCompleto = true) }
         }
     }
 
