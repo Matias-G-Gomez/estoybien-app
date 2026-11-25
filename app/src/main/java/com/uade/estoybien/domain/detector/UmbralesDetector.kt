@@ -28,24 +28,26 @@ data class UmbralesDetector(
                 caidaLibreG = 0.5f,
                 duracionMinimaCaidaLibreMs = 100,
                 impactoG = 3.0f,
-                rotacionMinimaRadS = 2.5f,
+                rotacionMinimaRadS = 8.0f,
             )
             Sensibilidad.MEDIA -> MEDIA
             Sensibilidad.ALTA -> MEDIA.copy(
                 caidaLibreG = 0.7f,
                 duracionMinimaCaidaLibreMs = 60,
                 impactoG = 2.0f,
-                rotacionMinimaRadS = 1.5f,
+                rotacionMinimaRadS = 4.5f,
             )
         }
 
         // La inactividad dura 2 s para abrir la pantalla de confirmación en menos de 3 s (RF02).
+        // Giro mínimo calibrado con las grabaciones reales de P-03 (25/11): las caídas sobre el colchón
+        // giraron entre 12,8 y 19,5 rad/s y sentarse de golpe en un sillón, hasta 4,2 rad/s.
         private val MEDIA = UmbralesDetector(
             caidaLibreG = 0.6f,
             duracionMinimaCaidaLibreMs = 80,
             impactoG = 2.5f,
             ventanaImpactoMs = 1_000,
-            rotacionMinimaRadS = 2.0f,
+            rotacionMinimaRadS = 6.0f,
             toleranciaInactividadG = 0.3f,
             duracionInactividadMs = 2_000,
             esperaMaximaInactividadMs = 6_000,

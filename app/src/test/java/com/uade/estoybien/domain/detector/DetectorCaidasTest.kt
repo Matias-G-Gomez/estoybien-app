@@ -26,10 +26,10 @@ class DetectorCaidasTest {
 
     @Test
     fun `caida libre impacto y quietud es un candidato`() {
-        val candidato = detectadas(simular().caida(impactoG = 3f, giro = 3f)).single()
+        val candidato = detectadas(simular().caida(impactoG = 3f, giro = 10f)).single()
 
         assertEquals(3f, candidato.magnitudImpactoG, 0.01f)
-        assertEquals(3f, candidato.rotacionMaximaRadS!!, 0.01f)
+        assertEquals(10f, candidato.rotacionMaximaRadS!!, 0.01f)
     }
 
     @Test
@@ -169,7 +169,8 @@ class DetectorCaidasTest {
 
     @Test
     fun `el giro minimo depende de la sensibilidad`() {
-        val pocoGiro = simular().caida(giro = 1.8f)
+        // Entre el mínimo de ALTA (4,5) y el de MEDIA (6): como sentarse de golpe en P-03 (4,2 rad/s).
+        val pocoGiro = simular().caida(giro = 5f)
 
         assertEquals(1, detectadas(pocoGiro, alta).size)
         assertTrue(detectadas(pocoGiro, media).isEmpty())
@@ -198,6 +199,12 @@ class DetectorCaidasTest {
     @Test
     fun `sentarse muy fuerte se descarta por el poco giro`() {
         assertTrue(detectadas(simular().caida(libreG = 0.5f, libreMs = 120, giro = 1f)).isEmpty())
+    }
+
+    /** Caso real de P-03: caída libre de 194 ms y golpe de 7,2 g al tirarse en un sillón, pero solo 4,2 rad/s de giro. */
+    @Test
+    fun `tirarse en un sillon con golpe fuerte no es una caida`() {
+        assertTrue(detectadas(simular().caida(libreG = 0.4f, libreMs = 200, impactoG = 7f, giro = 4.2f)).isEmpty())
     }
 
     @Test

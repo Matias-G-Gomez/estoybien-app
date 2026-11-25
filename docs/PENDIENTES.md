@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 25/11/2026: `develop` con todos los PR mergeados, incluida `feature/p37-p60-p62-mejoras-finales`, incluida `feature/p38-p73-p74-tests-ui`, más la rama `feature/p30-p16-p20-origen-y-pruebas`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 25/11/2026: `develop` con todos los PR mergeados, incluida `feature/p37-p60-p62-mejoras-finales`, incluida `feature/p38-p73-p74-tests-ui`, incluida `feature/p30-p16-p20-origen-y-pruebas`, más la rama `feature/p03-grabaciones`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -37,6 +37,7 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p37-p60-p62-mejoras-finales` | P-37, P-60, banner "Sin internet" de P-54; parcial P-62. Con este PR se vio correr el workflow (P-74) |
 | `feature/p38-p73-p74-tests-ui` | P-73; revisión de P-38 (parcial) |
 | `feature/p30-p16-p20-origen-y-pruebas` | P-20, origen MANUAL de P-16; parcial P-30 (versión 2 de la base) |
+| `feature/p03-grabaciones` | Grabaciones reales y calibración del giro mínimo; parciales P-03 y P-70 (falta el colectivo) |
 
 ---
 
@@ -170,7 +171,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 |---|---|---|---|
 | P-01 | **Spike del 911** en 2 dispositivos reales: `ACTION_CALL` al 911/107, `placeCall` con y sin `ROLE_DIALER`, marcador sobre la pantalla de bloqueo, llamada en modo "solo emergencias", altavoz automático, qué estado de servicio informa el teléfono sin chip y sin señal. Usar un número de prueba en lugar del 911 donde sea posible y **no generar llamadas reales a emergencias** | A | ⏳ |
 | P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | ⏳ |
-| P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | 🟡 grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Falta grabar con un celular real |
+| P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | 🟡 grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Rama `feature/p03-grabaciones`: grabaciones reales de caídas sobre colchón, sentarse de golpe, caminar y dejar caer el celular. Con ellas se subió el giro mínimo (ver `DECISIONES.md`). Falta el colectivo |
 
 ### 5.2 Dominio
 
@@ -224,7 +225,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
-| P-70 | Tests JUnit del detector con datos simulados y los grabados en P-03 (caída real, teléfono que cae solo, sentarse de golpe, caminar, vehículo) | A | 🟡 rama `feature/p03-…`: `DetectorCaidasTest` (26 casos simulados), `DetectarCaidaUseCaseTest` y `GrabacionesDetectorTest`, que lee los CSV de P-03 a 25 Hz. Hasta tener grabaciones, sus 5 tests figuran como ignorados |
+| P-70 | Tests JUnit del detector con datos simulados y los grabados en P-03 (caída real, teléfono que cae solo, sentarse de golpe, caminar, vehículo) | A | 🟡 rama `feature/p03-…`: `DetectorCaidasTest` (27 casos simulados), `DetectarCaidaUseCaseTest` y `GrabacionesDetectorTest`, que lee los CSV de P-03 a 25 Hz. Rama `feature/p03-grabaciones`: 5 de sus 6 tests ya corren con datos reales; el del colectivo sigue ignorado hasta grabarlo |
 | P-71 | Tests de `PoliticaDeEscalamiento` con fakes y tiempo virtual: atiende el 1.º, atiende el 3.º, nadie atiende → 911, 0 contactos → 911, solo emergencias → 911, sin señal → reintentos, cancelar en cada paso. Objetivo: cobertura ≥ 80 % del dominio (RNF10) | A | ✅ rama `feature/p10-…`: `PoliticaDeEscalamientoTest` (15) y `EscalarAlertaUseCaseTest` (12). Los casos de "OK" por SMS y reintento con WorkManager van con P-13, P-34 y P-32. La cobertura no se midió (sumar JaCoCo con P-74) |
 | P-72 | Tests de `ConstruirMensajeSms`, validador de teléfono y casos de uso de contactos | B | ✅ rama `feature/p03-…`: `ValidadorTelefonoTest` y `GestionarContactosUseCaseTest` (incluye `CambiarMonitoreoUseCase`). El validador ahora rechaza letras: antes "abc12345678" pasaba como válido |
 | P-73 | Tests de UI con Compose UI Test para "¿Estás bien?" y onboarding | C | ✅ `app/src/androidTest`: `EstasBienScreenTest` (6) y `OnboardingScreenTest` (4). Corren en el emulador, no en GitHub Actions |
@@ -246,7 +247,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | No se puede cortar una llamada a los 30 s | La cascada demora más | Spike P-02; el operador suele derivar al buzón entre 20 y 30 s |
 | "Fuera de servicio" momentáneo saltea la cascada | Se va al 911 sin llamar a los contactos | Validar en P-01; con P-31 esperar unos segundos a que vuelva la señal antes de decidir |
 | Fabricantes que matan el servicio | La detección se detiene sin aviso | Exclusión de batería, `START_STICKY`, reinicio al encender, aviso en Inicio si el servicio no corre |
-| Umbrales mal calibrados | Falsas alarmas o caídas no detectadas | P-03, sensibilidad configurable |
+| Umbrales mal calibrados | Falsas alarmas o caídas no detectadas | P-03 (giro mínimo ya calibrado con grabaciones reales), sensibilidad configurable. Las caídas se grabaron con una persona joven sobre un colchón: validar con más casos |
 | Permisos restringidos en Play Store (SMS, registro de llamadas, `RECEIVE_SMS`, rol de teléfono) | No se puede publicar | Distribución por APK (ya fuera de alcance en el PDF) |
 
 ---

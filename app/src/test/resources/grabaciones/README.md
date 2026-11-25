@@ -7,6 +7,8 @@ Los CSV de esta carpeta los lee `GrabacionesDetectorTest`. **Solo van grabacione
 1. Instalar la versión debug: `./gradlew :app:installDebug`. Aparece un segundo ícono, **EB Grabador** (no existe en la versión release).
 2. Elegir el movimiento y tocar **Grabar**. A los 5 s el celular vibra una vez: empieza la grabación. Al terminar vibra dos veces.
 3. No bloquear la pantalla mientras graba. Llevar el celular donde lo tendría la persona (bolsillo o riñonera).
+   - **Un solo movimiento por grabación.** En `caida_`: caerse una vez y **quedarse quieto, acostado, hasta que vibre dos veces**. El detector espera 2 s de quietud después del golpe, como una persona que no puede levantarse; si te levantás enseguida, la caída se descarta (es lo que tiene que pasar).
+   - En `sentarse_`: sentarse una vez y quedarse sentado. En `celular_`: dejarlo caer una vez y no tocarlo hasta que termine.
 4. Copiar los archivos a esta carpeta:
 
    ```bash
