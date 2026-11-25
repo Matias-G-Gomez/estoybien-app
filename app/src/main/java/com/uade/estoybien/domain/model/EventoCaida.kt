@@ -11,6 +11,36 @@ data class EventoCaida(
     val magnitudImpactoG: Float,
     val resultado: ResultadoEvento,
     val intentos: List<IntentoAviso> = emptyList(),
+    val origen: OrigenAlerta = OrigenAlerta.AUTOMATICA,
+    /** "Probar alerta" (P-20): se muestra en el historial, pero no cuenta como alerta ni como falsa alarma. */
+    val esPrueba: Boolean = false,
+) {
+    /** Se avisó (o se intentó avisar) a alguien. Las pruebas y las falsas alarmas no cuentan. */
+    val esAlertaReal: Boolean
+        get() = !esPrueba && resultado != ResultadoEvento.FALSA_ALARMA
+
+    /** "Estoy bien" a tiempo en una caída real. Las pruebas no cuentan. */
+    val esFalsaAlarma: Boolean
+        get() = !esPrueba && resultado == ResultadoEvento.FALSA_ALARMA
+}
+
+/** Quién inició la alerta. Room lo guarda por nombre, así que no hay que cambiar el orden. */
+enum class OrigenAlerta {
+    /** El detector de caídas. */
+    AUTOMATICA,
+
+    /** La persona tocó "Pedir ayuda" en Inicio (P-16). */
+    MANUAL,
+}
+
+/** El registro que se guarda en el historial para esta alerta, con el resultado del momento. */
+fun PosibleCaida.aEvento(resultado: ResultadoEvento) = EventoCaida(
+    fechaHora = detectadaEn,
+    actividadDetectada = actividad,
+    magnitudImpactoG = magnitudImpactoG,
+    resultado = resultado,
+    origen = origen,
+    esPrueba = esPrueba,
 )
 
 enum class ResultadoEvento {

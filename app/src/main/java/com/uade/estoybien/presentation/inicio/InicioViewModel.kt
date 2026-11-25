@@ -6,10 +6,10 @@ import com.uade.estoybien.domain.alerta.CoordinadorAlerta
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.NumeroEmergencia
+import com.uade.estoybien.domain.model.OrigenAlerta
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.RespuestaAlerta
-import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.domain.repository.ConectividadRepository
@@ -84,7 +84,7 @@ class InicioViewModel @Inject constructor(
         eventosRepository.eventos,
         conectividadRepository.hayInternet(),
     ) { perfil, contactos, ajustes, eventos, hayInternet ->
-        val ultimaAlerta = eventos.firstOrNull { it.resultado != ResultadoEvento.FALSA_ALARMA }
+        val ultimaAlerta = eventos.firstOrNull { it.esAlertaReal }
         InicioUiState.Contenido(
             saludo = saludoPara(LocalTime.now(clock)),
             nombre = perfil?.nombre.orEmpty(),
@@ -127,17 +127,15 @@ class InicioViewModel @Inject constructor(
      * P-16: la persona pide ayuda sin haberse caído (botón "Pedir ayuda").
      *
      * Arranca una alerta real y responde "Necesito ayuda" en el acto, así se saltea la cuenta
-     * regresiva y se avisa a los contactos igual que en "Me caí". Usa el [CoordinadorAlerta] tal
-     * como está, sin modificarlo, para no pisarse con P-11 (flujo unificado).
-     *
-     * TODO(P-16 + P-11): cuando exista el origen MANUAL en el dominio, pasar a usarlo para que el
-     * historial lo muestre como "Pediste ayuda" y no como una caída.
+     * regresiva y se avisa a los contactos igual que en "Me caí". Con el origen MANUAL (P-30),
+     * el historial la muestra como "Pediste ayuda" y no como una caída.
      */
     fun pedirAyuda() {
         val pedido = PosibleCaida(
             detectadaEn = clock.instant(),
             magnitudImpactoG = 0f,
             actividad = Actividad.DESCONOCIDA,
+            origen = OrigenAlerta.MANUAL,
         )
         viewModelScope.launch {
             if (coordinadorAlerta.iniciar(pedido)) {

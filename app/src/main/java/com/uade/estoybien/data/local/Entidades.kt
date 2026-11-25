@@ -1,5 +1,6 @@
 package com.uade.estoybien.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -8,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.EstadoAviso
+import com.uade.estoybien.domain.model.OrigenAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.domain.model.TipoSangre
@@ -49,6 +51,10 @@ data class EventoCaidaEntity(
     val actividadDetectada: Actividad,
     val magnitudImpacto: Float,
     val resultado: ResultadoEvento,
+    /** Versión 2 (P-30). El valor por defecto completa los eventos guardados antes de la migración. */
+    @ColumnInfo(defaultValue = "AUTOMATICA") val origen: OrigenAlerta = OrigenAlerta.AUTOMATICA,
+    /** Versión 2 (P-30, P-20). En SQLite un Boolean es 0 o 1. */
+    @ColumnInfo(defaultValue = "0") val esPrueba: Boolean = false,
 )
 
 @Entity(

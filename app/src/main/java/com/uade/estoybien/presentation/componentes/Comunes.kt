@@ -18,6 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.EstadoAviso
+import com.uade.estoybien.domain.model.EventoCaida
+import com.uade.estoybien.domain.model.OrigenAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.presentation.theme.Medidas
 import java.time.Instant
@@ -69,6 +71,15 @@ fun ResultadoEvento.texto(): String = when (this) {
     ResultadoEvento.EMERGENCIAS -> "Se llamó a emergencias"
     ResultadoEvento.AVISO_FALLIDO -> "No se pudo avisar"
     ResultadoEvento.CANCELADA -> "Cancelada"
+}
+
+/** Lo que muestra el chip del historial: una prueba (P-20) no tiene resultado real. */
+fun EventoCaida.textoResultado(): String = if (esPrueba) "Prueba" else resultado.texto()
+
+/** Qué disparó la alerta (P-16): la persona con "Pedir ayuda" o el detector. */
+fun EventoCaida.textoOrigen(): String = when (origen) {
+    OrigenAlerta.MANUAL -> "Pediste ayuda"
+    OrigenAlerta.AUTOMATICA -> "Actividad: ${actividadDetectada.texto()}"
 }
 
 fun EstadoAviso.texto(): String = when (this) {

@@ -1,5 +1,6 @@
 package com.uade.estoybien.data.local
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
@@ -7,7 +8,14 @@ import androidx.room.TypeConverters
 import java.time.Instant
 import java.time.LocalDate
 
-/** Fuente de verdad local (Offline First): perfil, contactos, eventos e intentos de aviso. */
+/**
+ * Fuente de verdad local (Offline First): perfil, contactos, eventos e intentos de aviso.
+ *
+ * Versiones (los esquemas quedan en `app/schemas/`):
+ * - 1: primera versión.
+ * - 2 (P-30): `eventos` suma `origen` (detector o "Pedir ayuda") y `esPrueba`. La migración la
+ *   genera Room comparando 1.json con 2.json, y conserva el historial que ya estaba guardado.
+ */
 @Database(
     entities = [
         PerfilEntity::class,
@@ -15,8 +23,9 @@ import java.time.LocalDate
         EventoCaidaEntity::class,
         IntentoAvisoEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 @TypeConverters(Convertidores::class)
 abstract class EstoyBienDatabase : RoomDatabase() {

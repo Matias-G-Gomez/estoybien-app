@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.EventoCaida
 import com.uade.estoybien.domain.model.IntentoAviso
+import com.uade.estoybien.domain.model.OrigenAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.model.Ubicacion
 import com.uade.estoybien.domain.repository.EventosRepository
@@ -80,6 +81,39 @@ class HistorialViewModelTest {
             assertEquals(1, contenido.falsasAlarmas)
             assertEquals(1, contenido.alertasReales)
             assertEquals(2, contenido.eventos.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `las pruebas se listan pero no suman como aviso ni como falsa alarma`() = runTest(testDispatcher) {
+        fakeRepo.eventosFlow.value = listOf(
+            EventoCaida(
+                id = 1,
+                fechaHora = Instant.now(),
+                actividadDetectada = Actividad.DESCONOCIDA,
+                magnitudImpactoG = 0f,
+                resultado = ResultadoEvento.FALSA_ALARMA,
+                esPrueba = true,
+            ),
+            EventoCaida(
+                id = 2,
+                fechaHora = Instant.now(),
+                actividadDetectada = Actividad.DESCONOCIDA,
+                magnitudImpactoG = 0f,
+                resultado = ResultadoEvento.SMS_ENVIADO,
+                origen = OrigenAlerta.MANUAL,
+            ),
+        )
+
+        val viewModel = HistorialViewModel(fakeRepo)
+
+        viewModel.estado.test {
+            assertEquals(HistorialUiState.Cargando, awaitItem())
+            val contenido = awaitItem() as HistorialUiState.Contenido
+            assertEquals(2, contenido.eventos.size)
+            assertEquals(0, contenido.falsasAlarmas)
+            assertEquals(1, contenido.alertasReales)
             cancelAndIgnoreRemainingEvents()
         }
     }

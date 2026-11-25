@@ -46,11 +46,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.EventoCaida
 import com.uade.estoybien.domain.model.IntentoAviso
+import com.uade.estoybien.domain.model.OrigenAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.presentation.componentes.Cargando
 import com.uade.estoybien.presentation.componentes.EstadoVacio
 import com.uade.estoybien.presentation.componentes.formatear
+import com.uade.estoybien.presentation.componentes.textoOrigen
+import com.uade.estoybien.presentation.componentes.textoResultado
 import com.uade.estoybien.presentation.componentes.texto
 import com.uade.estoybien.presentation.theme.Medidas
 
@@ -144,7 +147,7 @@ private fun TarjetaEvento(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "Evento del ${evento.fechaHora.formatear()}, resultado: ${evento.resultado.texto()}" },
+            .semantics { contentDescription = "Evento del ${evento.fechaHora.formatear()}, resultado: ${evento.textoResultado()}" },
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -157,7 +160,7 @@ private fun TarjetaEvento(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
-                ChipResultado(evento.resultado)
+                ChipResultado(evento)
             }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -169,7 +172,7 @@ private fun TarjetaEvento(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "Actividad: ${evento.actividadDetectada.texto()}",
+                    evento.textoOrigen(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -215,11 +218,14 @@ private fun TarjetaEvento(
 /**
  * Chip con el resultado. Usa colores del tema (funcionan en modo claro y oscuro, P-50):
  * verde para lo que terminó bien y rojo solo para lo que puede necesitar atención.
+ * Las pruebas (P-20) van en gris: no avisaron a nadie.
  */
 @Composable
-private fun ChipResultado(resultado: ResultadoEvento) {
+private fun ChipResultado(evento: EventoCaida) {
     val colores = MaterialTheme.colorScheme
-    val (colorFondo, colorTexto, icono) = when (resultado) {
+    val (colorFondo, colorTexto, icono) = if (evento.esPrueba) {
+        Triple(colores.surfaceVariant, colores.onSurfaceVariant, Icons.Default.Info)
+    } else when (evento.resultado) {
         ResultadoEvento.FALSA_ALARMA, ResultadoEvento.CANCELADA ->
             Triple(colores.secondaryContainer, colores.onSecondaryContainer, Icons.Default.CheckCircle)
         ResultadoEvento.LLAMADA_ATENDIDA, ResultadoEvento.SMS_ENVIADO ->
@@ -232,7 +238,7 @@ private fun ChipResultado(resultado: ResultadoEvento) {
 
     SuggestionChip(
         onClick = {},
-        label = { Text(resultado.texto(), color = colorTexto, fontWeight = FontWeight.Medium) },
+        label = { Text(evento.textoResultado(), color = colorTexto, fontWeight = FontWeight.Medium) },
         icon = { Icon(icono, contentDescription = null, tint = colorTexto, modifier = Modifier.size(16.dp)) },
         colors = SuggestionChipDefaults.suggestionChipColors(containerColor = colorFondo),
     )
@@ -290,12 +296,17 @@ fun DetalleEventoScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text("Resultado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    ChipResultado(evento.resultado)
+                                    ChipResultado(evento)
                                 }
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
                                 Text("Fecha y hora: ${evento.fechaHora.formatear()}", style = MaterialTheme.typography.bodyLarge)
                                 Spacer(Modifier.height(6.dp))
-                                Text("Actividad detectada: ${evento.actividadDetectada.texto()}", style = MaterialTheme.typography.bodyLarge)
+                                val origen = if (evento.origen == OrigenAlerta.MANUAL) {
+                                    "Origen: pediste ayuda con el botón"
+                                } else {
+                                    "Actividad detectada: ${evento.actividadDetectada.texto()}"
+                                }
+                                Text(origen, style = MaterialTheme.typography.bodyLarge)
                                 if (evento.magnitudImpactoG > 0) {
                                     Spacer(Modifier.height(6.dp))
                                     Text("Impacto estimado: ${"%.1f".format(evento.magnitudImpactoG)} G", style = MaterialTheme.typography.bodyLarge)
