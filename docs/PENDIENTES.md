@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 24/11/2026: `develop` con todos los PR mergeados, incluida la rama `feature/p03-p61-p70-p72-p78-sensores-calidad`, más la rama `feature/p37-p60-p62-mejoras-finales`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 25/11/2026: `develop` con todos los PR mergeados, incluida `feature/p37-p60-p62-mejoras-finales`, más la rama `feature/p38-p73-p74-tests-ui`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -14,9 +14,9 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (28) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-31, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-75, P-76, P-77 |
-| 🟡 Parciales (8) | P-03, P-13, P-20, P-33, P-35, P-62, P-70, P-74 |
-| ⏳ Pendientes (9) | P-01, P-02, P-14, P-30, P-32, P-34, P-38, P-73, P-78 |
+| ✅ Hechas (30) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-31, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-73, P-74, P-75, P-76, P-77 |
+| 🟡 Parciales (8) | P-03, P-13, P-20, P-33, P-35, P-38, P-62, P-70 |
+| ⏳ Pendientes (7) | P-01, P-02, P-14, P-30, P-32, P-34, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -34,7 +34,8 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p51-sin-barra` | P-51 (y ajustes de diseño de Inicio, Configuración y Avisos anteriores) |
 | `docs/cierre` | P-76, P-77 |
 | `feature/p03-p61-p70-p72-p78-sensores-calidad` | P-31, P-36, P-52, P-53, P-61, P-72; parciales P-03 (grabador), P-35, P-70 (datos simulados) y P-74 |
-| `feature/p37-p60-p62-mejoras-finales` | P-37, P-60, banner "Sin internet" de P-54; parcial P-62 |
+| `feature/p37-p60-p62-mejoras-finales` | P-37, P-60, banner "Sin internet" de P-54; parcial P-62. Con este PR se vio correr el workflow (P-74) |
+| `feature/p38-p73-p74-tests-ui` | P-73; revisión de P-38 (parcial) |
 
 ---
 
@@ -198,7 +199,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-35 | Contactos desde la agenda con `READ_CONTACTS`: búsqueda, `lookupKey`, revalidación al abrir la app; mantener la carga manual | A | 🟡 rama `feature/p03-…`: lista de la agenda con `READ_CONTACTS` y buscador (P-53), selector del sistema y carga manual. Faltan `lookupKey` y la revalidación (dependen de P-30) |
 | P-36 | Ubicación con espera máxima de 10 s y SMS de seguimiento si llega después (`ConstruirMensajeSms.seguimientoUbicacion`) | B | ✅ rama `feature/p03-…`: `TIMEOUT_UBICACION_MS` = 10 s y seguimiento mientras dure la alerta (5 tests nuevos en `EscalarAlertaUseCaseTest`) |
 | P-37 | DataStore: `onboardingCompleto`, `numeroEmergencia` ("911"/"107"), `segundosEspera`; quitar `textoSms` editable (los textos pasan a ser fijos) | B | ✅ rama `feature/p37-…`: `onboardingCompleto` en DataStore (se marca al llegar a Inicio; `destinoInicial` con 4 tests) y texto del SMS fijo en `ConstruirMensajeSms`; `textoSms` ya no se lee ni se escribe |
-| P-38 | Liberar el wake lock al pausar el monitoreo y revisar el consumo (RNF03/RNF08: ≤ 5 % en 8 h) | B | ⏳ |
+| P-38 | Liberar el wake lock al pausar el monitoreo y revisar el consumo (RNF03/RNF08: ≤ 5 % en 8 h) | B | 🟡 revisado: `MonitoreoService` toma el wake lock **solo** si el celular no tiene sensores *wake-up*, los sensores se leen en lotes (`LATENCIA_MAXIMA_US`) y al pausar se detiene el servicio, que libera el wake lock y los sensores en `onDestroy`. Falta medir el consumo en 8 h en un celular real (va con P-78) |
 
 ### 5.4 Presentación
 
@@ -225,8 +226,8 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-70 | Tests JUnit del detector con datos simulados y los grabados en P-03 (caída real, teléfono que cae solo, sentarse de golpe, caminar, vehículo) | A | 🟡 rama `feature/p03-…`: `DetectorCaidasTest` (26 casos simulados), `DetectarCaidaUseCaseTest` y `GrabacionesDetectorTest`, que lee los CSV de P-03 a 25 Hz. Hasta tener grabaciones, sus 5 tests figuran como ignorados |
 | P-71 | Tests de `PoliticaDeEscalamiento` con fakes y tiempo virtual: atiende el 1.º, atiende el 3.º, nadie atiende → 911, 0 contactos → 911, solo emergencias → 911, sin señal → reintentos, cancelar en cada paso. Objetivo: cobertura ≥ 80 % del dominio (RNF10) | A | ✅ rama `feature/p10-…`: `PoliticaDeEscalamientoTest` (15) y `EscalarAlertaUseCaseTest` (12). Los casos de "OK" por SMS y reintento con WorkManager van con P-13, P-34 y P-32. La cobertura no se midió (sumar JaCoCo con P-74) |
 | P-72 | Tests de `ConstruirMensajeSms`, validador de teléfono y casos de uso de contactos | B | ✅ rama `feature/p03-…`: `ValidadorTelefonoTest` y `GestionarContactosUseCaseTest` (incluye `CambiarMonitoreoUseCase`). El validador ahora rechaza letras: antes "abc12345678" pasaba como válido |
-| P-73 | Tests de UI con Compose UI Test para "¿Estás bien?" y onboarding | C | ⏳ |
-| P-74 | GitHub Actions: compilar y correr los tests en cada PR | B | 🟡 rama `feature/p03-…`: `.github/workflows/android.yml` (tests + debug y release). Falta verlo correr en el primer PR. Sin JaCoCo todavía |
+| P-73 | Tests de UI con Compose UI Test para "¿Estás bien?" y onboarding | C | ✅ `app/src/androidTest`: `EstasBienScreenTest` (6) y `OnboardingScreenTest` (4). Corren en el emulador, no en GitHub Actions |
+| P-74 | GitHub Actions: compilar y correr los tests en cada PR | B | ✅ `.github/workflows/android.yml` (tests + debug y release), en verde en el PR de `feature/p37-…`. Sin JaCoCo (trabajo futuro) |
 | P-75 | Commitear `app/schemas/` (esquema exportado de Room) | B | ✅ |
 | P-76 | Actualizar `README.md` (decisiones de §2, estructura, versiones, cómo probar sin generar llamadas reales al 911) y `CONTRIBUTING.md` | B | ✅ base en #5 y cierre en `docs/cierre`: estado de los RF, flujo de uso, tests, problemas del emulador |
 | P-77 | Documentar en la entrega: restricción del 911 (§3), heurística de "atendió", cambio de 5 a 3 contactos, fabricantes que matan servicios (Xiaomi, Samsung) y pasos para excluir la app | B | ✅ `LIMITACIONES.md` (restricción del 911, "atendió", fabricantes con los pasos para excluir la app, emulador) y `DECISIONES.md` |
@@ -251,12 +252,12 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 
 ## 7. Orden sugerido para lo que falta
 
-1. **Antes de la defensa**: P-78 en un celular real y las grabaciones de P-03 (los tests de P-70 ya las leen). Ver correr el workflow de P-74 en el PR.
+1. **Antes de la defensa**: P-78 en un celular real (incluida la medición de batería de P-38) y las grabaciones de P-03 (los tests de P-70 ya las leen).
 2. **Spikes** P-01 y P-02. Sus resultados definen §3 y §4.3.
 3. **Escalada, segunda parte**: P-13 (≥ 10 s + "OK") junto con P-34.
 4. **Datos**: P-30 y después P-14, P-20 y el resto de P-35 (dependen del esquema nuevo), y P-32.
 5. **Accesibilidad**: P-60, P-62.
-6. **Tests**: P-73.
+6. **Tests**: JaCoCo para medir la cobertura (RNF10).
 
 ## 8. Preguntas abiertas
 

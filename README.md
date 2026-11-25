@@ -103,6 +103,17 @@ En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (
 | `HistorialViewModelTest` | Estados del historial: vacío y con eventos | 2 |
 | `ContrasteTest` | Todos los textos tienen contraste ≥ 4,5:1, en modo claro y oscuro (RNF06) | 2 |
 
+### Tests de UI (P-73)
+
+Necesitan el emulador o un celular conectado, por eso GitHub Actions no los corre. En Android Studio, clic derecho sobre `com.uade.estoybien (androidTest)` → **Run 'Tests in…'**. Desde la terminal: `./gradlew connectedDebugAndroidTest`.
+
+| Test | Qué verifica | Cantidad |
+| --- | --- | --- |
+| `EstasBienScreenTest` | "¿Estás bien?": la pregunta, los dos botones, la cuenta regresiva para TalkBack, el cartel del modo prueba y que cada botón haga lo suyo | 6 |
+| `OnboardingScreenTest` | La bienvenida, el paso a los permisos, saltear uno opcional y "Permiso rechazado" al saltear uno esencial | 4 |
+
+Los 3 recorridos del onboarding necesitan que la app no tenga los permisos dados. Si ya la usaste en ese emulador, figuran como salteados. Para correrlos, desinstalá la app del emulador antes.
+
 ## Tecnologías
 
 | Tecnología | Versión | Para qué |
