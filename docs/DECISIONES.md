@@ -40,6 +40,7 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 | Rojo de urgencia | `#C0392B` (diseño) | **`#B83526`** | Como texto sobre rojo claro el del diseño daba 4,32:1; el mínimo de accesibilidad es 4,5:1. A la vista es casi igual | ✅ P-50 |
 | Fuente para números | Roboto Mono (diseño) | **Roboto con números tabulares** (`tnum`) | Logra lo mismo (los dígitos no "bailan" en la cuenta regresiva) sin agregar una fuente | ✅ P-50 |
 | Contraste | Objetivo ≥ 4,5:1 | **Verificado por un test** (`ContrasteTest`) en modo claro y oscuro | Si alguien cambia un color y deja de cumplir, el test falla | ✅ P-50 |
+| Giro mínimo del detector | 2 rad/s (estimado) | **6 rad/s** en sensibilidad media (4,5 alta, 8 baja) | Con las grabaciones de P-03, las caídas giraron 12,8–19,5 rad/s y tirarse en un sillón 4,2 rad/s, con un golpe de 7,2 g que pasaba el umbral de impacto. El giro es lo que mejor las separa | ✅ P-03 |
 
 ## Postergadas para una v2
 

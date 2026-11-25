@@ -40,7 +40,7 @@ internal class SimuladorLecturas {
     fun reposo(ms: Long = 500) = tramo(1f, ms)
 
     /** Caída libre, golpe y quietud. Los valores por defecto superan los umbrales de sensibilidad media. */
-    fun caida(libreG: Float = 0.2f, libreMs: Long = 200, impactoG: Float = 3f, giro: Float? = 3f, quietoMs: Long = 2_200) = apply {
+    fun caida(libreG: Float = 0.2f, libreMs: Long = 200, impactoG: Float = 3f, giro: Float? = 10f, quietoMs: Long = 2_200) = apply {
         tramo(libreG, libreMs, giro)
         pico(impactoG, giro)
         tramo(1f, quietoMs, giro?.let { 0f })

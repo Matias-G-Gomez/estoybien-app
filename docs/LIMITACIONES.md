@@ -28,7 +28,7 @@ Los nombres de los menús cambian según la marca y la versión de Android; esto
 
 | Limitación | Detalle |
 | --- | --- |
-| **Umbrales sin calibrar con datos reales** | Los valores de caída libre (0,6 g), impacto (2,5 g), giro (2 rad/s) e inactividad (2 s) se eligieron con referencias generales. La versión debug trae el grabador **EB Grabador** y los tests ya leen las grabaciones (P-03, P-70), pero mientras no se graben movimientos reales pueden aparecer falsas alarmas o caídas no detectadas. La pantalla "¿Estás bien?" y el botón "Pedir ayuda" cubren esos casos |
+| **Umbrales calibrados con pocos datos reales** | Caída libre (0,6 g), impacto (2,5 g) e inactividad (2 s) vienen de referencias generales; el giro mínimo (6 rad/s) se calibró con las grabaciones de P-03. Esas caídas las hizo una persona joven sobre un colchón: una persona mayor puede caer más despacio y girar menos, y falta grabar el colectivo. Pueden aparecer falsas alarmas o caídas no detectadas. La pantalla "¿Estás bien?" y el botón "Pedir ayuda" cubren esos casos |
 | **El celular tiene que estar encima** | Si el teléfono está sobre una mesa, no detecta la caída de la persona |
 | **Dejar caer el celular puede parecer una caída** | Si cae girando, produce caída libre, impacto, giro y quietud, igual que una caída real. Si cae plano, el giro mínimo lo descarta. Por eso existe la pantalla "¿Estás bien?" |
 | **El emulador no simula caídas** | Para probar la detección hace falta un celular real |

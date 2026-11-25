@@ -78,11 +78,11 @@ Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a tod
 
 En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
 
-**164 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 159 pasan y 5 figuran como ignorados a propósito: son los de `GrabacionesDetectorTest` que esperan las grabaciones reales de movimientos (P-03).
+**165 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 164 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo (P-03).
 
 | Test | Qué verifica | Cantidad |
 | --- | --- | --- |
-| `DetectorCaidasTest` | La máquina de estados del detector con datos simulados: caídas, movimientos normales, umbrales por sensibilidad | 26 |
+| `DetectorCaidasTest` | La máquina de estados del detector con datos simulados: caídas, movimientos normales, umbrales por sensibilidad, tirarse en un sillón | 27 |
 | `EscalarAlertaUseCaseTest` | La escalada completa con repositorios falsos y tiempo virtual: SMS, cascada, 911, cancelar, ubicación tardía, origen "Pedir ayuda" | 18 |
 | `GestionarContactosUseCaseTest` | Alta, edición, borrado y orden de contactos, máximo 3, activar el monitoreo | 16 |
 | `PoliticaDeEscalamientoTest` | Cada camino de la escalada: con y sin contactos, con y sin señal, alguien atiende, nadie atiende | 15 |
@@ -97,7 +97,7 @@ En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (
 | `EventoCaidaTest` | Qué se guarda de cada alerta (origen, prueba) y qué cuenta como aviso o falsa alarma | 4 |
 | `DetectarCaidaUseCaseTest` | El detector con Activity Recognition: descarta las caídas yendo en un vehículo | 4 |
 | `DestinoInicialTest` | Si la app arranca por la bienvenida o por Inicio | 4 |
-| `GrabacionesDetectorTest` | El detector con movimientos reales grabados en un celular (5 ignorados hasta tener las grabaciones) | 6 |
+| `GrabacionesDetectorTest` | El detector con movimientos reales grabados en un celular (el del colectivo, ignorado hasta grabarlo) | 6 |
 | `LectorGrabacionTest` | La lectura de los CSV del grabador de movimientos | 3 |
 | `SaludoTest` | Buen día / Buenas tardes / Buenas noches según la hora | 3 |
 | `AjustesTest` | Tiempo para responder: solo 15, 20 o 30 s | 3 |
