@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 25/11/2026: `develop` con todos los PR mergeados, incluida `feature/p37-p60-p62-mejoras-finales`, más la rama `feature/p38-p73-p74-tests-ui`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 25/11/2026: `develop` con todos los PR mergeados, incluida `feature/p37-p60-p62-mejoras-finales`, incluida `feature/p38-p73-p74-tests-ui`, más la rama `feature/p30-p16-p20-origen-y-pruebas`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -14,9 +14,9 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (30) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-31, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-73, P-74, P-75, P-76, P-77 |
-| 🟡 Parciales (8) | P-03, P-13, P-20, P-33, P-35, P-38, P-62, P-70 |
-| ⏳ Pendientes (7) | P-01, P-02, P-14, P-30, P-32, P-34, P-78 |
+| ✅ Hechas (31) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-73, P-74, P-75, P-76, P-77 |
+| 🟡 Parciales (8) | P-03, P-13, P-30, P-33, P-35, P-38, P-62, P-70 |
+| ⏳ Pendientes (6) | P-01, P-02, P-14, P-32, P-34, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -36,6 +36,7 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p03-p61-p70-p72-p78-sensores-calidad` | P-31, P-36, P-52, P-53, P-61, P-72; parciales P-03 (grabador), P-35, P-70 (datos simulados) y P-74 |
 | `feature/p37-p60-p62-mejoras-finales` | P-37, P-60, banner "Sin internet" de P-54; parcial P-62. Con este PR se vio correr el workflow (P-74) |
 | `feature/p38-p73-p74-tests-ui` | P-73; revisión de P-38 (parcial) |
+| `feature/p30-p16-p20-origen-y-pruebas` | P-20, origen MANUAL de P-16; parcial P-30 (versión 2 de la base) |
 
 ---
 
@@ -181,17 +182,17 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-13 | Llamadas con tope de 30 s, criterio de "atendió" ≥ 10 s y confirmación por SMS "OK" (§4.3), con sus tests en `EscalarAlertaUseCaseTest` | A | 🟡 rama `feature/p13-atendio-10s`: criterio de "atendió" ≥ 10 s hecho (`CriterioAtendio` + `CriterioAtendioTest`). Falta el tope de 30 s (depende de P-02) y el "OK" por SMS (P-34), ambos en trabajo futuro |
 | P-14 | **Persistir el paso actual** en cada transición y retomar la alerta al reiniciar el proceso o el teléfono. `ProgresoAlerta.paso` ya tiene el paso; falta guardarlo (depende de P-30) | A | ⏳ |
 | P-15 | Cancelar en cualquier paso → SMS de falsa alarma a los contactos ya avisados | A | ✅ rama `feature/p10-…`: a quienes recibieron un SMS o una llamada |
-| P-16 | Alerta **manual** (`OrigenAlerta.MANUAL`) que salta la cuenta regresiva | A | ✅ #4 (sin `OrigenAlerta`: responde "Necesito ayuda" en el acto; el origen se guarda con P-30) |
+| P-16 | Alerta **manual** (`OrigenAlerta.MANUAL`) que salta la cuenta regresiva | A | ✅ #4 (responde "Necesito ayuda" en el acto). Rama `feature/p30-…`: se guarda con `OrigenAlerta.MANUAL` y el historial lo muestra como "Pediste ayuda" |
 | P-17 | Textos de SMS del handoff (designación, alerta, nadie atendió, falsa alarma, demora, seguimiento de ubicación) en `ConstruirMensajeSms`, con nombre y datos médicos del perfil | A | ✅ rama `feature/p10-…`. Designación y seguimiento se envían desde P-53 y P-36; el de demora todavía no (P-32) |
 | P-18 | `MAX_CONTACTOS = 3` y validaciones correspondientes en `GestionarContactosUseCase` | A | ✅ `d43337e` |
 | P-19 | Cuenta regresiva 15/20/30 s, por defecto 20 | B | ✅ #2 |
-| P-20 | Modo prueba: recorre el flujo sin enviar ni llamar y se guarda con `esPrueba = true` | B | 🟡 "Probar alerta" muestra las pantallas sin avisar; falta guardarlo en el historial (depende de P-30) |
+| P-20 | Modo prueba: recorre el flujo sin enviar ni llamar y se guarda con `esPrueba = true` | B | ✅ rama `feature/p30-…`: "Probar alerta" muestra las pantallas sin avisar y queda en el historial con el chip "Prueba". No suma ni como aviso ni como falsa alarma |
 
 ### 5.3 Datos
 
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
-| P-30 | Migrar el esquema de Room: `AlertaEntity` (origen, paso actual, estado, resultado, contacto que atendió, ubicación, `esPrueba`), `IntentoContactoEntity` (duración), cola de SMS pendientes, `lookupKey` en contactos. Como no hay versión publicada, se puede rehacer la versión 1. El tipo `EMERGENCIA` y el resultado `EMERGENCIAS` ya existen (Room guarda los enum por nombre, sin cambiar el esquema) | A | ⏳ |
+| P-30 | Migrar el esquema de Room: `AlertaEntity` (origen, paso actual, estado, resultado, contacto que atendió, ubicación, `esPrueba`), `IntentoContactoEntity` (duración), cola de SMS pendientes, `lookupKey` en contactos. Como no hay versión publicada, se puede rehacer la versión 1. El tipo `EMERGENCIA` y el resultado `EMERGENCIAS` ya existen (Room guarda los enum por nombre, sin cambiar el esquema) | A | 🟡 rama `feature/p30-…`: **versión 2** de la base con `origen` y `esPrueba` en `eventos`, con `AutoMigration` 1 → 2 que conserva el historial (esquema en `app/schemas/…/2.json`). Falta, como trabajo futuro: paso actual (P-14), contacto que atendió, duración de las llamadas, cola de SMS (P-32) y `lookupKey` (P-35) |
 | P-31 | `EstadoSenalRepository`: con servicio / solo emergencias / sin servicio, como `StateFlow` | A | ✅ rama `feature/p03-…`: `observarEstado()` + `AlertaViewModel.sinSenal` y aviso en "Pidiendo ayuda" |
 | P-32 | Envío de SMS con **WorkManager** + reintento al volver la señal (§4.2). Agregar la dependencia `androidx.work`. Usar `ConstruirMensajeSms.conDemora` | A | ⏳ |
 | P-33 | Llamada de emergencia (opción A y, si se aprueba, B) y activación del altavoz | A | 🟡 opción A con `ACTION_DIAL`; falta el altavoz y la decisión sobre B (P-01) |
@@ -255,7 +256,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 1. **Antes de la defensa**: P-78 en un celular real (incluida la medición de batería de P-38) y las grabaciones de P-03 (los tests de P-70 ya las leen).
 2. **Spikes** P-01 y P-02. Sus resultados definen §3 y §4.3.
 3. **Escalada, segunda parte**: P-13 (≥ 10 s + "OK") junto con P-34.
-4. **Datos**: P-30 y después P-14, P-20 y el resto de P-35 (dependen del esquema nuevo), y P-32.
+4. **Datos**: el resto de P-30 (paso actual, duración, cola de SMS, `lookupKey`) y con eso P-14, el resto de P-35 y P-32.
 5. **Accesibilidad**: P-60, P-62.
 6. **Tests**: JaCoCo para medir la cobertura (RNF10).
 

@@ -39,6 +39,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <!-- En debug también está "EB Grabador" (P-03): con DEFAULT, el ▶ Run de Android Studio abre la app. -->
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

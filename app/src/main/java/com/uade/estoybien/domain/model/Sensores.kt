@@ -37,8 +37,10 @@ data class PosibleCaida(
     val detectadaEn: Instant,
     val magnitudImpactoG: Float,
     val actividad: Actividad,
-    /** true cuando la dispara "Probar alerta": no se avisa a nadie ni se guarda en el historial. */
+    /** true cuando la dispara "Probar alerta": no se avisa a nadie y queda en el historial como prueba (P-20). */
     val esPrueba: Boolean = false,
+    /** Quién la inició: el detector o la persona con "Pedir ayuda" (P-16). */
+    val origen: OrigenAlerta = OrigenAlerta.AUTOMATICA,
 )
 
 data class Ubicacion(

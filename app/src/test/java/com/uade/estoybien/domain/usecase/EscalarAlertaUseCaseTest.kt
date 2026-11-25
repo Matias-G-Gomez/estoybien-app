@@ -8,6 +8,7 @@ import com.uade.estoybien.domain.model.EstadoSenal
 import com.uade.estoybien.domain.model.EventoCaida
 import com.uade.estoybien.domain.model.IntentoAviso
 import com.uade.estoybien.domain.model.NumeroEmergencia
+import com.uade.estoybien.domain.model.OrigenAlerta
 import com.uade.estoybien.domain.model.Perfil
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
@@ -310,6 +311,17 @@ class EscalarAlertaUseCaseTest {
         assertTrue(smsDeSeguimiento().isEmpty())
     }
 
+    @Test
+    fun `pedir ayuda queda en el historial con origen manual`() = runTest {
+        alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
+
+        escalar()(caida.copy(origen = OrigenAlerta.MANUAL)) { progresos += it }
+        advanceUntilIdle()
+
+        assertEquals(OrigenAlerta.MANUAL, eventos.creado?.origen)
+        assertEquals(false, eventos.creado?.esPrueba)
+    }
+
     // --- Fakes ---
 
     private class FakeAlertas : AlertasRepository {
@@ -344,12 +356,14 @@ class EscalarAlertaUseCaseTest {
     }
 
     private class FakeEventos : EventosRepository {
+        var creado: EventoCaida? = null
         var resultado: ResultadoEvento? = null
         val intentos = mutableListOf<IntentoAviso>()
 
         override val eventos: Flow<List<EventoCaida>> = flowOf(emptyList())
         override fun observarEvento(id: Long): Flow<EventoCaida?> = flowOf(null)
         override suspend fun crearEvento(evento: EventoCaida): Long {
+            creado = evento
             resultado = evento.resultado
             return 1
         }

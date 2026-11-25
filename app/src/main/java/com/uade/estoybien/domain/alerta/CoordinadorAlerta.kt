@@ -103,6 +103,8 @@ class CoordinadorAlerta(
         }
 
         if (caida.esPrueba) {
+            // P-20: queda en el historial como prueba; no se avisa a nadie.
+            resolverAlerta(caida, respuesta) { }
             _estado.value = EstadoAlerta.Finalizada(caida, respuesta, resultado = null, progreso = null)
             return
         }

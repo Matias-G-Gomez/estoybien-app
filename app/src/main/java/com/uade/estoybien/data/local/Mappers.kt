@@ -54,6 +54,8 @@ fun EventoConIntentos.aDominio() = EventoCaida(
     magnitudImpactoG = evento.magnitudImpacto,
     resultado = evento.resultado,
     intentos = intentos.sortedBy { it.fechaHora }.map { it.aDominio() },
+    origen = evento.origen,
+    esPrueba = evento.esPrueba,
 )
 
 fun EventoCaida.aEntidad() = EventoCaidaEntity(
@@ -65,6 +67,8 @@ fun EventoCaida.aEntidad() = EventoCaidaEntity(
     actividadDetectada = actividadDetectada,
     magnitudImpacto = magnitudImpactoG,
     resultado = resultado,
+    origen = origen,
+    esPrueba = esPrueba,
 )
 
 fun IntentoAvisoEntity.aDominio() = IntentoAviso(

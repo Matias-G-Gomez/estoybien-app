@@ -5,7 +5,6 @@ import com.uade.estoybien.domain.model.AvisoContacto
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.EstadoSenal
-import com.uade.estoybien.domain.model.EventoCaida
 import com.uade.estoybien.domain.model.IntentoAviso
 import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.PasoEscalamiento
@@ -16,6 +15,7 @@ import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.model.ResultadoLlamada
 import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.domain.model.Ubicacion
+import com.uade.estoybien.domain.model.aEvento
 import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.domain.repository.AlertasRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
@@ -68,14 +68,7 @@ class EscalarAlertaUseCase @Inject constructor(
         val contactos = contactosRepository.obtenerContactos().sortedBy { it.prioridad }
         val ajustes = ajustesRepository.ajustes.first()
 
-        val eventoId = eventosRepository.crearEvento(
-            EventoCaida(
-                fechaHora = caida.detectadaEn,
-                actividadDetectada = caida.actividad,
-                magnitudImpactoG = caida.magnitudImpactoG,
-                resultado = ResultadoEvento.PENDIENTE,
-            ),
-        )
+        val eventoId = eventosRepository.crearEvento(caida.aEvento(ResultadoEvento.PENDIENTE))
 
         val avisos = contactos.map { AvisoContacto(it) }
         val progreso = MutableStateFlow(
