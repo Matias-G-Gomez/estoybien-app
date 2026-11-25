@@ -1,6 +1,5 @@
 package com.uade.estoybien.domain.usecase
 
-import com.uade.estoybien.domain.model.Ajustes
 import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.Perfil
 import com.uade.estoybien.domain.model.TipoSangre
@@ -22,7 +21,7 @@ class ConstruirMensajeSmsTest {
 
     @Test
     fun `reemplaza el nombre y agrega la hora`() {
-        val sms = construir.construir(Ajustes.TEXTO_SMS_POR_DEFECTO, Perfil(nombre = "Rosa"), hora, ubicacion = null)
+        val sms = construir.construir(Perfil(nombre = "Rosa"), hora, ubicacion = null)
 
         assertTrue(sms.startsWith("Rosa sufrió una posible caída"))
         assertTrue(sms.contains("10:30 del 20/10/2026"))
@@ -30,7 +29,7 @@ class ConstruirMensajeSmsTest {
 
     @Test
     fun `sin ubicacion lo dice en vez de omitirla`() {
-        val sms = construir.construir(Ajustes.TEXTO_SMS_POR_DEFECTO, Perfil(nombre = "Rosa"), hora, ubicacion = null)
+        val sms = construir.construir(Perfil(nombre = "Rosa"), hora, ubicacion = null)
 
         assertTrue(sms.contains(ConstruirMensajeSms.UBICACION_NO_DISPONIBLE))
     }
@@ -39,16 +38,15 @@ class ConstruirMensajeSmsTest {
     fun `con ubicacion incluye el link del mapa`() {
         val ubicacion = Ubicacion(latitud = -34.6037, longitud = -58.3816)
 
-        val sms = construir.construir(Ajustes.TEXTO_SMS_POR_DEFECTO, Perfil(nombre = "Rosa"), hora, ubicacion)
+        val sms = construir.construir(Perfil(nombre = "Rosa"), hora, ubicacion)
 
         assertTrue(sms.contains(ubicacion.linkMapa))
     }
 
     @Test
     fun `solo agrega datos medicos si hay alguno cargado`() {
-        val sinDatos = construir.construir(Ajustes.TEXTO_SMS_POR_DEFECTO, Perfil(nombre = "Rosa"), hora, null)
+        val sinDatos = construir.construir(Perfil(nombre = "Rosa"), hora, null)
         val conDatos = construir.construir(
-            Ajustes.TEXTO_SMS_POR_DEFECTO,
             Perfil(nombre = "Rosa", tipoSangre = TipoSangre.O_POSITIVO),
             hora,
             null,
@@ -60,7 +58,7 @@ class ConstruirMensajeSmsTest {
 
     @Test
     fun `sin perfil usa un nombre generico`() {
-        val sms = construir.construir(Ajustes.TEXTO_SMS_POR_DEFECTO, perfil = null, hora = hora, ubicacion = null)
+        val sms = construir.construir(perfil = null, hora = hora, ubicacion = null)
 
         assertTrue(sms.startsWith("Tu contacto sufrió"))
     }
@@ -69,7 +67,7 @@ class ConstruirMensajeSmsTest {
     fun `todos los SMS llevan la firma de la app`() {
         val ubicacion = Ubicacion(latitud = -34.6037, longitud = -58.3816)
         val mensajes = listOf(
-            construir.construir(Ajustes.TEXTO_SMS_POR_DEFECTO, rosa, hora, null),
+            construir.construir(rosa, hora, null),
             construir.designacion(rosa),
             construir.nadieAtendio(rosa, NumeroEmergencia.POLICIA_911, null),
             construir.falsaAlarma(rosa, hora),

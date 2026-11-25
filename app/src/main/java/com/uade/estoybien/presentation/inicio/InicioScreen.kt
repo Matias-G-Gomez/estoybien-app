@@ -24,14 +24,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,7 +48,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -67,6 +66,7 @@ import com.uade.estoybien.data.dispositivo.Permisos
 import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.presentation.alerta.AlertaActivity
 import com.uade.estoybien.presentation.componentes.Cargando
+import com.uade.estoybien.presentation.componentes.HojaConfirmacion
 import com.uade.estoybien.presentation.permisos.ajustesParaResolver
 import com.uade.estoybien.presentation.permisos.problemaAlerta
 import com.uade.estoybien.presentation.theme.Medidas
@@ -166,7 +166,7 @@ fun InicioScreen(
                     actual.contactosConFalla.forEach { nombre ->
                         Aviso("No pudimos avisar a $nombre: revisá su número.")
                     }
-                    // TODO(P-54): banner "Sin internet. No pasa nada: los avisos salen por mensaje de texto y llamada."
+                    if (actual.sinInternet) BannerSinInternet()
                     TarjetaEstado(activo = actual.monitoreoActivo, onActivar = viewModel::activar)
                     BotonPedirAyuda(onClick = { confirmarAyuda = true })
                     AQuienAvisamos(
@@ -196,6 +196,27 @@ fun InicioScreen(
                 viewModel.pedirAyuda()
             },
             onCancelar = { confirmarAyuda = false },
+        )
+    }
+}
+
+/**
+ * P-54: tranquiliza en vez de alarmar. Sin internet la app funciona igual: los avisos salen por
+ * SMS y llamada. Por eso es neutro (no rojo) y no ofrece ninguna acción.
+ */
+@Composable
+private fun BannerSinInternet() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Text(
+            "Sin internet. No pasa nada: los avisos salen por mensaje de texto y llamada.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(16.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }
@@ -322,7 +343,6 @@ private fun BotonPedirAyuda(onClick: () -> Unit) {
 }
 
 /** Confirmación de "Pedir ayuda": dice qué va a pasar y a quién se llama primero (en negrita). */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaPedirAyuda(
     primerContacto: String?,
@@ -330,42 +350,25 @@ private fun HojaPedirAyuda(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onCancelar) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = Medidas.Margen)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("¿Pedimos ayuda ahora?", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                buildAnnotatedString {
-                    if (primerContacto != null) {
-                        append("Vamos a mandar un mensaje y llamar a ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(primerContacto) }
-                        append(".")
-                    } else {
-                        append("No tenés contactos cargados: vamos a abrir el teléfono con el ")
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(numeroEmergencia.etiqueta) }
-                        append(" para que llames.")
-                    }
-                },
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Button(
-                onClick = onConfirmar,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-            ) { Text("Sí, pedir ayuda") }
-            OutlinedButton(
-                onClick = onCancelar,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
-            ) { Text("No, volver") }
-        }
-    }
+    HojaConfirmacion(
+        titulo = "¿Pedimos ayuda ahora?",
+        mensaje = buildAnnotatedString {
+            if (primerContacto != null) {
+                append("Vamos a mandar un mensaje y llamar a ")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(primerContacto) }
+                append(".")
+            } else {
+                append("No tenés contactos cargados: vamos a abrir el teléfono con el ")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(numeroEmergencia.etiqueta) }
+                append(" para que llames.")
+            }
+        },
+        textoConfirmar = "Sí, pedir ayuda",
+        textoCancelar = "No, volver",
+        onConfirmar = onConfirmar,
+        onCancelar = onCancelar,
+        urgente = true,
+    )
 }
 
 /**

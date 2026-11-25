@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.presentation.componentes.Cargando
 import com.uade.estoybien.presentation.componentes.EstadoVacio
+import com.uade.estoybien.presentation.componentes.HojaConfirmacion
 import com.uade.estoybien.presentation.theme.Medidas
 
 /** RF01: hasta 3 contactos ordenados por prioridad. El contacto 1 es el primero al que se llama. */
@@ -132,17 +132,17 @@ fun ContactosScreen(
 
     aBorrar?.let { id ->
         val nombre = (estado as? ContactosUiState.Contenido)?.contactos?.firstOrNull { it.id == id }?.nombre.orEmpty()
-        AlertDialog(
-            onDismissRequest = { aBorrar = null },
-            title = { Text("¿Borrar a $nombre?") },
-            text = { Text("Dejará de recibir tus alertas.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.eliminar(id)
-                    aBorrar = null
-                }) { Text("Borrar") }
+        HojaConfirmacion(
+            titulo = "¿Borrar a $nombre?",
+            mensaje = "Va a dejar de recibir tus avisos.",
+            textoConfirmar = "Sí, borrar",
+            textoCancelar = "No, dejarlo",
+            onConfirmar = {
+                viewModel.eliminar(id)
+                aBorrar = null
             },
-            dismissButton = { TextButton(onClick = { aBorrar = null }) { Text("Cancelar") } },
+            onCancelar = { aBorrar = null },
+            urgente = true,
         )
     }
 }

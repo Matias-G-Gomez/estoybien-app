@@ -92,6 +92,11 @@ interface EstadoSenalRepository {
     fun observarEstado(): Flow<EstadoSenal>
 }
 
+/** P-54: si hay internet. Solo informativo: los avisos salen por SMS y llamada aunque no haya. */
+interface ConectividadRepository {
+    fun hayInternet(): Flow<Boolean>
+}
+
 /** Alarma sonora, vibración y flash de la pantalla de confirmación (RNF07). */
 interface AlarmaRepository {
     fun iniciar(sonido: Boolean, flash: Boolean)

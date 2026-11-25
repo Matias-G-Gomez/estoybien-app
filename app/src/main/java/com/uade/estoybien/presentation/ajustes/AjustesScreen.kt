@@ -35,7 +35,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +52,7 @@ import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.Sensibilidad
 import com.uade.estoybien.presentation.alerta.AlertaActivity
 import com.uade.estoybien.presentation.componentes.Cargando
+import com.uade.estoybien.presentation.componentes.HojaConfirmacion
 import com.uade.estoybien.presentation.theme.EstoyBienTheme
 import com.uade.estoybien.presentation.theme.Medidas
 
@@ -65,6 +69,8 @@ fun AjustesScreen(
     onVerPermisos: () -> Unit,
     viewModel: AjustesViewModel = hiltViewModel(),
 ) {
+    // P-60: pausar deja a la persona sin detección; se confirma antes.
+    var confirmarPausa by rememberSaveable { mutableStateOf(false) }
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -100,13 +106,34 @@ fun AjustesScreen(
                 onElegirSensibilidad = viewModel::elegirSensibilidad,
                 onElegirSegundos = viewModel::elegirSegundos,
                 onElegirNumeroEmergencia = viewModel::elegirNumeroEmergencia,
-                onCambiarDeteccion = viewModel::cambiarDeteccion,
+                onCambiarDeteccion = { activar ->
+                    if (activar) {
+                        viewModel.cambiarDeteccion(true)
+                    } else {
+                        confirmarPausa = true
+                    }
+                },
                 onCambiarFlash = viewModel::cambiarFlash,
                 onProbarAlerta = viewModel::probarAlerta,
                 onEditarPerfil = onEditarPerfil,
                 onVerPermisos = onVerPermisos,
             )
         }
+    }
+
+    if (confirmarPausa) {
+        HojaConfirmacion(
+            titulo = "¿Pausar la detección?",
+            mensaje = "Mientras esté pausada no vamos a detectar caídas. Igual vas a poder pedir ayuda desde Inicio.",
+            textoConfirmar = "Sí, pausar",
+            textoCancelar = "No, seguir cuidándome",
+            onConfirmar = {
+                confirmarPausa = false
+                viewModel.cambiarDeteccion(false)
+            },
+            onCancelar = { confirmarPausa = false },
+            urgente = true,
+        )
     }
 }
 

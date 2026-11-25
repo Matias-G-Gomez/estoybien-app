@@ -254,7 +254,7 @@ fun DetalleEventoScreen(
             TopAppBar(
                 title = { Text("Detalle de la alerta") },
                 navigationIcon = {
-                    IconButton(onClick = onVolver) {
+                    IconButton(onClick = onVolver, modifier = Modifier.size(Medidas.BotonGrande)) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                     }
                 },

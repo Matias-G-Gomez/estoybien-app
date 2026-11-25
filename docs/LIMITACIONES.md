@@ -63,6 +63,10 @@ No hace falta internet: los SMS y las llamadas van por la red celular y el GPS f
 | Modo avión | La alerta queda registrada, los SMS se reintentan y aparece el aviso "No hay señal" | *(completar)* |
 | Sin chip | Los SMS y las llamadas fallan; se abre el marcador con el 911 (**no tocar "Llamar"**) | *(completar)* |
 | Apagar las notificaciones desde Ajustes | Inicio muestra "Las notificaciones están apagadas" con el botón para activarlas | *(completar)* |
+| Apagar Wi-Fi y datos móviles | Inicio muestra "Sin internet. No pasa nada…"; "Pedir ayuda" sigue mandando SMS y llamando | *(completar)* |
+| Borrar todos los contactos y cerrar la app | Al volver a abrirla arranca en Inicio (no en la bienvenida), con "Pedir ayuda" | *(completar)* |
+| Activar TalkBack (Ajustes → Accesibilidad) | Se leen todos los botones, la cuenta regresiva y el estado de cada permiso | *(completar)* |
+| Fuente del sistema al máximo (Ajustes → Pantalla → Tamaño de fuente) | Ningún texto se corta en Inicio, "¿Estás bien?", "Pidiendo ayuda" y Configuración | *(completar)* |
 
 ## Trabajo futuro
 

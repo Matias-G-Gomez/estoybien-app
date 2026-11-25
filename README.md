@@ -78,15 +78,26 @@ Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a tod
 
 En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
 
-**62 tests**, todos sobre lógica que no depende de Android, así que corren sin celular:
+**156 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 151 pasan y 5 figuran como ignorados a propósito: son los de `GrabacionesDetectorTest` que esperan las grabaciones reales de movimientos (P-03).
 
 | Test | Qué verifica | Cantidad |
 | --- | --- | --- |
+| `DetectorCaidasTest` | La máquina de estados del detector con datos simulados: caídas, movimientos normales, umbrales por sensibilidad | 26 |
+| `EscalarAlertaUseCaseTest` | La escalada completa con repositorios falsos y tiempo virtual: SMS, cascada, 911, cancelar, ubicación tardía | 17 |
+| `GestionarContactosUseCaseTest` | Alta, edición, borrado y orden de contactos, máximo 3, activar el monitoreo | 16 |
 | `PoliticaDeEscalamientoTest` | Cada camino de la escalada: con y sin contactos, con y sin señal, alguien atiende, nadie atiende | 15 |
-| `EscalarAlertaUseCaseTest` | La escalada completa con repositorios falsos y tiempo virtual: SMS, cascada, 911, cancelar | 12 |
-| `ConstruirMensajeSmsTest` | Los textos de los SMS: nombre, hora, ubicación, datos médicos | 11 |
+| `ConstruirMensajeSmsTest` | Los textos de los SMS: nombre, hora, ubicación, datos médicos, firma | 11 |
 | `DesenlaceTest` | El texto de la pantalla final; nunca dice que salió un SMS si falló | 8 |
+| `ValidadorTelefonoTest` | Qué teléfonos se aceptan y cuáles no | 7 |
+| `SeleccionAgendaTest` | Elegir hasta 3 contactos de la agenda en el orden en que se tocan | 7 |
+| `ElegirContactosTest` | Guardar la elección y avisar a cada contacto que fue elegido | 7 |
 | `CriterioAtendioTest` | Una llamada cuenta como atendida solo si dura 10 s o más | 6 |
+| `ProblemaAlertaTest` | Cuándo avisar que la alerta no va a aparecer (notificaciones apagadas, pantalla completa) | 5 |
+| `FlujoOnboardingTest` | El orden de los pasos de la bienvenida y los permisos | 4 |
+| `DetectarCaidaUseCaseTest` | El detector con Activity Recognition: descarta las caídas yendo en un vehículo | 4 |
+| `DestinoInicialTest` | Si la app arranca por la bienvenida o por Inicio | 4 |
+| `GrabacionesDetectorTest` | El detector con movimientos reales grabados en un celular (5 ignorados hasta tener las grabaciones) | 6 |
+| `LectorGrabacionTest` | La lectura de los CSV del grabador de movimientos | 3 |
 | `SaludoTest` | Buen día / Buenas tardes / Buenas noches según la hora | 3 |
 | `AjustesTest` | Tiempo para responder: solo 15, 20 o 30 s | 3 |
 | `HistorialViewModelTest` | Estados del historial: vacío y con eventos | 2 |

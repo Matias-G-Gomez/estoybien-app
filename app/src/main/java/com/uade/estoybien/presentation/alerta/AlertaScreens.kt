@@ -33,7 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,15 +62,11 @@ import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
 import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
+import com.uade.estoybien.presentation.componentes.HojaConfirmacion
 import com.uade.estoybien.presentation.theme.EstoyBienTheme
 import com.uade.estoybien.presentation.theme.Medidas
 import kotlinx.coroutines.delay
 import java.time.Instant
-
-// P-55 (pantalla 09 del diseño): alturas de los botones de "¿Estás bien?".
-/** El botón principal es el más grande de la app: es el que la persona más probablemente toque. */
-private val AltoBotonEstoyBien = 120.dp
-private val AltoBotonNecesitoAyuda = 72.dp
 
 /**
  * "¿Estás bien?" (RF03, P-55): una sola pregunta, la cuenta regresiva en números grandes y
@@ -132,7 +130,7 @@ fun EstasBienScreen(
                 onClick = onEstoyBien,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = AltoBotonEstoyBien)
+                    .heightIn(min = Medidas.BotonPrincipalAlerta)
                     .semantics { contentDescription = "Estoy bien. Cancela la alerta." },
             ) { Text("Estoy bien", style = MaterialTheme.typography.headlineMedium) }
 
@@ -140,7 +138,7 @@ fun EstasBienScreen(
                 onClick = onNecesitoAyuda,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = AltoBotonNecesitoAyuda)
+                    .heightIn(min = Medidas.BotonSecundarioAlerta)
                     .semantics { contentDescription = "Necesito ayuda. Avisa a tus contactos ahora." },
                 border = BorderStroke(2.dp, colores.error),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colores.error),
@@ -187,6 +185,8 @@ fun AvisandoScreen(
     sinSenal: Boolean = false,
     onCancelar: () -> Unit,
 ) {
+    // P-60: cancelar manda un SMS de falsa alarma y corta las llamadas; se confirma antes.
+    var confirmarCancelar by rememberSaveable { mutableStateOf(false) }
     val colores = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
@@ -247,12 +247,26 @@ fun AvisandoScreen(
         }
 
         Button(
-            onClick = onCancelar,
+            onClick = { confirmarCancelar = true },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
                 .heightIn(min = Medidas.BotonAlerta),
         ) { Text("Ya estoy bien, cancelar", style = MaterialTheme.typography.titleLarge) }
+    }
+
+    if (confirmarCancelar) {
+        HojaConfirmacion(
+            titulo = "¿Ya estás bien?",
+            mensaje = "Vamos a dejar de llamar y a avisarles a quienes ya recibieron un aviso que fue una falsa alarma.",
+            textoConfirmar = "Sí, ya estoy bien",
+            textoCancelar = "No, seguir pidiendo ayuda",
+            onConfirmar = {
+                confirmarCancelar = false
+                onCancelar()
+            },
+            onCancelar = { confirmarCancelar = false },
+        )
     }
 }
 

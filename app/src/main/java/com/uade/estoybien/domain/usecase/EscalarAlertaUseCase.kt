@@ -119,7 +119,7 @@ class EscalarAlertaUseCase @Inject constructor(
                         PasoEscalamiento.EnviandoSms -> {
                             // La llamada no espera a la ubicación; el SMS sí, para incluir el link de mapa.
                             launch {
-                                val mensaje = construirMensajeSms.construir(ajustes.textoSms, perfil, caida.detectadaEn, ubicacion.await())
+                                val mensaje = construirMensajeSms.construir(perfil, caida.detectadaEn, ubicacion.await())
                                 contactos.forEachIndexed { indice, contacto ->
                                     launch { enviarSms(eventoId, indice, contacto, mensaje, actualizar) }
                                 }

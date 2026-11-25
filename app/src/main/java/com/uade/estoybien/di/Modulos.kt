@@ -10,6 +10,7 @@ import com.uade.estoybien.data.dispositivo.ActividadRepositoryImpl
 import com.uade.estoybien.data.dispositivo.AgendaRepositoryImpl
 import com.uade.estoybien.data.dispositivo.AlarmaRepositoryImpl
 import com.uade.estoybien.data.dispositivo.AlertasRepositoryImpl
+import com.uade.estoybien.data.dispositivo.ConectividadRepositoryImpl
 import com.uade.estoybien.data.dispositivo.EstadoSenalRepositoryImpl
 import com.uade.estoybien.data.dispositivo.SensoresRepositoryImpl
 import com.uade.estoybien.data.dispositivo.UbicacionRepositoryImpl
@@ -27,6 +28,7 @@ import com.uade.estoybien.domain.repository.AgendaRepository
 import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.domain.repository.AlarmaRepository
 import com.uade.estoybien.domain.repository.AlertasRepository
+import com.uade.estoybien.domain.repository.ConectividadRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
 import com.uade.estoybien.domain.repository.EstadoSenalRepository
 import com.uade.estoybien.domain.repository.EventosRepository
@@ -111,4 +113,5 @@ abstract class RepositoriosModule {
     @Binds abstract fun alarma(impl: AlarmaRepositoryImpl): AlarmaRepository
     @Binds abstract fun agenda(impl: AgendaRepositoryImpl): AgendaRepository
     @Binds abstract fun estadoSenal(impl: EstadoSenalRepositoryImpl): EstadoSenalRepository
+    @Binds abstract fun conectividad(impl: ConectividadRepositoryImpl): ConectividadRepository
 }
