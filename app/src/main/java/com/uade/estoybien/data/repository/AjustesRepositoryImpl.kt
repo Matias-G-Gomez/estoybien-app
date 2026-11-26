@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.uade.estoybien.domain.model.Ajustes
 import com.uade.estoybien.domain.model.NumeroEmergencia
@@ -39,6 +40,7 @@ class AjustesRepositoryImpl @Inject constructor(
             prefs[SENSIBILIDAD] = nuevos.sensibilidad.name
             prefs[NUMERO_EMERGENCIA] = nuevos.numeroEmergencia.name
             prefs[ONBOARDING_COMPLETO] = nuevos.onboardingCompleto
+            prefs[AVISO_SMS_FALLIDO_VISTO] = nuevos.avisoSmsFallidoVisto
         }
     }
 
@@ -52,6 +54,7 @@ class AjustesRepositoryImpl @Inject constructor(
             sensibilidad = enumPorNombre(this[SENSIBILIDAD], porDefecto.sensibilidad),
             numeroEmergencia = enumPorNombre(this[NUMERO_EMERGENCIA], porDefecto.numeroEmergencia),
             onboardingCompleto = this[ONBOARDING_COMPLETO] ?: porDefecto.onboardingCompleto,
+            avisoSmsFallidoVisto = this[AVISO_SMS_FALLIDO_VISTO] ?: porDefecto.avisoSmsFallidoVisto,
         )
     }
 
@@ -68,5 +71,6 @@ class AjustesRepositoryImpl @Inject constructor(
         val NUMERO_EMERGENCIA = stringPreferencesKey("numeroEmergencia")
         // "textoSms" ya no se lee ni se escribe (P-37); si quedó guardado de una versión vieja, no molesta.
         val ONBOARDING_COMPLETO = booleanPreferencesKey("onboardingCompleto")
+        val AVISO_SMS_FALLIDO_VISTO = longPreferencesKey("avisoSmsFallidoVisto")
     }
 }

@@ -4,13 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.uade.estoybien.domain.alerta.CoordinadorAlerta
 import com.uade.estoybien.domain.model.ContactoEmergencia
-import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.OrigenAlerta
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.RespuestaAlerta
-import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.domain.repository.ConectividadRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
@@ -44,8 +42,8 @@ sealed interface InicioUiState {
         val monitoreoActivo: Boolean,
         val contactos: List<ContactoEmergencia>,
         val sensorDisponible: Boolean,
-        /** Contactos a los que no se pudo avisar en la última alerta ("revisá su número"). */
-        val contactosConFalla: List<String>,
+        /** A quiénes no les llegó el SMS en la última alerta; null si no hay o ya se cerró. */
+        val avisoSmsFallido: AvisoSmsFallido?,
         /** Número que se ofrece llamar si nadie atiende (Configuración). */
         val numeroEmergencia: NumeroEmergencia,
         /** P-54: sin internet solo se informa; los avisos salen igual por SMS y llamada. */
@@ -84,7 +82,6 @@ class InicioViewModel @Inject constructor(
         eventosRepository.eventos,
         conectividadRepository.hayInternet(),
     ) { perfil, contactos, ajustes, eventos, hayInternet ->
-        val ultimaAlerta = eventos.firstOrNull { it.esAlertaReal }
         InicioUiState.Contenido(
             saludo = saludoPara(LocalTime.now(clock)),
             nombre = perfil?.nombre.orEmpty(),
@@ -93,12 +90,7 @@ class InicioViewModel @Inject constructor(
             sensorDisponible = sensoresRepository.acelerometroDisponible(),
             numeroEmergencia = ajustes.numeroEmergencia,
             sinInternet = !hayInternet,
-            contactosConFalla = ultimaAlerta?.intentos
-                ?.filter { it.tipo == TipoAviso.SMS && it.estado == EstadoAviso.FALLIDO }
-                ?.map { it.nombreContacto }
-                // El 1.er SMS y el de "nadie atendió" pueden fallar los dos: un aviso por contacto.
-                ?.distinct()
-                .orEmpty(),
+            avisoSmsFallido = avisoSmsFallido(eventos, ajustes.avisoSmsFallidoVisto),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState.Cargando)
 
@@ -113,6 +105,11 @@ class InicioViewModel @Inject constructor(
             // P-37: llegar a Inicio cierra el onboarding; la app no vuelve a la bienvenida.
             if (!ajustes.onboardingCompleto) ajustesRepository.actualizar { it.copy(onboardingCompleto = true) }
         }
+    }
+
+    /** "Entendido" en el aviso de SMS fallido: no se muestra más para esa alerta. */
+    fun cerrarAvisoSmsFallido(eventoId: Long) {
+        viewModelScope.launch { ajustesRepository.actualizar { it.copy(avisoSmsFallidoVisto = eventoId) } }
     }
 
     fun activar() {
