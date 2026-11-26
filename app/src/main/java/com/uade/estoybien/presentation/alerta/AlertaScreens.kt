@@ -211,6 +211,7 @@ fun AvisandoScreen(
     progreso: ProgresoAlerta?,
     sinSenal: Boolean = false,
     onCancelar: () -> Unit,
+    onLlamarEmergencias: () -> Unit = {},
 ) {
     // P-60: cancelar manda un SMS de falsa alarma y corta las llamadas; se confirma antes.
     var confirmarCancelar by rememberSaveable { mutableStateOf(false) }
@@ -270,6 +271,24 @@ fun AvisandoScreen(
                     PasoLlamada(aviso = aviso, numero = indice + 1, enCurso = indice == progreso.llamadaActual)
                 }
                 PasoEmergencia(progreso)
+            }
+        }
+
+        // P-33: al llegar al paso del 911 la alerta puede seguir abierta (por ejemplo, reintentando
+        // SMS sin señal). El paso dice "Tocá Llamar al 911": el botón tiene que estar acá también.
+        val emergencia = progreso?.numeroEmergencia
+        if (progreso?.emergencia == EstadoAviso.ENVIADO && emergencia != null) {
+            Button(
+                onClick = onLlamarEmergencias,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .heightIn(min = Medidas.BotonAlerta)
+                    .semantics { contentDescription = "Llamar al ${emergencia.numero}. Abre el teléfono de emergencia, sin desbloquear." },
+                colors = ButtonDefaults.buttonColors(containerColor = colores.error, contentColor = colores.onError),
+            ) {
+                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                Text("Llamar al ${emergencia.etiqueta}", style = MaterialTheme.typography.titleLarge)
             }
         }
 
@@ -467,7 +486,7 @@ fun AlertaFinalizadaScreen(
             }
             estado.progreso?.smsFallidos?.forEach {
                 Text(
-                    "No pudimos enviarle el SMS a ${it.contacto.nombre}: revisá su número.",
+                    "No pudimos enviarle el SMS a ${it.contacto.nombre}. Revisá su número o la señal del celular.",
                     color = colores.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )

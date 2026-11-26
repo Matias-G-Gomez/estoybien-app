@@ -166,7 +166,7 @@ fun InicioScreen(
                         Aviso("Faltan permisos: algunas funciones no van a andar.", "Revisar permisos", onVerPermisos)
                     }
                     actual.contactosConFalla.forEach { nombre ->
-                        Aviso("No pudimos avisar a $nombre: revisá su número.")
+                        Aviso("En la última alerta no le llegó el SMS a $nombre. Revisá su número o la señal del celular.")
                     }
                     if (actual.sinInternet) BannerSinInternet()
                     TarjetaEstado(activo = actual.monitoreoActivo, onActivar = viewModel::activar)
