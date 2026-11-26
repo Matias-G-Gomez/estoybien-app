@@ -96,6 +96,8 @@ class InicioViewModel @Inject constructor(
             contactosConFalla = ultimaAlerta?.intentos
                 ?.filter { it.tipo == TipoAviso.SMS && it.estado == EstadoAviso.FALLIDO }
                 ?.map { it.nombreContacto }
+                // El 1.er SMS y el de "nadie atendió" pueden fallar los dos: un aviso por contacto.
+                ?.distinct()
                 .orEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState.Cargando)

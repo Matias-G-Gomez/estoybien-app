@@ -54,6 +54,9 @@ class AlertaActivity : ComponentActivity() {
                         progreso = actual.progreso,
                         sinSenal = sinSenal,
                         onCancelar = viewModel::cancelarAvisos,
+                        onLlamarEmergencias = {
+                            abrirMarcador(actual.progreso?.numeroEmergencia?.numero ?: numeroEmergencia.numero)
+                        },
                     )
                     is EstadoAlerta.Finalizada -> AlertaFinalizadaScreen(
                         estado = actual,
