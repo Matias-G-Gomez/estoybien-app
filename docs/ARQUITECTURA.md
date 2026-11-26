@@ -34,7 +34,7 @@ com.uade.estoybien
 │   ├── detector/                   DetectorCaidas (máquina de estados) + UmbralesDetector
 │   ├── alerta/                     CoordinadorAlerta (cuenta regresiva y ciclo de la alerta),
 │   │                               PoliticaDeEscalamiento (qué paso sigue en la escalada) y
-│   │                               CriterioAtendio (una llamada cuenta si dura ≥ 10 s)
+│   │                               CriterioAtendio (atendió según conexión y timbre; corte a los 20 s)
 │   ├── usecase/                    DetectarCaida, ResolverAlerta, EscalarAlerta, ConstruirMensajeSms,
 │   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo
 │   └── repository/Repositorios.kt  Interfaces

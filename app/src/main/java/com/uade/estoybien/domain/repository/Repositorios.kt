@@ -78,9 +78,9 @@ interface AlertasRepository {
     /** Llama y suspende hasta que la llamada termina. */
     suspend fun llamar(telefono: String): ResultadoLlamada
     /**
-     * Abre el marcador con el número de emergencias cargado (opción A de PENDIENTES §3).
-     * Android no deja que una app común llame sola a emergencias: la persona toca "Llamar".
-     * Devuelve true si se pudo abrir.
+     * Paso de emergencia (opción A de PENDIENTES §3): deja lista la llamada al número de
+     * emergencias para que la persona la confirme. Android no deja que una app común llame sola
+     * a emergencias. Devuelve true si el celular puede llamar.
      */
     suspend fun abrirMarcadorEmergencia(numero: String): Boolean
 }

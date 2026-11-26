@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 25/11/2026: `develop` con todos los PR mergeados, incluida `feature/p37-p60-p62-mejoras-finales`, incluida `feature/p38-p73-p74-tests-ui`, incluida `feature/p30-p16-p20-origen-y-pruebas`, más la rama `feature/p03-grabaciones`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 26/11/2026: `develop` con todos los PR mergeados, incluida `feature/p03-grabaciones`, más la rama `feature/p02-p33-contestador-y-altavoz`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -15,8 +15,8 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | Estado | Tareas |
 |---|---|
 | ✅ Hechas (31) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-73, P-74, P-75, P-76, P-77 |
-| 🟡 Parciales (8) | P-03, P-13, P-30, P-33, P-35, P-38, P-62, P-70 |
-| ⏳ Pendientes (6) | P-01, P-02, P-14, P-32, P-34, P-78 |
+| 🟡 Parciales (9) | P-02, P-03, P-13, P-30, P-33, P-35, P-38, P-62, P-70 |
+| ⏳ Pendientes (5) | P-01, P-14, P-32, P-34, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -38,6 +38,7 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p38-p73-p74-tests-ui` | P-73; revisión de P-38 (parcial) |
 | `feature/p30-p16-p20-origen-y-pruebas` | P-20, origen MANUAL de P-16; parcial P-30 (versión 2 de la base) |
 | `feature/p03-grabaciones` | Grabaciones reales y calibración del giro mínimo; parciales P-03 y P-70 (falta el colectivo) |
+| `feature/p02-p33-contestador-y-altavoz` | Corte a los 20 s y contestador como no atendida (P-02, P-13); altavoz (P-33); alerta encima de otras apps (P-61) |
 
 ---
 
@@ -170,7 +171,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
 | P-01 | **Spike del 911** en 2 dispositivos reales: `ACTION_CALL` al 911/107, `placeCall` con y sin `ROLE_DIALER`, marcador sobre la pantalla de bloqueo, llamada en modo "solo emergencias", altavoz automático, qué estado de servicio informa el teléfono sin chip y sin señal. Usar un número de prueba en lugar del 911 donde sea posible y **no generar llamadas reales a emergencias** | A | ⏳ |
-| P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | ⏳ |
+| P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | 🟡 rama `feature/p02-…`: cada llamada se corta a los 20 s con `endCall` (`ANSWER_PHONE_CALLS`, Android 9+). En la prueba con un celular real el contestador atendía y la cascada se cortaba. Falta validar en otros celulares y operadores |
 | P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | 🟡 grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Rama `feature/p03-grabaciones`: grabaciones reales de caídas sobre colchón, sentarse de golpe, caminar y dejar caer el celular. Con ellas se subió el giro mínimo (ver `DECISIONES.md`). Falta el colectivo |
 
 ### 5.2 Dominio
@@ -180,7 +181,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-10 | Reemplazar `EnviarAlertaUseCase` por una **`PoliticaDeEscalamiento`** pura con los pasos `EnviandoSms → Llamando(contacto) → Emergencia → Finalizada`, que decide el siguiente paso según el resultado del anterior y el estado de la señal | A | ✅ rama `feature/p10-…`: `PoliticaDeEscalamiento` + `EscalarAlertaUseCase` |
 | P-11 | Unificar el flujo: "Necesito ayuda" y "sin respuesta" disparan la misma escalada (SMS + llamadas + 911). Eliminar `ModoAlerta` | A | ✅ #7 |
 | P-12 | Paso **Emergencia** (911/107) con 2.º SMS previo; ir directo si hay 0 contactos o si la red está en "solo emergencias" | A | ✅ rama `feature/p10-…` |
-| P-13 | Llamadas con tope de 30 s, criterio de "atendió" ≥ 10 s y confirmación por SMS "OK" (§4.3), con sus tests en `EscalarAlertaUseCaseTest` | A | 🟡 rama `feature/p13-atendio-10s`: criterio de "atendió" ≥ 10 s hecho (`CriterioAtendio` + `CriterioAtendioTest`). Falta el tope de 30 s (depende de P-02) y el "OK" por SMS (P-34), ambos en trabajo futuro |
+| P-13 | Llamadas con tope de 30 s, criterio de "atendió" ≥ 10 s y confirmación por SMS "OK" (§4.3), con sus tests en `EscalarAlertaUseCaseTest` | A | 🟡 rama `feature/p02-…`: `CriterioAtendio` usa la duración **y el tiempo que sonó**. No atendió si estuvo conectada menos de 3 s, si conectó casi sin sonar (menos de 5 s: contestador de un celular apagado) o si sonó 20 s o más (contestador por no contestar). Falta el "OK" por SMS (P-34), la única forma de detectar un rechazo con contestador |
 | P-14 | **Persistir el paso actual** en cada transición y retomar la alerta al reiniciar el proceso o el teléfono. `ProgresoAlerta.paso` ya tiene el paso; falta guardarlo (depende de P-30) | A | ⏳ |
 | P-15 | Cancelar en cualquier paso → SMS de falsa alarma a los contactos ya avisados | A | ✅ rama `feature/p10-…`: a quienes recibieron un SMS o una llamada |
 | P-16 | Alerta **manual** (`OrigenAlerta.MANUAL`) que salta la cuenta regresiva | A | ✅ #4 (responde "Necesito ayuda" en el acto). Rama `feature/p30-…`: se guarda con `OrigenAlerta.MANUAL` y el historial lo muestra como "Pediste ayuda" |
@@ -196,7 +197,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-30 | Migrar el esquema de Room: `AlertaEntity` (origen, paso actual, estado, resultado, contacto que atendió, ubicación, `esPrueba`), `IntentoContactoEntity` (duración), cola de SMS pendientes, `lookupKey` en contactos. Como no hay versión publicada, se puede rehacer la versión 1. El tipo `EMERGENCIA` y el resultado `EMERGENCIAS` ya existen (Room guarda los enum por nombre, sin cambiar el esquema) | A | 🟡 rama `feature/p30-…`: **versión 2** de la base con `origen` y `esPrueba` en `eventos`, con `AutoMigration` 1 → 2 que conserva el historial (esquema en `app/schemas/…/2.json`). Falta, como trabajo futuro: paso actual (P-14), contacto que atendió, duración de las llamadas, cola de SMS (P-32) y `lookupKey` (P-35) |
 | P-31 | `EstadoSenalRepository`: con servicio / solo emergencias / sin servicio, como `StateFlow` | A | ✅ rama `feature/p03-…`: `observarEstado()` + `AlertaViewModel.sinSenal` y aviso en "Pidiendo ayuda" |
 | P-32 | Envío de SMS con **WorkManager** + reintento al volver la señal (§4.2). Agregar la dependencia `androidx.work`. Usar `ConstruirMensajeSms.conDemora` | A | ⏳ |
-| P-33 | Llamada de emergencia (opción A y, si se aprueba, B) y activación del altavoz | A | 🟡 opción A con `ACTION_DIAL`; falta el altavoz y la decisión sobre B (P-01) |
+| P-33 | Llamada de emergencia (opción A y, si se aprueba, B) y activación del altavoz | A | 🟡 opción A con `ACTION_DIAL`. Rama `feature/p02-…`: las llamadas a los contactos arrancan con altavoz (`EXTRA_START_CALL_WITH_SPEAKERPHONE`) y el marcador del 911 lo pide (algunos lo ignoran). El paso del 911/107 ya no abre el marcador solo (en un Samsung A70 bloqueado tapaba la alerta y pedía desbloquear): la pantalla de la alerta muestra "Llamar al 911", que abre el **marcador de emergencia del sistema**, sin desbloquear (en Samsung, sin el número cargado), o el común con el número si el celular está desbloqueado. Falta la decisión sobre B (P-01) |
 | P-34 | Receptor de SMS "OK" (`RECEIVE_SMS`) | A | ⏳ |
 | P-35 | Contactos desde la agenda con `READ_CONTACTS`: búsqueda, `lookupKey`, revalidación al abrir la app; mantener la carga manual | A | 🟡 rama `feature/p03-…`: lista de la agenda con `READ_CONTACTS` y buscador (P-53), selector del sistema y carga manual. Faltan `lookupKey` y la revalidación (dependen de P-30) |
 | P-36 | Ubicación con espera máxima de 10 s y SMS de seguimiento si llega después (`ConstruirMensajeSms.seguimientoUbicacion`) | B | ✅ rama `feature/p03-…`: `TIMEOUT_UBICACION_MS` = 10 s y seguimiento mientras dure la alerta (5 tests nuevos en `EscalarAlertaUseCaseTest`) |
@@ -218,7 +219,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-58 | **Historial** (14): resumen, cards por evento, estado vacío. Hoy es un stub | A | ✅ rama `feature/p58-historial`: `HistorialScreen`, `DetalleEventoScreen` y `HistorialViewModel` con tests |
 | P-59 | **Ajustes** (15): sensibilidad, tiempo para responder y número de emergencia con `SegmentedButton`, switch de detección, flash, vista previa del SMS, probar alerta | A | ✅ #2 |
 | P-60 | Confirmaciones con `ModalBottomSheet` (80 dp) en lugar de `AlertDialog` | B | ✅ rama `feature/p37-…`: componente `HojaConfirmacion` (botones de 80 dp) en pedir ayuda, cancelar la alerta, pausar la detección y borrar un contacto. No queda ningún `AlertDialog` |
-| P-61 | Si `POST_NOTIFICATIONS` está denegado, la pantalla de alerta no aparece con el teléfono bloqueado (la escalada igual corre). Mostrarlo como permiso esencial | B | ✅ rama `feature/p03-…`: aviso en Inicio con acceso directo si las notificaciones o el canal de la alerta están apagados, o si falta la pantalla completa (Android 14+), con `ProblemaAlertaTest`. "Esencial" en la pantalla de permisos |
+| P-61 | Si `POST_NOTIFICATIONS` está denegado, la pantalla de alerta no aparece con el teléfono bloqueado (la escalada igual corre). Mostrarlo como permiso esencial | B | ✅ rama `feature/p03-…`: aviso en Inicio con acceso directo si las notificaciones o el canal de la alerta están apagados, o si falta la pantalla completa (Android 14+), con `ProblemaAlertaTest`. "Esencial" en la pantalla de permisos. Rama `feature/p02-…`: con el permiso **"Mostrar sobre otras apps"** la alerta se abre encima de la app en uso (antes llegaba como notificación emergente) |
 | P-62 | Pasada de accesibilidad: TalkBack en todos los controles, fuente del sistema al 200 % sin cortes, contraste ≥ 4,5:1, estados con texto + ícono | B | 🟡 rama `feature/p37-…`: flechas de volver de 56 dp en todas las pantallas, colores siempre del tema (se quitaron `VerdeOk`, `RojoAlerta` y `FondoAlerta`), medidas de la alerta en `Medidas`, banner sin internet con `liveRegion`. Falta la prueba manual con TalkBack y la fuente al 200 % (va con P-78) |
 
 ### 5.5 Calidad, documentación y entrega

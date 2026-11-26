@@ -63,12 +63,13 @@ class MonitoreoService : LifecycleService() {
     }
 
     private fun abrirAlerta() {
+        // Con el celular bloqueado la abre la notificación de pantalla completa.
         notificaciones.mostrarAlerta()
-        // Si la app está visible, además se abre la pantalla directamente.
-        // Desde segundo plano Android lo ignora y queda la notificación de pantalla completa.
-        runCatching {
-            startActivity(Intent(this, AlertaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
+        // Con el celular en uso, se abre encima de la app que esté abierta (si hay permiso).
+        AperturaSobreOtrasApps.abrir(
+            this,
+            Intent(this, AlertaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 
     /**

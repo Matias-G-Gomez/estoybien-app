@@ -53,9 +53,9 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
                 noPudimosAvisar
             }
         ResultadoEvento.EMERGENCIAS -> {
-            // P-12: el marcador ya se abrió, pero la persona tiene que tocar "Llamar".
+            // P-12: la app no llama sola; la persona toca el botón "Llamar al 911" de esta pantalla.
             val numero = progreso?.numeroEmergencia?.etiqueta ?: "911"
-            val tocaLlamar = "Abrimos el teléfono con el $numero: tocá Llamar."
+            val tocaLlamar = "Tocá \"Llamar al $numero\": se abre el teléfono. Si el número no aparece, marcá $numero."
             when {
                 smsEnviados > 0 -> Desenlace(
                     titulo = "Nadie atendió",

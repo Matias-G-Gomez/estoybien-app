@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -46,9 +47,10 @@ import javax.inject.Singleton
 /**
  * Telefonía: SMS con SmsManager y llamadas con TelecomManager. Ninguna necesita internet.
  *
- * Android no informa si el otro atendió. Al terminar la llamada se lee su duración en el
- * registro de llamadas y se aplica [CriterioAtendio]: menos de 10 segundos = no atendió.
- * Un contestador automático que tarda más que eso cuenta como atendida.
+ * Android no informa si el otro atendió. Cada llamada sale con el altavoz encendido (P-33) y se
+ * corta a los [CriterioAtendio.TOPE_TIMBRE_SEGUNDOS] (P-02). Al terminar se lee su duración en el
+ * registro de llamadas y [CriterioAtendio] decide, con la duración y el tiempo que sonó, si atendió
+ * una persona o un contestador.
  */
 @Singleton
 class AlertasRepositoryImpl @Inject constructor(
@@ -111,7 +113,7 @@ class AlertasRepositoryImpl @Inject constructor(
         if (!Permisos.todosConcedidos(context, necesarios)) return ResultadoLlamada.FALLIDA
 
         val inicio = System.currentTimeMillis()
-        val termino = coroutineScope {
+        val finMs = coroutineScope {
             val descolgada = AtomicBoolean(false)
             // Se escucha antes de llamar para no perder el paso a "descolgado".
             val fin = async {
@@ -119,57 +121,77 @@ class AlertasRepositoryImpl @Inject constructor(
                     if (estado == TelephonyManager.CALL_STATE_OFFHOOK) descolgada.set(true)
                     descolgada.get() && estado == TelephonyManager.CALL_STATE_IDLE
                 }
+                System.currentTimeMillis()
             }
             try {
                 // TelecomManager.placeCall funciona aunque la app esté en segundo plano,
-                // a diferencia de abrir un Intent ACTION_CALL.
+                // a diferencia de abrir un Intent ACTION_CALL. P-33: arranca con el altavoz,
+                // porque el celular puede haber quedado lejos de la persona.
+                val extras = Bundle().apply {
+                    putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
+                }
                 context.getSystemService(TelecomManager::class.java)
-                    .placeCall(Uri.fromParts("tel", telefono, null), Bundle())
+                    .placeCall(Uri.fromParts("tel", telefono, null), extras)
             } catch (e: SecurityException) {
                 fin.cancel()
-                return@coroutineScope false
+                return@coroutineScope null
             }
             // Si la llamada ni siquiera arranca, no tiene sentido esperar.
             val vigilante = launch {
                 delay(TIMEOUT_INICIO_LLAMADA_MS)
                 if (!descolgada.get()) fin.cancel()
             }
-            val terminoBien = withTimeoutOrNull(TIMEOUT_LLAMADA_MS) {
+            // P-02: al tope se corta, suene o haya atendido el contestador.
+            val corte = launch {
+                delay(CriterioAtendio.TOPE_TIMBRE_SEGUNDOS * 1_000)
+                cortarLlamada()
+            }
+            val terminada = withTimeoutOrNull(TIMEOUT_LLAMADA_MS) {
                 try {
                     fin.await()
-                    true
                 } catch (e: CancellationException) {
                     ensureActive()
-                    false
+                    null
                 }
-            } ?: false
+            }
             vigilante.cancel()
+            corte.cancel()
             fin.cancel()
-            terminoBien
-        }
-        if (!termino) return ResultadoLlamada.FALLIDA
+            terminada
+        } ?: return ResultadoLlamada.FALLIDA
 
         val duracion = leerDuracionUltimaLlamada(desde = inicio) ?: return ResultadoLlamada.NO_ATENDIDA
-        return if (CriterioAtendio.atendio(duracion)) ResultadoLlamada.ATENDIDA else ResultadoLlamada.NO_ATENDIDA
+        val total = (finMs - inicio) / 1_000
+        return if (CriterioAtendio.atendio(duracion, total)) ResultadoLlamada.ATENDIDA else ResultadoLlamada.NO_ATENDIDA
     }
 
     /**
-     * ACTION_DIAL no necesita permisos y nunca llama solo: la persona confirma la llamada.
-     * Así ni una prueba ni un error pueden generar una llamada real al 911.
-     * TODO(P-33): altavoz y, si se aprueba en P-01, llamada directa con ROLE_DIALER.
+     * P-02: corta la llamada en curso. Necesita `ANSWER_PHONE_CALLS` y Android 9 o más. Si no se
+     * puede, la llamada sigue hasta que corte el otro lado y [CriterioAtendio] igual la evalúa
+     * por el tiempo que sonó.
      */
-    override suspend fun abrirMarcadorEmergencia(numero: String): Boolean = withContext(Dispatchers.Main) {
+    @SuppressLint("MissingPermission")
+    private fun cortarLlamada() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        if (!Permisos.concedido(context, Manifest.permission.ANSWER_PHONE_CALLS)) return
         try {
-            context.startActivity(
-                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", numero, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            true
-        } catch (e: Exception) {
-            Log.w(TAG, "No se pudo abrir el marcador de emergencias", e)
-            false
+            // Deprecado en Android 10 para apps de relojes, pero sigue funcionando con el permiso.
+            @Suppress("DEPRECATION")
+            val cortada = context.getSystemService(TelecomManager::class.java).endCall()
+            if (!cortada) Log.w(TAG, "El sistema no dejó cortar la llamada")
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Sin permiso para cortar la llamada", e)
         }
     }
+
+    /**
+     * No abre nada por su cuenta. En la prueba con un celular real (Samsung A70, bloqueado), abrir el
+     * marcador del celular tapaba la pantalla de EstoyBien y pedía desbloquear. Ahora el paso de
+     * emergencia lo muestra la propia alerta, que se ve sobre el bloqueo, con el botón grande
+     * "Llamar al 911" (ver `AlertaActivity`). Devuelve false si el celular no puede hacer llamadas.
+     */
+    override suspend fun abrirMarcadorEmergencia(numero: String): Boolean =
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
 
     @SuppressLint("MissingPermission")
     private fun estadosDeLlamada(): Flow<Int> = callbackFlow {

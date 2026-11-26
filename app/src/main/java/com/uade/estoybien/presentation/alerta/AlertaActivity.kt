@@ -1,9 +1,12 @@
 package com.uade.estoybien.presentation.alerta
 
+import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.telecom.TelecomManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -78,12 +81,36 @@ class AlertaActivity : ComponentActivity() {
     }
 
     /**
-     * Abre el teléfono con el número cargado; la persona confirma la llamada.
+     * Abre el teléfono para llamar a emergencias; la persona confirma la llamada.
      * Android no permite que una app llame sola a emergencias (ver docs/LIMITACIONES.md).
-     * ACTION_DIAL no necesita permisos.
+     *
+     * - **Desbloqueado**: el marcador común (ACTION_DIAL, sin permisos), con el número cargado.
+     * - **Bloqueado**: el **marcador de emergencia del sistema**, el de "Llamada de emergencia" de la
+     *   pantalla de bloqueo, que se abre sin desbloquear. Android no tiene una forma pública de
+     *   cargarle el número: algunas marcas lo toman y otras (Samsung) no. Por eso la pantalla dice
+     *   que, si no aparece, hay que marcarlo. Si no existe, se usa el común, que pide desbloquear.
+     *
+     * Todos piden arrancar con altavoz (P-33).
      */
     private fun abrirMarcador(numero: String) {
-        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$numero")))
+        val telefono = Uri.parse("tel:$numero")
+        val comun = Intent(Intent.ACTION_DIAL, telefono)
+        val deEmergencia = Intent(ACCION_MARCADOR_EMERGENCIA, telefono).putExtra(Intent.EXTRA_PHONE_NUMBER, numero)
+        val bloqueado = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        val marcadores = if (bloqueado) listOf(deEmergencia, comun) else listOf(comun, deEmergencia)
+        marcadores.firstOrNull { intent ->
+            try {
+                startActivity(intent.putExtra(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true))
+                true
+            } catch (e: ActivityNotFoundException) {
+                false
+            }
+        }
+    }
+
+    private companion object {
+        /** Marcador de emergencia del sistema (Android original y la mayoría de las marcas). */
+        const val ACCION_MARCADOR_EMERGENCIA = "com.android.phone.EmergencyDialer.DIAL"
     }
 
     private fun volverAlInicio() {
