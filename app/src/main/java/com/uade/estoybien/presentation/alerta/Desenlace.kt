@@ -103,7 +103,7 @@ private fun detalleDePrueba(respuesta: RespuestaAlerta): String = when (respuest
     RespuestaAlerta.ESTOY_BIEN -> "En una caída real, \"Estoy bien\" cancela todo y no se avisa a nadie."
     RespuestaAlerta.ME_CAI, RespuestaAlerta.SIN_RESPUESTA ->
         "En una caída real enviaríamos un SMS con tu ubicación a todos tus contactos, los llamaríamos en orden " +
-            "y, si nadie atiende, abriríamos el teléfono con el número de emergencias."
+            "y, si nadie atiende, te mostraríamos el botón para llamar al número de emergencias."
 }
 
 private fun contactos(cantidad: Int): String = if (cantidad == 1) "1 contacto" else "$cantidad contactos"
