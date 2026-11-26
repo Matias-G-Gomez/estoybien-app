@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -375,6 +377,7 @@ private fun HojaPedirAyuda(
  * Los contactos en el orden en que se los llama y, al final, el número de emergencias.
  * Si nadie atiende, la pantalla final ofrece llamarlo (P-57); el paso automático es P-12.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AQuienAvisamos(
     contactos: List<String>,
@@ -383,15 +386,25 @@ private fun AQuienAvisamos(
 ) {
     val colores = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // P-62: con la fuente al máximo, título y botón no entran en una línea y "avisamos" se
+        // cortaba por la mitad. FlowRow manda "Cambiar" a la línea de abajo cuando no entra.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(
                 "A quién avisamos",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
-                    .weight(1f)
+                    .align(Alignment.CenterVertically)
                     .semantics { heading() },
             )
-            TextButton(onClick = onCambiar, modifier = Modifier.heightIn(min = Medidas.BotonGrande)) { Text("Cambiar") }
+            TextButton(
+                onClick = onCambiar,
+                modifier = Modifier
+                    .align(Alignment.CenterVertically)
+                    .heightIn(min = Medidas.BotonGrande),
+            ) { Text("Cambiar") }
         }
         contactos.forEachIndexed { indice, nombre ->
             FilaAviso(

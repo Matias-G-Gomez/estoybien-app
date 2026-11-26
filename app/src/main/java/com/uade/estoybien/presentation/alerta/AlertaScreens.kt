@@ -4,14 +4,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -65,8 +68,8 @@ import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.presentation.componentes.HojaConfirmacion
 import com.uade.estoybien.presentation.theme.EstoyBienTheme
 import com.uade.estoybien.presentation.theme.Medidas
-import kotlinx.coroutines.delay
 import java.time.Instant
+import kotlinx.coroutines.delay
 
 /**
  * "¿Estás bien?" (RF03, P-55): una sola pregunta, la cuenta regresiva en números grandes y
@@ -76,6 +79,9 @@ import java.time.Instant
  * - "Estoy bien" (120 dp, relleno) es la acción más probable y la más fácil de tocar (ley de Fitts):
  *   la mayoría de las detecciones son falsas alarmas.
  * - "Necesito ayuda" (72 dp, con borde) es secundaria para no tocarla por error.
+ * - P-62: los botones quedan **siempre abajo y a la vista**. Con la letra y el zoom del sistema al
+ *   máximo no entraba todo y los botones quedaban fuera de la pantalla; ahora lo que se desplaza es
+ *   la parte de arriba, y el anillo se achica para dejar lugar.
  */
 @Composable
 fun EstasBienScreen(
@@ -93,39 +99,56 @@ fun EstasBienScreen(
             .safeDrawingPadding()
             .padding(Medidas.Margen),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (esPrueba) {
+        // Ocupa todo el lugar libre sobre los botones; si no alcanza, se desplaza.
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (esPrueba) {
+                        Text(
+                            "Modo prueba: no se avisa a nadie",
+                            color = colores.onErrorContainer,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    Text(
+                        "¿Estás bien?",
+                        color = colores.onErrorContainer,
+                        style = MaterialTheme.typography.headlineLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        "Detectamos una posible caída.",
+                        color = colores.onErrorContainer,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                CuentaRegresiva(segundosRestantes = segundosRestantes, segundosTotales = segundosTotales)
+
                 Text(
-                    "Modo prueba: no se avisa a nadie",
+                    "Si no respondés, avisamos a tus contactos.",
                     color = colores.onErrorContainer,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
+                    textAlign = TextAlign.Center,
                 )
             }
-            Text(
-                "¿Estás bien?",
-                color = colores.onErrorContainer,
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                "Detectamos una posible caída.",
-                color = colores.onErrorContainer,
-                style = MaterialTheme.typography.bodyLarge,
-            )
         }
 
-        CuentaRegresiva(segundosRestantes = segundosRestantes, segundosTotales = segundosTotales)
-
-        Text(
-            "Si no respondés, avisamos a tus contactos.",
-            color = colores.onErrorContainer,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            modifier = Modifier.padding(top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Button(
                 onClick = onEstoyBien,
                 modifier = Modifier
@@ -154,7 +177,11 @@ private fun CuentaRegresiva(segundosRestantes: Int, segundosTotales: Int) {
     Box(contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
             progress = { if (segundosTotales > 0) segundosRestantes / segundosTotales.toFloat() else 0f },
-            modifier = Modifier.size(220.dp),
+            // Hasta 220 dp; con la pantalla agrandada ocupa como mucho la mitad del ancho.
+            modifier = Modifier
+                .fillMaxWidth(0.5f)
+                .widthIn(max = 220.dp)
+                .aspectRatio(1f),
             color = colores.error,
             trackColor = colores.error.copy(alpha = 0.2f),
             strokeWidth = 14.dp,

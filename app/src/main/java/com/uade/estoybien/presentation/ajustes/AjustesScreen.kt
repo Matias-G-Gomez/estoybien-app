@@ -2,6 +2,7 @@ package com.uade.estoybien.presentation.ajustes
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -42,7 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -277,10 +283,41 @@ private fun FilaInterruptor(
     }
 }
 
-/** Fila de opciones donde se elige una sola (ej.: Baja / Normal / Alta). Genérica para reutilizarla. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Opciones donde se elige una sola (ej.: Baja / Normal / Alta). Genérica para reutilizarla.
+ *
+ * P-62: si las etiquetas no entran en una fila (letra o zoom del sistema al máximo), las palabras
+ * se partían ("Baj / a"). En ese caso se muestran una debajo de la otra, como opciones con círculo.
+ */
 @Composable
 private fun <T> Selector(
+    opciones: List<T>,
+    seleccionada: T,
+    etiqueta: (T) -> String,
+    onElegir: (T) -> Unit,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val medidor = rememberTextMeasurer()
+        val estilo = MaterialTheme.typography.labelLarge
+        val densidad = LocalDensity.current
+        val anchoEtiqueta = opciones.maxOf { opcion ->
+            with(densidad) { medidor.measure(etiqueta(opcion), estilo).size.width.toDp() }
+        }
+        val entraEnUnaFila = (anchoEtiqueta + MARGEN_SEGMENTO) * opciones.size <= maxWidth
+        if (entraEnUnaFila) {
+            SelectorEnFila(opciones, seleccionada, etiqueta, onElegir)
+        } else {
+            SelectorEnColumna(opciones, seleccionada, etiqueta, onElegir)
+        }
+    }
+}
+
+/** Relleno a los costados de cada segmento (12 dp + 12 dp) más el borde. */
+private val MARGEN_SEGMENTO = 26.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> SelectorEnFila(
     opciones: List<T>,
     seleccionada: T,
     etiqueta: (T) -> String,
@@ -296,6 +333,38 @@ private fun <T> Selector(
                 icon = {},
             ) {
                 Text(etiqueta(opcion))
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> SelectorEnColumna(
+    opciones: List<T>,
+    seleccionada: T,
+    etiqueta: (T) -> String,
+    onElegir: (T) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        opciones.forEach { opcion ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Medidas.BotonGrande)
+                    .selectable(
+                        selected = opcion == seleccionada,
+                        onClick = { onElegir(opcion) },
+                        role = Role.RadioButton,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // onClick = null: el toque lo maneja la fila completa.
+                RadioButton(selected = opcion == seleccionada, onClick = null)
+                Text(
+                    etiqueta(opcion),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
             }
         }
     }
