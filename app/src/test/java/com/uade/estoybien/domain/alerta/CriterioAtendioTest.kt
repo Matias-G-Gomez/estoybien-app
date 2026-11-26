@@ -4,36 +4,51 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** P-13: una llamada cuenta como atendida solo si dura 10 s o más. */
+/**
+ * P-13 y P-02: si una llamada cuenta como atendida, según cuánto estuvo conectada y cuánto sonó.
+ * Los casos salen de la prueba en un celular real (P-78), donde el contestador atendía y la
+ * cascada se cortaba sin que nadie se enterara.
+ */
 class CriterioAtendioTest {
 
+    private fun atendio(conectadaSegundos: Long, totalSegundos: Long) =
+        CriterioAtendio.atendio(duracionSegundos = conectadaSegundos, totalSegundos = totalSegundos)
+
     @Test
-    fun `una llamada de 0 segundos no se considera atendida`() {
-        assertFalse(CriterioAtendio.atendio(0))
+    fun `una persona que atiende a los 8 segundos cuenta como atendida`() {
+        // Sonó 8 s y la app cortó a los 20: estuvo conectada 12 s.
+        assertTrue(atendio(conectadaSegundos = 12, totalSegundos = 20))
     }
 
     @Test
-    fun `una llamada corta, como un rechazo, no se considera atendida`() {
-        assertFalse(CriterioAtendio.atendio(3))
+    fun `si nadie atiende y se corta a los 20 segundos no atendio`() {
+        assertFalse(atendio(conectadaSegundos = 0, totalSegundos = 20))
     }
 
     @Test
-    fun `justo debajo del umbral no se considera atendida`() {
-        assertFalse(CriterioAtendio.atendio(CriterioAtendio.UMBRAL_ATENDIO_SEGUNDOS - 1))
+    fun `si corta sin contestador no atendio`() {
+        assertFalse(atendio(conectadaSegundos = 0, totalSegundos = 6))
     }
 
     @Test
-    fun `justo en el umbral se considera atendida`() {
-        assertTrue(CriterioAtendio.atendio(CriterioAtendio.UMBRAL_ATENDIO_SEGUNDOS))
+    fun `el contestador de un celular apagado atiende sin sonar y no cuenta`() {
+        assertFalse(atendio(conectadaSegundos = 18, totalSegundos = 20))
     }
 
     @Test
-    fun `una llamada larga se considera atendida`() {
-        assertTrue(CriterioAtendio.atendio(120))
+    fun `el contestador por no contestar no cuenta aunque no se haya podido cortar`() {
+        // Sin permiso para cortar: sonó 25 s, atendió el contestador y grabó 40 s.
+        assertFalse(atendio(conectadaSegundos = 40, totalSegundos = 65))
     }
 
     @Test
-    fun `el umbral es de 10 segundos`() {
-        assertTrue(CriterioAtendio.UMBRAL_ATENDIO_SEGUNDOS == 10L)
+    fun `atender justo antes del corte no alcanza para enterarse`() {
+        assertFalse(atendio(conectadaSegundos = 2, totalSegundos = 20))
+    }
+
+    /** Limitación documentada: rechazar y que atienda el contestador se parece a atender. */
+    @Test
+    fun `rechazar con contestador se confunde con atender`() {
+        assertTrue(atendio(conectadaSegundos = 14, totalSegundos = 20))
     }
 }

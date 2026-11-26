@@ -111,7 +111,7 @@ class DesenlaceTest {
         )
 
         assertEquals("Nadie atendió", d.titulo)
-        assertTrue(d.detalle.contains("tocá Llamar"))
+        assertTrue(d.detalle.contains("Llamar al 911"))
         assertTrue(d.ofrecerEmergencias)
     }
 

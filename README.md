@@ -78,7 +78,7 @@ Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a tod
 
 En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
 
-**165 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 164 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo (P-03).
+**168 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 167 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo (P-03).
 
 | Test | Qué verifica | Cantidad |
 | --- | --- | --- |
@@ -91,8 +91,8 @@ En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (
 | `ValidadorTelefonoTest` | Qué teléfonos se aceptan y cuáles no | 7 |
 | `SeleccionAgendaTest` | Elegir hasta 3 contactos de la agenda en el orden en que se tocan | 7 |
 | `ElegirContactosTest` | Guardar la elección y avisar a cada contacto que fue elegido | 7 |
-| `CriterioAtendioTest` | Una llamada cuenta como atendida solo si dura 10 s o más | 6 |
-| `ProblemaAlertaTest` | Cuándo avisar que la alerta no va a aparecer (notificaciones apagadas, pantalla completa) | 5 |
+| `CriterioAtendioTest` | Cuándo una llamada cuenta como atendida: persona, contestador, celular apagado, corte a los 20 s | 7 |
+| `ProblemaAlertaTest` | Cuándo avisar que la alerta no va a aparecer (notificaciones apagadas, pantalla completa, sobre otras apps) | 7 |
 | `FlujoOnboardingTest` | El orden de los pasos de la bienvenida y los permisos | 4 |
 | `EventoCaidaTest` | Qué se guarda de cada alerta (origen, prueba) y qué cuenta como aviso o falsa alarma | 4 |
 | `DetectarCaidaUseCaseTest` | El detector con Activity Recognition: descarta las caídas yendo en un vehículo | 4 |

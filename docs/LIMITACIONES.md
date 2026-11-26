@@ -6,11 +6,12 @@ Lo que la app no puede hacer, o hace con restricciones, y por qué. Varias son l
 
 | Limitación | Qué pasa | Cómo lo mitigamos |
 | --- | --- | --- |
-| **No se puede llamar sola al 911 / 107** | Android protege los números de emergencia: una app común solo puede abrir el marcador con el número cargado y la persona tiene que tocar "Llamar". Solo pueden llamar sin intervención las apps del sistema o la elegida como "Teléfono predeterminado" | Antes del 911 ya se avisó a los contactos por SMS y llamada. La alarma sigue sonando para que alguien cercano escuche |
-| **No se sabe con certeza si el contacto atendió** | Android no informa si la otra persona levantó. Se infiere por la duración en el registro de llamadas: un **buzón de voz cuenta como "atendió"** | Se considera atendida solo si dura 10 s o más (P-13). Todos los contactos reciben además el SMS con la ubicación |
+| **No se puede llamar sola al 911 / 107** | Android protege los números de emergencia: una app común solo puede abrir el marcador con el número cargado y la persona tiene que tocar "Llamar". Solo pueden llamar sin intervención las apps del sistema o la elegida como "Teléfono predeterminado" | Antes del 911 ya se avisó a los contactos por SMS y llamada. La alarma sigue sonando para que alguien cercano escuche. La app no abre el marcador sola: la pantalla de la alerta, que se ve sobre el bloqueo, muestra el botón **"Llamar al 911"**, que abre el **marcador de emergencia del sistema** (el de "Llamada de emergencia" de la pantalla de bloqueo) sin desbloquear. Android no tiene una forma pública de cargarle el número: en algunas marcas (Samsung) aparece vacío y hay que marcarlo. Con el celular **desbloqueado** se abre el marcador común, con el número cargado |
+| **No se sabe con certeza si el contacto atendió** | Android no informa si la otra persona levantó ni deja escuchar la llamada, así que no distingue a una persona de un contestador. Si el contacto **rechaza** y el contestador atiende enseguida, cuenta como "atendió" | La app corta a los 20 s y usa cuánto sonó: el contestador de un celular apagado (atiende sin sonar) y el de no contestar (después de 20 s) cuentan como no atendida (P-02, P-13). Todos los contactos reciben además el SMS con la ubicación. Recomendación: que los contactos desactiven su contestador. Solución completa: confirmar con un SMS "OK" (P-34) |
 | **Fabricantes que cierran servicios** | Algunas marcas (Xiaomi, Samsung, Huawei, entre otras) detienen apps en segundo plano para ahorrar batería, y la detección puede pararse | Servicio en primer plano con notificación fija y reinicio al encender el teléfono. Al terminar el onboarding se pide excluir EstoyBien de la optimización de batería (P-52); en algunas marcas además hay que seguir los pasos de abajo |
 | **Permisos restringidos en Google Play** | SMS, registro de llamadas y llamadas directas tienen restricciones de política en la tienda | La app se distribuye como APK (ya estaba fuera de alcance en la preentrega) |
 | **Notificaciones denegadas** | Sin `POST_NOTIFICATIONS`, la pantalla "¿Estás bien?" puede no aparecer con el teléfono bloqueado (la alerta igual corre) | Se pide en el onboarding como permiso esencial. Si falta, o si se apagan las notificaciones (o solo el canal de la alerta) desde Ajustes, Inicio muestra un aviso con acceso directo para activarlas. En Android 14+ también avisa si falta el permiso de pantalla completa (P-61) |
+| **Alerta con el celular en uso** | Android no deja que una app en segundo plano abra una pantalla: si la persona está usando otra app, "¿Estás bien?" llega como notificación emergente | Con el permiso **"Mostrar sobre otras apps"** se abre encima de la app en uso (desde Android 15 hace falta una ventana visible: se agrega una de 1 px un instante). Si falta, Inicio lo avisa. Algunas marcas (Xiaomi) piden además un permiso propio para abrir ventanas en segundo plano |
 | **Permisos que no existen en Android viejos** | "Actividad física" existe desde Android 10 y "Notificaciones" desde Android 13 | En versiones anteriores no se piden y la app funciona igual |
 
 ### Cómo evitar que el celular corte la detección
@@ -57,11 +58,17 @@ No hace falta internet: los SMS y las llamadas van por la red celular y el GPS f
 | --- | --- | --- |
 | Dejar caer el celular girando sobre la cama con la pantalla bloqueada | Aparece "¿Estás bien?" sobre el bloqueo | *(completar)* |
 | Sin responder | Llega el SMS al contacto y suena la llamada | *(completar)* |
-| Nadie atiende | Llega el 2.º SMS y se abre el marcador con el 911 (**no tocar "Llamar"**) | *(completar)* |
+| Nadie atiende | Llega el 2.º SMS y aparece la pantalla roja con "Llamar al 911" (**no tocar "Llamar"** en el marcador) | *(completar)* |
+| Nadie atiende, con el celular bloqueado | Queda la pantalla roja de EstoyBien con "Llamar al 911"; al tocarlo se abre el marcador de emergencia **sin desbloquear** (**no tocar "Llamar"** en el marcador) | *(completar)* |
+| El contacto no atiende | A los 20 s se corta y llama al siguiente (o abre el marcador) | *(completar)* |
+| El contacto tiene el celular apagado | Se corta enseguida o a los 20 s y llama al siguiente | *(completar)* |
+| El contacto rechaza la llamada | Sin contestador: llama al siguiente. Con contestador: puede contar como atendida (limitación) | *(completar)* |
+| Altavoz | La llamada al contacto arranca con el altavoz encendido | *(completar)* |
+| Caída con otra app abierta (por ejemplo WhatsApp) | "¿Estás bien?" se abre encima de esa app, sin tocar la notificación | *(completar)* |
 | "Ya estoy bien, cancelar" | Llega el SMS de falsa alarma | *(completar)* |
 | Reiniciar el celular | La detección vuelve a quedar activa | *(completar)* |
 | Modo avión | La alerta queda registrada, los SMS se reintentan y aparece el aviso "No hay señal" | *(completar)* |
-| Sin chip | Los SMS y las llamadas fallan; se abre el marcador con el 911 (**no tocar "Llamar"**) | *(completar)* |
+| Sin chip | Los SMS y las llamadas fallan; aparece la pantalla roja con "Llamar al 911" (**no tocar "Llamar"** en el marcador) | *(completar)* |
 | Apagar las notificaciones desde Ajustes | Inicio muestra "Las notificaciones están apagadas" con el botón para activarlas | *(completar)* |
 | Apagar Wi-Fi y datos móviles | Inicio muestra "Sin internet. No pasa nada…"; "Pedir ayuda" sigue mandando SMS y llamando | *(completar)* |
 | Borrar todos los contactos y cerrar la app | Al volver a abrirla arranca en Inicio (no en la bienvenida), con "Pedir ayuda" | *(completar)* |

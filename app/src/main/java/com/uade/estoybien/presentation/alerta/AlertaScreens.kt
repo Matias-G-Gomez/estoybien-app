@@ -316,17 +316,17 @@ private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean) {
 }
 
 /**
- * Último paso (P-12). Abrir el marcador no es llamar: hasta que la persona toque "Llamar"
- * se sigue mostrando en curso.
+ * Último paso (P-12). La app no llama sola a emergencias: la persona toca "Llamar al 911" en la
+ * pantalla final, que se ve sobre el bloqueo. Hasta entonces se sigue mostrando en curso.
  */
 @Composable
 private fun PasoEmergencia(progreso: ProgresoAlerta) {
     val numero = progreso.numeroEmergencia.etiqueta
     when (progreso.emergencia) {
         null -> Paso(Icons.Filled.Call, "Llamar al $numero", "Si nadie atiende", EstadoPaso.PENDIENTE)
-        EstadoAviso.PENDIENTE -> Paso(Icons.Filled.Call, "Abriendo el teléfono con el $numero…", "Nadie atendió", EstadoPaso.EN_CURSO)
-        EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "No pudimos abrir el teléfono", "Marcá el $numero a mano", EstadoPaso.FALLIDO)
-        else -> Paso(Icons.Filled.Call, "Tocá Llamar para hablar con el $numero", "El número ya está cargado", EstadoPaso.EN_CURSO)
+        EstadoAviso.PENDIENTE -> Paso(Icons.Filled.Call, "Preparando la llamada al $numero…", "Nadie atendió", EstadoPaso.EN_CURSO)
+        EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "Este celular no puede llamar", "Pedile a alguien cerca que llame al $numero", EstadoPaso.FALLIDO)
+        else -> Paso(Icons.Filled.Call, "Tocá \"Llamar al $numero\"", "No hace falta desbloquear el celular", EstadoPaso.EN_CURSO)
     }
 }
 
@@ -457,7 +457,7 @@ fun AlertaFinalizadaScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Medidas.BotonAlerta)
-                        .semantics { contentDescription = "Llamar al ${numeroEmergencia.numero}. Abre el teléfono con el número cargado." },
+                        .semantics { contentDescription = "Llamar al ${numeroEmergencia.numero}. Abre el teléfono de emergencia, sin desbloquear." },
                     colors = ButtonDefaults.buttonColors(containerColor = colores.error, contentColor = colores.onError),
                 ) {
                     Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.padding(end = 8.dp))

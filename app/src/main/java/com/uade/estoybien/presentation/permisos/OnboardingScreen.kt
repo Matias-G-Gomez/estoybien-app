@@ -101,6 +101,7 @@ private val pasosPermiso = listOf(
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.ANSWER_PHONE_CALLS,
         ),
         requeridos = listOf(Manifest.permission.SEND_SMS, Manifest.permission.CALL_PHONE),
         consecuencia = "Sin este permiso no podemos avisar a nadie si te caés.",

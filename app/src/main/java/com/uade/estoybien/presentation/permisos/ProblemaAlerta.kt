@@ -9,8 +9,9 @@ import android.provider.Settings
 import com.uade.estoybien.presentation.servicio.Notificaciones
 
 /**
- * P-61: lo que impide que "¿Estás bien?" aparezca con el teléfono bloqueado. La escalada igual corre,
- * pero la persona no ve la alerta y no puede cancelarla: por eso se muestra como esencial en Inicio.
+ * P-61: lo que impide que "¿Estás bien?" aparezca sola, con el teléfono bloqueado o con otra app
+ * abierta. La escalada igual corre, pero la persona no ve la alerta y no puede cancelarla: por eso
+ * se muestra como esencial en Inicio.
  */
 enum class ProblemaAlerta(val texto: String, val accion: String) {
     NOTIFICACIONES_APAGADAS(
@@ -21,16 +22,25 @@ enum class ProblemaAlerta(val texto: String, val accion: String) {
         "Con el celular bloqueado, la alerta no se abre sola: llega como notificación y hay que tocarla.",
         "Permitir pantalla completa",
     ),
+    SOBRE_OTRAS_APPS_DENEGADO(
+        "Si estás usando otra app, la alerta no se abre sola: llega como notificación y hay que tocarla.",
+        "Permitir mostrar sobre otras apps",
+    ),
 }
 
-/** Las notificaciones van primero: sin ellas, el permiso de pantalla completa no alcanza. */
+/**
+ * Las notificaciones van primero: sin ellas, el permiso de pantalla completa no alcanza.
+ * Después, la pantalla completa (celular bloqueado) y por último mostrarse sobre otras apps.
+ */
 fun problemaAlerta(
     notificacionesActivas: Boolean,
     canalAlertaActivo: Boolean,
     pantallaCompletaPermitida: Boolean,
+    sobreOtrasAppsPermitido: Boolean = true,
 ): ProblemaAlerta? = when {
     !notificacionesActivas || !canalAlertaActivo -> ProblemaAlerta.NOTIFICACIONES_APAGADAS
     !pantallaCompletaPermitida -> ProblemaAlerta.PANTALLA_COMPLETA_DENEGADA
+    !sobreOtrasAppsPermitido -> ProblemaAlerta.SOBRE_OTRAS_APPS_DENEGADO
     else -> null
 }
 
@@ -44,6 +54,7 @@ fun problemaAlerta(context: Context): ProblemaAlerta? {
         notificacionesActivas = manager.areNotificationsEnabled(),
         canalAlertaActivo = manager.getNotificationChannel(Notificaciones.CANAL_ALERTA)?.importance != NotificationManager.IMPORTANCE_NONE,
         pantallaCompletaPermitida = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || manager.canUseFullScreenIntent(),
+        sobreOtrasAppsPermitido = Settings.canDrawOverlays(context),
     )
 }
 
@@ -53,4 +64,6 @@ fun ajustesParaResolver(context: Context, problema: ProblemaAlerta): Intent = wh
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
     ProblemaAlerta.PANTALLA_COMPLETA_DENEGADA ->
         Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.fromParts("package", context.packageName, null))
+    ProblemaAlerta.SOBRE_OTRAS_APPS_DENEGADO ->
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", context.packageName, null))
 }

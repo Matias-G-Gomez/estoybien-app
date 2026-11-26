@@ -36,10 +36,12 @@ Origen de los cambios: el diseño en Figma, las pruebas del flujo y el recorte d
 | Inmovilidad del detector | — (abrir la alerta en < 3 s) | **2 s** | Con más tiempo no se cumple abrir "¿Estás bien?" en menos de 3 s; la cuenta regresiva ya cubre la confirmación | ✅ |
 | Giroscopio y Activity Recognition | Sí | **Se mantienen** | Bajan las falsas alarmas y funcionan sin internet | ✅ |
 | Reintento de SMS | 3 veces | **3 veces** (WorkManager postergado) | Alcanza para la v1; WorkManager queda como trabajo futuro | ✅ |
-| Saber si el contacto atendió | Duración > 0 s en el registro de llamadas | **Duración ≥ 10 s** | El buzón de voz atiende y dura más de 0 s; 10 s reduce ese error (no lo elimina) | ✅ P-13 (umbral de 10 s) |
+| Saber si el contacto atendió | Duración > 0 s en el registro de llamadas | **Corte a los 20 s + duración y tiempo de timbre** | En el celular real el contestador atendía y la cascada se cortaba. Ahora no cuenta si conectó casi sin sonar (celular apagado) ni si sonó 20 s (no contestó). El rechazo con contestador sigue sin detectarse (P-34) | ✅ P-02, P-13 |
 | Rojo de urgencia | `#C0392B` (diseño) | **`#B83526`** | Como texto sobre rojo claro el del diseño daba 4,32:1; el mínimo de accesibilidad es 4,5:1. A la vista es casi igual | ✅ P-50 |
 | Fuente para números | Roboto Mono (diseño) | **Roboto con números tabulares** (`tnum`) | Logra lo mismo (los dígitos no "bailan" en la cuenta regresiva) sin agregar una fuente | ✅ P-50 |
 | Contraste | Objetivo ≥ 4,5:1 | **Verificado por un test** (`ContrasteTest`) en modo claro y oscuro | Si alguien cambia un color y deja de cumplir, el test falla | ✅ P-50 |
+| Alerta con el celular en uso | Notificación de pantalla completa | **Además, abrir la pantalla encima de la app en uso** (permiso "Mostrar sobre otras apps") | Con el celular desbloqueado Android muestra la pantalla completa como notificación emergente, y una persona que se cayó puede no llegar a tocarla | ✅ P-61 |
+| Paso del 911 / 107 | Abrir el marcador común (`ACTION_DIAL`) automáticamente | **Pantalla de la alerta con el botón "Llamar al 911"**, que abre el **marcador de emergencia del sistema** | En un Samsung A70 bloqueado, el marcador común tapaba la alerta y pedía desbloquear. La alerta se ve sobre el bloqueo y el marcador de emergencia no pide desbloquear. La persona sigue confirmando la llamada | ✅ P-33 |
 | Giro mínimo del detector | 2 rad/s (estimado) | **6 rad/s** en sensibilidad media (4,5 alta, 8 baja) | Con las grabaciones de P-03, las caídas giraron 12,8–19,5 rad/s y tirarse en un sillón 4,2 rad/s, con un golpe de 7,2 g que pasaba el umbral de impacto. El giro es lo que mejor las separa | ✅ P-03 |
 
 ## Postergadas para una v2

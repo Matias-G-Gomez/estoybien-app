@@ -106,12 +106,13 @@ private val gruposPermisos = buildList {
     add(
         GrupoPermiso(
             "Llamadas",
-            "Para llamar a tus contactos uno por uno y saber si atendieron.",
+            "Para llamar a tus contactos uno por uno, saber si atendieron y cortar si atiende el contestador.",
             "No vamos a poder llamar a tus contactos; solo se enviará el SMS.",
             listOf(
                 Manifest.permission.CALL_PHONE,
                 Manifest.permission.READ_PHONE_STATE,
                 Manifest.permission.READ_CALL_LOG,
+                Manifest.permission.ANSWER_PHONE_CALLS,
             ),
         ),
     )
@@ -180,6 +181,25 @@ fun PermisosScreen(onContinuar: () -> Unit) {
                         },
                     )
                 }
+            }
+            item {
+                TarjetaPermiso(
+                    titulo = "Mostrar sobre otras apps",
+                    paraQue = "Para que \"¿Estás bien?\" aparezca aunque estés usando otra app.",
+                    siSeRechaza = "Si estás usando otra app, la alerta llega como notificación y hay que tocarla.",
+                    esencial = true,
+                    concedido = refresco >= 0 && Settings.canDrawOverlays(context),
+                    rechazado = true,
+                    onPermitir = {},
+                    onAbrirAjustes = {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.fromParts("package", context.packageName, null),
+                            ),
+                        )
+                    },
+                )
             }
             item {
                 Button(
