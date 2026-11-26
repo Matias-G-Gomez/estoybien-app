@@ -165,8 +165,12 @@ fun InicioScreen(
                     if (faltanPermisos) {
                         Aviso("Faltan permisos: algunas funciones no van a andar.", "Revisar permisos", onVerPermisos)
                     }
-                    actual.contactosConFalla.forEach { nombre ->
-                        Aviso("En la última alerta no le llegó el SMS a $nombre. Revisá su número o la señal del celular.")
+                    actual.avisoSmsFallido?.let { aviso ->
+                        Aviso(
+                            texto = "En la última alerta no le llegó el SMS a ${aviso.contactos.joinToString(", ")}. " +
+                                "Revisá su número o la señal del celular.",
+                            accion = "Entendido",
+                        ) { viewModel.cerrarAvisoSmsFallido(aviso.eventoId) }
                     }
                     if (actual.sinInternet) BannerSinInternet()
                     TarjetaEstado(activo = actual.monitoreoActivo, onActivar = viewModel::activar)
@@ -474,7 +478,14 @@ private fun Aviso(texto: String, accion: String? = null, onAccion: () -> Unit = 
             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(texto, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
                 if (accion != null) {
-                    Button(onClick = onAccion, modifier = Modifier.padding(top = 8.dp)) { Text(accion) }
+                    // P-62: a lo ancho y con altura mínima, así se lee y se toca con cualquier letra o zoom.
+                    Button(
+                        onClick = onAccion,
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .fillMaxWidth()
+                            .heightIn(min = Medidas.BotonGrande),
+                    ) { Text(accion, textAlign = TextAlign.Center) }
                 }
             }
         }

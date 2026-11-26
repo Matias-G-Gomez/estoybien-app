@@ -78,7 +78,7 @@ Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a tod
 
 En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
 
-**168 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 167 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo (P-03).
+**173 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 172 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo (P-03).
 
 | Test | Qué verifica | Cantidad |
 | --- | --- | --- |
@@ -99,6 +99,7 @@ En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (
 | `DestinoInicialTest` | Si la app arranca por la bienvenida o por Inicio | 4 |
 | `GrabacionesDetectorTest` | El detector con movimientos reales grabados en un celular (el del colectivo, ignorado hasta grabarlo) | 6 |
 | `LectorGrabacionTest` | La lectura de los CSV del grabador de movimientos | 3 |
+| `AvisoSmsFallidoTest` | El aviso de Inicio "no le llegó el SMS a…": uno por contacto, se cierra con "Entendido" y vuelve si falla otra alerta | 5 |
 | `SaludoTest` | Buen día / Buenas tardes / Buenas noches según la hora | 3 |
 | `AjustesTest` | Tiempo para responder: solo 15, 20 o 30 s | 3 |
 | `HistorialViewModelTest` | Estados del historial: vacío, con eventos y las pruebas fuera de las cuentas | 3 |

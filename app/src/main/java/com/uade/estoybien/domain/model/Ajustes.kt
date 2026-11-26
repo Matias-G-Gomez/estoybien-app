@@ -14,6 +14,11 @@ data class Ajustes(
      * si la persona después borra todos sus contactos.
      */
     val onboardingCompleto: Boolean = false,
+    /**
+     * Alerta cuyo aviso de "no le llegó el SMS" ya se cerró con "Entendido" en Inicio (0 = ninguna).
+     * Si una alerta nueva vuelve a fallar, el aviso aparece otra vez.
+     */
+    val avisoSmsFallidoVisto: Long = 0,
 ) {
     companion object {
         /** Opciones de "Tiempo para responder" (P-19): 3 opciones fijas son más fáciles que un slider. */
