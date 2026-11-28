@@ -56,6 +56,35 @@ class DesenlaceTest {
         assertFalse(d.ofrecerEmergencias)
     }
 
+    /** Prueba en el celular (28/11): con un solo contacto, "Además, 1 contacto" sonaba a otra persona. */
+    @Test
+    fun `si el unico que recibio el SMS es el que llamo no dice ademas`() {
+        val d = desenlaceDe(
+            finalizada(
+                ResultadoEvento.LLAMADA_ATENDIDA,
+                sms = listOf(AvisoContacto(juan, EstadoAviso.ENVIADO)),
+                llamadas = listOf(AvisoContacto(juan, EstadoAviso.NO_ATENDIDA)),
+                confirmo = juan,
+            ),
+        )
+
+        assertTrue(d.detalle.endsWith("También recibió el SMS con tu ubicación."))
+        assertFalse(d.detalle.contains("Además"))
+    }
+
+    @Test
+    fun `si el SMS les llego a otros tambien dice cuantos`() {
+        val d = desenlaceDe(
+            finalizada(
+                ResultadoEvento.LLAMADA_ATENDIDA,
+                sms = listOf(AvisoContacto(juan, EstadoAviso.ENVIADO), AvisoContacto(ana, EstadoAviso.ENVIADO)),
+                confirmo = juan,
+            ),
+        )
+
+        assertTrue(d.detalle.endsWith("Además, 2 contactos recibieron el SMS con tu ubicación."))
+    }
+
     @Test
     fun `si atendio pero nadie confirmo lo dice y sigue ofreciendo emergencias`() {
         val d = desenlaceDe(
