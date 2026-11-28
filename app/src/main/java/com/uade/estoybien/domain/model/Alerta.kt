@@ -56,6 +56,10 @@ data class ProgresoAlerta(
     val llamadaActual: Int? get() = (paso as? PasoEscalamiento.Llamando)?.indice
 
     val smsEnviados: Int get() = sms.count { it.estado == EstadoAviso.ENVIADO }
+
+    /** Contactos cuya llamada parece atendida. No confirma: pudo ser el contestador (P-13). */
+    val atendieron: List<ContactoEmergencia>
+        get() = llamadas.filter { it.estado == EstadoAviso.ATENDIDA }.map { it.contacto }
     val smsFallidos: List<AvisoContacto> get() = sms.filter { it.estado == EstadoAviso.FALLIDO }
 
     /**

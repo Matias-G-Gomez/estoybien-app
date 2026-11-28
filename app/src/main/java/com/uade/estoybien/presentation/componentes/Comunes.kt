@@ -66,9 +66,12 @@ fun ResultadoEvento.texto(): String = when (this) {
     ResultadoEvento.PENDIENTE -> "Pendiente"
     ResultadoEvento.FALSA_ALARMA -> "Falsa alarma"
     ResultadoEvento.SMS_ENVIADO -> "SMS enviado"
-    ResultadoEvento.LLAMADA_ATENDIDA -> "Llamada atendida"
-    ResultadoEvento.NADIE_ATENDIO -> "Nadie atendió"
-    ResultadoEvento.EMERGENCIAS -> "Se llamó a emergencias"
+    // El contacto devolvió la llamada: la confirmación segura.
+    ResultadoEvento.LLAMADA_ATENDIDA -> "Confirmado"
+    ResultadoEvento.ATENDIO_SIN_CONFIRMAR -> "Atendió"
+    ResultadoEvento.NADIE_ATENDIO -> "Nadie confirmó"
+    // La app no llama sola al 911: ofrece el botón. Para la persona, nadie confirmó.
+    ResultadoEvento.EMERGENCIAS -> "Nadie confirmó"
     ResultadoEvento.AVISO_FALLIDO -> "No se pudo avisar"
     ResultadoEvento.CANCELADA -> "Cancelada"
 }

@@ -112,4 +112,29 @@ class PoliticaDeEscalamientoTest {
 
         assertEquals(ResultadoEvento.LLAMADA_ATENDIDA, politica.resultadoFinal(atendida, smsEnviados = 0))
     }
+
+    @Test
+    fun `si alguna llamada parece atendida y nadie confirmo el final dice que atendio`() {
+        listOf(ResultadoEvento.EMERGENCIAS, ResultadoEvento.NADIE_ATENDIO, ResultadoEvento.PENDIENTE).forEach { ultimo ->
+            assertEquals(
+                ResultadoEvento.ATENDIO_SIN_CONFIRMAR,
+                politica.resultadoFinal(Finalizada(ultimo), smsEnviados = 1, algunaAtendida = true),
+            )
+        }
+    }
+
+    @Test
+    fun `una devolucion de llamada vale mas que una llamada atendida`() {
+        val confirmada = Finalizada(ResultadoEvento.LLAMADA_ATENDIDA)
+
+        assertEquals(ResultadoEvento.LLAMADA_ATENDIDA, politica.resultadoFinal(confirmada, smsEnviados = 1, algunaAtendida = true))
+    }
+
+    @Test
+    fun `sin llamadas atendidas el final no cambia`() {
+        assertEquals(
+            ResultadoEvento.EMERGENCIAS,
+            politica.resultadoFinal(Finalizada(ResultadoEvento.EMERGENCIAS), smsEnviados = 1, algunaAtendida = false),
+        )
+    }
 }

@@ -117,14 +117,19 @@ class EscalarAlertaUseCaseTest {
         assertEquals(luis, progresos.last().contactoQueConfirmo)
     }
 
-    /** P-78: una llamada que "parece atendida" puede ser el contestador; no frena la cascada. */
+    /**
+     * P-78: una llamada que "parece atendida" puede ser el contestador; no frena la cascada.
+     * El final dice que atendió (no "Nadie confirmó"), pero igual se ofrece el 911.
+     */
     @Test
-    fun `aunque parezca atendida llama a todos y ofrece el 911`() = runTest {
+    fun `aunque parezca atendida llama a todos, ofrece el 911 y termina como atendio sin confirmar`() = runTest {
         alertas.respuestas["1111"] = ResultadoLlamada.ATENDIDA
 
         val resultado = ejecutar()
 
-        assertEquals(ResultadoEvento.EMERGENCIAS, resultado)
+        assertEquals(ResultadoEvento.ATENDIO_SIN_CONFIRMAR, resultado)
+        assertEquals(ResultadoEvento.ATENDIO_SIN_CONFIRMAR, eventos.resultado)
+        assertEquals(listOf(juan), progresos.last().atendieron)
         assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
         assertEquals(listOf("911"), alertas.marcador)
         assertNull(progresos.last().contactoQueConfirmo)

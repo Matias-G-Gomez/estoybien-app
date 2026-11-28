@@ -48,7 +48,14 @@ enum class ResultadoEvento {
     PENDIENTE,
     FALSA_ALARMA,
     SMS_ENVIADO,
+    /** Un contacto devolvió la llamada (la app atendió sola): la única confirmación segura. */
     LLAMADA_ATENDIDA,
+    /**
+     * Una llamada parece atendida (sonó y conectó), pero nadie devolvió la llamada. Puede haber sido
+     * una persona o el contestador, así que no frena la cascada ni se da por confirmada (P-13).
+     */
+    ATENDIO_SIN_CONFIRMAR,
+    /** Nadie atendió ni devolvió la llamada. */
     NADIE_ATENDIO,
     /** Nadie atendió (o no había contactos) y se abrió el marcador con el 911 / 107 (P-12). */
     EMERGENCIAS,

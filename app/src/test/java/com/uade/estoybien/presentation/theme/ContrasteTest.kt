@@ -30,6 +30,8 @@ class ContrasteTest {
             "texto sobre botón rojo" to (esquema.onError to esquema.error),
             "texto sobre fondo de alerta" to (esquema.onErrorContainer to esquema.errorContainer),
             "rojo sobre fondo de alerta" to (esquema.error to esquema.errorContainer),
+            "texto sobre contenedor ámbar" to (esquema.onTertiaryContainer to esquema.tertiaryContainer),
+            "texto sobre botón ámbar" to (esquema.onTertiary to esquema.tertiary),
         )
         pares.forEach { (nombre, par) ->
             val (texto, fondo) = par

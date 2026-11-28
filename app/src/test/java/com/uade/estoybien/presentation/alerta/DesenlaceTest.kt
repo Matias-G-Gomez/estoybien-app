@@ -57,6 +57,34 @@ class DesenlaceTest {
     }
 
     @Test
+    fun `si atendio pero nadie confirmo lo dice y sigue ofreciendo emergencias`() {
+        val d = desenlaceDe(
+            finalizada(
+                ResultadoEvento.ATENDIO_SIN_CONFIRMAR,
+                sms = listOf(AvisoContacto(juan, EstadoAviso.ENVIADO)),
+                llamadas = listOf(AvisoContacto(juan, EstadoAviso.ATENDIDA), AvisoContacto(ana, EstadoAviso.NO_ATENDIDA)),
+            ),
+        )
+
+        assertEquals("Juan atendió", d.titulo)
+        assertTrue(d.detalle.contains("que te llame: la app atiende sola"))
+        assertTrue(d.ofrecerEmergencias)
+    }
+
+    @Test
+    fun `si atendieron varios los nombra a todos`() {
+        val d = desenlaceDe(
+            finalizada(
+                ResultadoEvento.ATENDIO_SIN_CONFIRMAR,
+                llamadas = listOf(AvisoContacto(juan, EstadoAviso.ATENDIDA), AvisoContacto(ana, EstadoAviso.ATENDIDA)),
+            ),
+        )
+
+        assertEquals("Juan y Ana atendieron", d.titulo)
+        assertFalse(d.detalle.contains("SMS"))
+    }
+
+    @Test
     fun `nadie atendio pero salio el SMS lo dice y ofrece emergencias`() {
         val d = desenlaceDe(
             finalizada(
