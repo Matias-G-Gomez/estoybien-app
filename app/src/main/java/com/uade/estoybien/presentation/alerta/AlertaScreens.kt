@@ -360,8 +360,10 @@ private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean) {
         return
     }
     when (aviso.estado) {
-        // Puede haber sido el contestador: se confirma solo si el contacto llama.
-        EstadoAviso.ATENDIDA -> Paso(Icons.Filled.Call, "$nombre atendió o fue el contestador", "Si te llama, la app atiende sola", EstadoPaso.HECHO)
+        // Sonó y conectó: lo más probable es una persona. Se confirma solo si el contacto llama,
+        // porque también puede ser el contestador (P-13).
+        EstadoAviso.ATENDIDA -> Paso(Icons.Filled.Call, "$nombre atendió", "Para confirmar, que te llame: la app atiende sola", EstadoPaso.HECHO)
+        // Incluye el contestador de un celular apagado: conecta casi sin sonar.
         EstadoAviso.NO_ATENDIDA -> Paso(Icons.Filled.Call, "$nombre no atendió", "Contacto $numero", EstadoPaso.FALLIDO)
         EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "No pudimos llamar a $nombre", "Contacto $numero", EstadoPaso.FALLIDO)
         EstadoAviso.PENDIENTE, EstadoAviso.ENVIADO -> Paso(Icons.Filled.Call, "Llamar a $nombre", "Contacto $numero", EstadoPaso.PENDIENTE)
@@ -377,7 +379,7 @@ private fun PasoEmergencia(progreso: ProgresoAlerta) {
     val numero = progreso.numeroEmergencia.etiqueta
     when (progreso.emergencia) {
         null -> Paso(Icons.Filled.Call, "Llamar al $numero", "Si nadie atiende", EstadoPaso.PENDIENTE)
-        EstadoAviso.PENDIENTE -> Paso(Icons.Filled.Call, "Preparando la llamada al $numero…", "Nadie atendió", EstadoPaso.EN_CURSO)
+        EstadoAviso.PENDIENTE -> Paso(Icons.Filled.Call, "Preparando la llamada al $numero…", "Nadie confirmó", EstadoPaso.EN_CURSO)
         EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "Este celular no puede llamar", "Pedile a alguien cerca que llame al $numero", EstadoPaso.FALLIDO)
         else -> Paso(Icons.Filled.Call, "Tocá \"Llamar al $numero\"", "No hace falta desbloquear el celular", EstadoPaso.EN_CURSO)
     }

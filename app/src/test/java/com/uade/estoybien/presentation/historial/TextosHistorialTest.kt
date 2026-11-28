@@ -26,6 +26,15 @@ class TextosHistorialTest {
         assertEquals("SMS enviado", evento.textoResultado())
     }
 
+    /** P-13: "Atendió" no es "Confirmado", y sin confirmación el historial dice "Nadie confirmó". */
+    @Test
+    fun `el resultado distingue confirmado, atendio y nadie confirmo`() {
+        assertEquals("Confirmado", evento.copy(resultado = ResultadoEvento.LLAMADA_ATENDIDA).textoResultado())
+        assertEquals("Atendió", evento.copy(resultado = ResultadoEvento.ATENDIO_SIN_CONFIRMAR).textoResultado())
+        assertEquals("Nadie confirmó", evento.copy(resultado = ResultadoEvento.NADIE_ATENDIO).textoResultado())
+        assertEquals("Nadie confirmó", evento.copy(resultado = ResultadoEvento.EMERGENCIAS).textoResultado())
+    }
+
     @Test
     fun `pedir ayuda no se muestra como una caida`() {
         assertEquals("Pediste ayuda", evento.copy(origen = OrigenAlerta.MANUAL).textoOrigen())

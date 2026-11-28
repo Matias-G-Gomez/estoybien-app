@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
  *
  * - Verde azulado para todo lo que es calma y acción normal.
  * - Rojo SOLO para la urgencia: "Pedir ayuda", "¿Estás bien?" y avisos que fallaron.
+ * - Ámbar (tertiary) para "atendió, pero nadie confirmó" en el historial: ni bien ni mal.
  * - Todos los pares texto/fondo tienen contraste ≥ 4,5:1 (RNF06). Lo verifica ContrasteTest.
  *
  * El rojo del diseño (#C0392B) se oscureció apenas (#B83526) porque como texto sobre
@@ -34,6 +35,10 @@ private val Rojo = Color(0xFFB83526)
 private val RojoContenedor = Color(0xFFFDDEDE)
 private val SobreRojoContenedor = Color(0xFF5C1A12)
 
+private val Ambar = Color(0xFF8A5100)
+private val AmbarContenedor = Color(0xFFFFE6C2)
+private val SobreAmbarContenedor = Color(0xFF2D1600)
+
 internal val EsquemaClaro = lightColorScheme(
     primary = Verde,
     onPrimary = Color.White,
@@ -43,6 +48,10 @@ internal val EsquemaClaro = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = VerdeSuave,
     onSecondaryContainer = SobreVerdeSuave,
+    tertiary = Ambar,
+    onTertiary = Color.White,
+    tertiaryContainer = AmbarContenedor,
+    onTertiaryContainer = SobreAmbarContenedor,
     background = FondoMenta,
     onBackground = Texto,
     surface = FondoMenta,
@@ -73,6 +82,10 @@ internal val EsquemaOscuro = darkColorScheme(
     onSecondary = Color(0xFF1C3530),
     secondaryContainer = Color(0xFF334B46),
     onSecondaryContainer = Color(0xFFCCE8E2),
+    tertiary = Color(0xFFFFB95C),
+    onTertiary = Color(0xFF4A2800),
+    tertiaryContainer = Color(0xFF6A3C00),
+    onTertiaryContainer = Color(0xFFFFDDB5),
     background = Color(0xFF0F1513),
     onBackground = Color(0xFFDEE4E2),
     surface = Color(0xFF0F1513),

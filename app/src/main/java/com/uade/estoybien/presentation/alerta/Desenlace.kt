@@ -43,6 +43,21 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
             val extra = if (smsEnviados > 0) " Además, ${contactos(smsEnviados)} $recibieron el SMS con tu ubicación." else ""
             Desenlace("$quien se enteró", "Te llamó, así que sabe que te caíste. Si vuelve a llamar, la app atiende sola.$extra", ofrecerEmergencias = false)
         }
+        ResultadoEvento.ATENDIO_SIN_CONFIRMAR -> {
+            // P-13: atendió alguien o el contestador. No se dice "Nadie confirmó" (alguien atendió),
+            // pero tampoco "se enteró": por las dudas se sigue ofreciendo el 911.
+            val atendieron = progreso?.atendieron.orEmpty().map { it.nombre }
+            val quien = nombres(atendieron).ifEmpty { "Tu contacto" }
+            val verbo = if (atendieron.size > 1) "atendieron" else "atendió"
+            val recibieron = if (smsEnviados == 1) "recibió" else "recibieron"
+            val sms = if (smsEnviados > 0) " ${contactos(smsEnviados).replaceFirstChar { it.uppercase() }} $recibieron el SMS con tu ubicación." else ""
+            Desenlace(
+                titulo = "$quien $verbo",
+                detalle = "La llamada se corta sola a los 20 segundos.$sms Si no llegaron a hablar, " +
+                    "que te llame: la app atiende sola. Si necesitás ayuda ya, llamá a emergencias.",
+                ofrecerEmergencias = true,
+            )
+        }
         ResultadoEvento.NADIE_ATENDIO ->
             if (smsEnviados > 0) {
                 Desenlace(
@@ -106,6 +121,13 @@ private fun detalleDePrueba(respuesta: RespuestaAlerta): String = when (respuest
     RespuestaAlerta.ME_CAI, RespuestaAlerta.SIN_RESPUESTA ->
         "En una caída real enviaríamos un SMS con tu ubicación a todos tus contactos, los llamaríamos en orden " +
             "y, si nadie atiende, te mostraríamos el botón para llamar al número de emergencias."
+}
+
+/** "Juan", "Juan y Ana", "Juan, Ana y Luis". */
+private fun nombres(lista: List<String>): String = when (lista.size) {
+    0 -> ""
+    1 -> lista[0]
+    else -> lista.dropLast(1).joinToString(", ") + " y " + lista.last()
 }
 
 private fun contactos(cantidad: Int): String = if (cantidad == 1) "1 contacto" else "$cantidad contactos"

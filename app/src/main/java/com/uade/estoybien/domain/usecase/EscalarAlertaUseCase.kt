@@ -145,7 +145,11 @@ class EscalarAlertaUseCase @Inject constructor(
             throw e
         }
 
-        val resultado = PoliticaDeEscalamiento.resultadoFinal(ultimoPaso, progreso.value.smsEnviados)
+        val resultado = PoliticaDeEscalamiento.resultadoFinal(
+            paso = ultimoPaso,
+            smsEnviados = progreso.value.smsEnviados,
+            algunaAtendida = progreso.value.atendieron.isNotEmpty(),
+        )
         eventosRepository.actualizarResultado(eventoId, resultado)
         actualizar { it.copy(resultado = resultado) }
         return resultado

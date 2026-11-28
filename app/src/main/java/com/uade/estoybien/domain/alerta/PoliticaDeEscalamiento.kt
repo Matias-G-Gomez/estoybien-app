@@ -21,7 +21,8 @@ import com.uade.estoybien.domain.model.ResultadoLlamada
  * - Sin ninguna señal no sale nada: se termina y los SMS siguen reintentándose.
  * - Se llama a **todos** los contactos, uno tras otro, aunque alguno parezca haber atendido:
  *   Android no distingue a una persona de un contestador (P-78). La cascada se frena solo si un
- *   contacto **llama** ([alConfirmar]); si nadie lo hace, se escala a emergencias.
+ *   contacto **llama** ([alConfirmar]); si nadie lo hace, se escala a emergencias. Si alguna
+ *   llamada parece atendida, el final lo dice ([resultadoFinal]), pero igual se ofrece el 911.
  */
 object PoliticaDeEscalamiento {
 
@@ -64,11 +65,21 @@ object PoliticaDeEscalamiento {
 
     /**
      * Resultado que se guarda cuando terminan también los SMS.
-     * [ResultadoEvento.PENDIENTE] (sin señal) se resuelve según si al final salió algún SMS.
+     * - Si nadie confirmó pero alguna llamada parece atendida ([algunaAtendida]), queda
+     *   [ResultadoEvento.ATENDIO_SIN_CONFIRMAR]: no se dice "Nadie confirmó" cuando alguien atendió.
+     * - [ResultadoEvento.PENDIENTE] (sin señal) se resuelve según si al final salió algún SMS.
      */
-    fun resultadoFinal(paso: Finalizada, smsEnviados: Int): ResultadoEvento = when {
+    fun resultadoFinal(paso: Finalizada, smsEnviados: Int, algunaAtendida: Boolean = false): ResultadoEvento = when {
+        algunaAtendida && paso.resultado in SIN_CONFIRMAR -> ResultadoEvento.ATENDIO_SIN_CONFIRMAR
         paso.resultado != ResultadoEvento.PENDIENTE -> paso.resultado
         smsEnviados > 0 -> ResultadoEvento.SMS_ENVIADO
         else -> ResultadoEvento.AVISO_FALLIDO
     }
+
+    /** Finales en los que nadie devolvió la llamada. */
+    private val SIN_CONFIRMAR = setOf(
+        ResultadoEvento.PENDIENTE,
+        ResultadoEvento.EMERGENCIAS,
+        ResultadoEvento.NADIE_ATENDIO,
+    )
 }

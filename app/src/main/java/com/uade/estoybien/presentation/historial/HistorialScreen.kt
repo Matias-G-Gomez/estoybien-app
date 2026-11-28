@@ -240,7 +240,8 @@ private data class EstiloResultado(
 
 /**
  * Usa colores del tema (funcionan en modo claro y oscuro, P-50):
- * verde para lo que terminó bien y rojo solo para lo que puede necesitar atención.
+ * verde para lo que terminó bien, ámbar para una llamada atendida sin confirmar y rojo solo
+ * para lo que puede necesitar atención.
  * Las pruebas (P-20) van en gris: no avisaron a nadie.
  */
 @Composable
@@ -252,6 +253,9 @@ private fun estiloResultado(evento: EventoCaida): EstiloResultado {
             EstiloResultado(colores.secondaryContainer, colores.onSecondaryContainer, Icons.Default.CheckCircle)
         ResultadoEvento.LLAMADA_ATENDIDA, ResultadoEvento.SMS_ENVIADO ->
             EstiloResultado(colores.primaryContainer, colores.onPrimaryContainer, Icons.Default.Phone)
+        // Ámbar: atendió alguien (o el contestador), pero nadie confirmó llamando.
+        ResultadoEvento.ATENDIO_SIN_CONFIRMAR ->
+            EstiloResultado(colores.tertiaryContainer, colores.onTertiaryContainer, Icons.Default.Phone)
         ResultadoEvento.NADIE_ATENDIO, ResultadoEvento.EMERGENCIAS, ResultadoEvento.AVISO_FALLIDO ->
             EstiloResultado(colores.errorContainer, colores.onErrorContainer, Icons.Default.Warning, atencion = true)
         ResultadoEvento.PENDIENTE ->
