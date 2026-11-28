@@ -78,6 +78,13 @@ class ConstruirMensajeSmsTest {
     }
 
     @Test
+    fun `la alerta pide llamar porque la app atiende sola`() {
+        val sms = construir.construir(rosa, hora, null)
+
+        assertTrue(sms.contains("Si no te atiende, llamá a Rosa: la app atiende sola."))
+    }
+
+    @Test
     fun `designacion explica por que recibe el SMS`() {
         val sms = construir.designacion(rosa)
 

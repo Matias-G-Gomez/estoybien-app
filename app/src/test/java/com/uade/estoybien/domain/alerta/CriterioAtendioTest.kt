@@ -15,9 +15,9 @@ class CriterioAtendioTest {
         CriterioAtendio.atendio(duracionSegundos = conectadaSegundos, totalSegundos = totalSegundos)
 
     @Test
-    fun `una persona que atiende a los 8 segundos cuenta como atendida`() {
-        // Sonó 8 s y la app cortó a los 20: estuvo conectada 12 s.
-        assertTrue(atendio(conectadaSegundos = 12, totalSegundos = 20))
+    fun `una persona que atiende a los 10 segundos cuenta como atendida`() {
+        // Caso real (P-78): sonó 10 s, estuvo conectada 8 s y cortó la persona.
+        assertTrue(atendio(conectadaSegundos = 8, totalSegundos = 18))
     }
 
     @Test
@@ -36,6 +36,12 @@ class CriterioAtendioTest {
     }
 
     @Test
+    fun `el contestador de un celular apagado con mensaje del operador no cuenta`() {
+        // Caso real (P-78): el operador avisa que está apagado y el contestador conecta a los 7 s.
+        assertFalse(atendio(conectadaSegundos = 13, totalSegundos = 20))
+    }
+
+    @Test
     fun `el contestador por no contestar no cuenta aunque no se haya podido cortar`() {
         // Sin permiso para cortar: sonó 25 s, atendió el contestador y grabó 40 s.
         assertFalse(atendio(conectadaSegundos = 40, totalSegundos = 65))
@@ -49,6 +55,6 @@ class CriterioAtendioTest {
     /** Limitación documentada: rechazar y que atienda el contestador se parece a atender. */
     @Test
     fun `rechazar con contestador se confunde con atender`() {
-        assertTrue(atendio(conectadaSegundos = 14, totalSegundos = 20))
+        assertTrue(atendio(conectadaSegundos = 10, totalSegundos = 20))
     }
 }

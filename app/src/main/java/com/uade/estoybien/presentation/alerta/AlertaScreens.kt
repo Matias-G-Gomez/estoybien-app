@@ -246,6 +246,12 @@ fun AvisandoScreen(
                 color = colores.onErrorContainer,
                 style = MaterialTheme.typography.bodyLarge,
             )
+            Text(
+                "Si un contacto te llama, la app atiende sola.",
+                color = colores.onErrorContainer,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
 
             // P-31 (pantalla 11 del diseño): oscuro para que se distinga del fondo de la alerta.
             if (sinSenal) {
@@ -354,7 +360,8 @@ private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean) {
         return
     }
     when (aviso.estado) {
-        EstadoAviso.ATENDIDA -> Paso(Icons.Filled.Check, "$nombre atendió", "Contacto $numero", EstadoPaso.HECHO)
+        // Puede haber sido el contestador: se confirma solo si el contacto llama.
+        EstadoAviso.ATENDIDA -> Paso(Icons.Filled.Call, "$nombre atendió o fue el contestador", "Si te llama, la app atiende sola", EstadoPaso.HECHO)
         EstadoAviso.NO_ATENDIDA -> Paso(Icons.Filled.Call, "$nombre no atendió", "Contacto $numero", EstadoPaso.FALLIDO)
         EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "No pudimos llamar a $nombre", "Contacto $numero", EstadoPaso.FALLIDO)
         EstadoAviso.PENDIENTE, EstadoAviso.ENVIADO -> Paso(Icons.Filled.Call, "Llamar a $nombre", "Contacto $numero", EstadoPaso.PENDIENTE)

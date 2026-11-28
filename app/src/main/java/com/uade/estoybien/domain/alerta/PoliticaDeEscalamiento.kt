@@ -19,7 +19,9 @@ import com.uade.estoybien.domain.model.ResultadoLlamada
  * - Sin contactos se va directo a emergencias.
  * - En "solo emergencias" no salen SMS ni llamadas a contactos, pero sí el 911: se va directo.
  * - Sin ninguna señal no sale nada: se termina y los SMS siguen reintentándose.
- * - Si nadie atiende la cascada, se escala a emergencias.
+ * - Se llama a **todos** los contactos, uno tras otro, aunque alguno parezca haber atendido:
+ *   Android no distingue a una persona de un contestador (P-78). La cascada se frena solo si un
+ *   contacto **llama** ([alConfirmar]); si nadie lo hace, se escala a emergencias.
  */
 object PoliticaDeEscalamiento {
 
@@ -36,16 +38,19 @@ object PoliticaDeEscalamiento {
 
     fun despuesDeLlamar(
         indice: Int,
-        resultado: ResultadoLlamada,
+        @Suppress("UNUSED_PARAMETER") resultado: ResultadoLlamada,
         cantidadContactos: Int,
         senal: EstadoSenal,
     ): PasoEscalamiento = when {
-        resultado == ResultadoLlamada.ATENDIDA -> Finalizada(ResultadoEvento.LLAMADA_ATENDIDA)
+        // [resultado] queda en el historial, pero no frena la cascada: puede ser un contestador.
         senal == EstadoSenal.SIN_SERVICIO -> Finalizada(ResultadoEvento.PENDIENTE)
         senal == EstadoSenal.SOLO_EMERGENCIAS -> Emergencia
         indice + 1 < cantidadContactos -> Llamando(indice + 1)
         else -> Emergencia
     }
+
+    /** Un contacto llamó (la app atiende sola): alguien se enteró. */
+    fun alConfirmar(): Finalizada = Finalizada(ResultadoEvento.LLAMADA_ATENDIDA)
 
     /**
      * Después de intentar abrir el marcador de emergencias. Si no se pudo, el resultado

@@ -49,14 +49,14 @@ data class ProgresoAlerta(
     /** null mientras no se llegó al paso de emergencia; ENVIADO si se abrió el marcador. */
     val emergencia: EstadoAviso? = null,
     val resultado: ResultadoEvento = ResultadoEvento.PENDIENTE,
+    /** El contacto que devolvió la llamada: la única forma segura de saber que alguien se enteró. */
+    val contactoQueConfirmo: ContactoEmergencia? = null,
 ) {
     /** Índice en [llamadas] del contacto al que se está llamando, o null si no hay llamada en curso. */
     val llamadaActual: Int? get() = (paso as? PasoEscalamiento.Llamando)?.indice
 
     val smsEnviados: Int get() = sms.count { it.estado == EstadoAviso.ENVIADO }
     val smsFallidos: List<AvisoContacto> get() = sms.filter { it.estado == EstadoAviso.FALLIDO }
-    val contactoQueAtendio: ContactoEmergencia?
-        get() = llamadas.firstOrNull { it.estado == EstadoAviso.ATENDIDA }?.contacto
 
     /**
      * Contactos que ya se enteraron de algo: les llegó el SMS o les sonó el teléfono.

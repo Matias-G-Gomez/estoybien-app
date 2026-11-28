@@ -39,11 +39,17 @@ class PoliticaDeEscalamientoTest {
         assertEquals(Finalizada(ResultadoEvento.PENDIENTE), politica.despuesDeEnviarSms(EstadoSenal.SIN_SERVICIO))
     }
 
+    /** P-78: puede haber atendido el contestador; solo frena una devolución de llamada. */
     @Test
-    fun `si atiende corta la cascada`() {
+    fun `si parece atendida igual pasa al siguiente contacto`() {
         val paso = politica.despuesDeLlamar(0, ResultadoLlamada.ATENDIDA, cantidadContactos = 3, EstadoSenal.CON_SERVICIO)
 
-        assertEquals(Finalizada(ResultadoEvento.LLAMADA_ATENDIDA), paso)
+        assertEquals(Llamando(1), paso)
+    }
+
+    @Test
+    fun `si un contacto devuelve la llamada termina como atendida`() {
+        assertEquals(Finalizada(ResultadoEvento.LLAMADA_ATENDIDA), politica.alConfirmar())
     }
 
     @Test
