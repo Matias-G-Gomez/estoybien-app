@@ -147,6 +147,7 @@ Nada de la alerta usa internet: los SMS y las llamadas van por la red celular y 
 
 - ✅ **Leer el estado de la señal** para decidir el paso: lectura puntual antes de cada paso (`EstadoSenalRepository.estadoActual()`) y escucha de los cambios (`observarEstado()`, con `TelephonyCallback` en Android 12+ y `PhoneStateListener` antes), que "Pidiendo ayuda" expone como `StateFlow` (P-31). Reintentar los SMS apenas vuelve la señal queda para P-32.
 - ⏳ **SMS pendientes**: se encolan en Room y se envían con WorkManager. Reintentar cada 10 s los primeros 10 min y después cada 1 min hasta 2 h. Además, **reintentar de inmediato cuando la señal vuelve**. Los que salen tarde llevan el sufijo `(enviado con demora, alerta de las HH:mm)` (el texto ya existe: `ConstruirMensajeSms.conDemora`). Hoy se reintenta 3 veces en memoria (P-32).
+- ✅ **SMS antes de la primera llamada**: la cascada espera el 1.er intento de cada SMS (tope 20 s) para que el contacto ya tenga el mensaje cuando le suena el teléfono. Los reintentos de un SMS que falló no demoran las llamadas.
 - ✅ **Ubicación sin bloquear el SMS**: el 1.er SMS espera al GPS como máximo 10 s. Si no llega, sale con "ubicación no disponible" y se manda un **SMS de seguimiento** con la ubicación cuando aparezca, hasta 2 min (P-36). Límite: la búsqueda se corta cuando termina la alerta, para no demorar la pantalla final.
 - ✅ **Sin señal**: "Pidiendo ayuda" muestra "No hay señal de celular. Reintentamos solos. Si podés, acercate a una ventana" (P-31) y la alarma sigue sonando para que alguien cercano escuche.
 - ⏳ **Sin internet** no cambia nada para el usuario; Inicio muestra el banner informativo del handoff (pantalla 08).
@@ -156,7 +157,7 @@ Nada de la alerta usa internet: los SMS y las llamadas van por la red celular y 
 Android no informa si atendieron ni deja escuchar la llamada. En la prueba con un celular real (P-78, Samsung A70) se midieron los tiempos: el contestador de un celular apagado y una persona que atiende rápido **conectan los dos a los 7 s**. No hay forma de distinguirlos.
 
 **Lo que se implementó** (P-13, P-34, rama `fix/p13-calibrar-contestador`):
-1. Una llamada que "parece atendida" **no frena** la cascada: se llama a todos (20 s cada uno, con altavoz) y después se ofrece el 911. `CriterioAtendio` (duración y timbre) queda solo para el historial.
+1. Una llamada que "parece atendida" **no frena** la cascada: se llama a todos (40 s cada uno, con altavoz) y después se ofrece el 911. `CriterioAtendio` (duración y timbre) queda solo para el historial.
 2. La cascada se frena solo si un **contacto llama**: prueba que se enteró. La app **atiende sola** esa llamada; si está en otra, espera a que termine para que no se crucen.
 3. La app sigue atendiendo sola a los contactos 15 min después del final; si llaman en "Nadie confirmó", la pantalla pasa a "Matías se enteró".
 
@@ -173,7 +174,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
 | P-01 | **Spike del 911** en 2 dispositivos reales: `ACTION_CALL` al 911/107, `placeCall` con y sin `ROLE_DIALER`, marcador sobre la pantalla de bloqueo, llamada en modo "solo emergencias", altavoz automático, qué estado de servicio informa el teléfono sin chip y sin señal. Usar un número de prueba en lugar del 911 donde sea posible y **no generar llamadas reales a emergencias** | A | ⏳ |
-| P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | ✅ cada llamada se corta a los 20 s con `endCall` (`ANSWER_PHONE_CALLS`). Probado en Samsung A70: corta bien; con una llamada en espera, Android rechaza la que espera (documentado) |
+| P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | ✅ cada llamada se corta a los 20 s con `endCall` (`ANSWER_PHONE_CALLS`). Probado en Samsung A70: corta bien; con una llamada en espera, Android rechaza la que espera (documentado). Rama `fix/p02-corte-40s`: el corte pasa de 20 s a 40 s desde que marca, porque quien atendía a los 19 s tenía 1 s para hablar |
 | P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | ✅ grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Rama `feature/p03-grabaciones`: grabaciones reales de caídas sobre colchón, sentarse de golpe, caminar y dejar caer el celular. Con ellas se subió el giro mínimo (ver `DECISIONES.md`). El colectivo queda como **trabajo futuro** (ver `LIMITACIONES.md`) |
 
 ### 5.2 Dominio
@@ -247,7 +248,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | El 911 no puede llamarse solo (§3) | Una persona inconsciente sin contactos que atiendan no llega al 911 | Spike P-01; opción B; 2.º SMS (hecho); documentar |
 | Llamadas automáticas falsas al 911 | Uso indebido de un servicio público | Cuenta regresiva, cascada previa, confirmación por "OK", modo prueba sin llamadas, `ACTION_DIAL` (nunca llama solo), nunca probar contra el 911 real |
 | Buzón de voz cuenta como "atendió" | La cascada se corta sin que nadie se entere | ✅ Resuelto: una llamada "atendida" ya no frena la cascada; solo frena que el contacto llame (§4.3) |
-| No se puede cortar una llamada a los 30 s | La cascada demora más | ✅ Resuelto: se corta a los 20 s con `endCall` (P-02), probado en Samsung A70 |
+| No se puede cortar una llamada a los 30 s | La cascada demora más | ✅ Resuelto: se corta con `endCall` (P-02), probado en Samsung A70. Primero a los 20 s; después a los 40 s para que quien atiende pueda hablar |
 | "Fuera de servicio" momentáneo saltea la cascada | Se va al 911 sin llamar a los contactos | Validar en P-01; con P-31 esperar unos segundos a que vuelva la señal antes de decidir |
 | Fabricantes que matan el servicio | La detección se detiene sin aviso | Exclusión de batería, `START_STICKY`, reinicio al encender, aviso en Inicio si el servicio no corre |
 | Umbrales mal calibrados | Falsas alarmas o caídas no detectadas | P-03 (giro mínimo ya calibrado con grabaciones reales), sensibilidad configurable. Las caídas se grabaron con una persona joven sobre un colchón: validar con más casos |

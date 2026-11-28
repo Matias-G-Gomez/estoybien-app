@@ -21,8 +21,21 @@ class CriterioAtendioTest {
     }
 
     @Test
-    fun `si nadie atiende y se corta a los 20 segundos no atendio`() {
-        assertFalse(atendio(conectadaSegundos = 0, totalSegundos = 20))
+    fun `si nadie atiende y se corta a los 40 segundos no atendio`() {
+        assertFalse(atendio(conectadaSegundos = 0, totalSegundos = CriterioAtendio.CORTE_LLAMADA_SEGUNDOS))
+    }
+
+    /** Caso real (28/11): con el corte a los 20 s, atendió a los 19 s y tuvo 1 s para hablar. */
+    @Test
+    fun `con el corte a los 40 segundos quien atiende a los 19 tiene tiempo y cuenta como atendida`() {
+        val total = CriterioAtendio.CORTE_LLAMADA_SEGUNDOS
+        assertTrue(atendio(conectadaSegundos = total - 19, totalSegundos = total))
+    }
+
+    @Test
+    fun `el contestador por no contestar dentro del corte de 40 segundos no cuenta`() {
+        // Sonó 28 s, entró el contestador y grabó 12 s hasta el corte.
+        assertFalse(atendio(conectadaSegundos = 12, totalSegundos = CriterioAtendio.CORTE_LLAMADA_SEGUNDOS))
     }
 
     @Test

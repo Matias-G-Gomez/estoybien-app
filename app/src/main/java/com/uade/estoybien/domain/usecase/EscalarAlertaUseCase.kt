@@ -25,10 +25,12 @@ import com.uade.estoybien.domain.repository.EventosRepository
 import com.uade.estoybien.domain.repository.PerfilRepository
 import com.uade.estoybien.domain.repository.UbicacionRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,15 +49,17 @@ import javax.inject.Inject
  * RF04: ejecuta la escalada y deja todo registrado en el historial.
  *
  * Qué paso sigue lo decide [PoliticaDeEscalamiento] (P-10); acá solo se hace cada paso:
- * - **EnviandoSms**: SMS a todos con mensaje, hora, ubicación y datos médicos. Salen en paralelo
- *   con las llamadas y cada uno se reintenta hasta [MAX_REINTENTOS_SMS] veces (RNF12).
- * - **Llamando**: del contacto 1 al último, 20 s cada uno, aunque alguno parezca atender (puede
+ * - **EnviandoSms**: SMS a todos con mensaje, hora, ubicación y datos médicos, **antes de la primera
+ *   llamada**: la cascada espera el 1.er intento de cada SMS (hasta [ESPERA_SMS_ANTES_DE_LLAMAR_MS]),
+ *   así el contacto ya sabe qué pasó cuando le suena el teléfono. Si un SMS falla, se reintenta
+ *   hasta [MAX_REINTENTOS_SMS] veces (RNF12) en paralelo con las llamadas.
+ * - **Llamando**: del contacto 1 al último, 40 s cada uno, aunque alguno parezca atender (puede
  *   ser un contestador).
  * - **Emergencia** (P-12): 2.º SMS a los contactos y botón "Llamar al 911" en la alerta.
  *
  * En paralelo, si un contacto **llama**, la app atiende sola y la cascada se frena: es la
  * confirmación de que alguien se enteró. Si en ese momento la app está llamando a otro, esa
- * llamada termina primero (a los 20 s) para que no se crucen.
+ * llamada termina primero (a los 40 s) para que no se crucen.
  *
  * Si se cancela con avisos ya hechos, les manda el SMS de falsa alarma (P-15).
  */
@@ -177,13 +181,22 @@ class EscalarAlertaUseCase @Inject constructor(
             paso = when (val actual = paso) {
                 is PasoEscalamiento.Finalizada -> return actual
                 PasoEscalamiento.EnviandoSms -> {
-                    // La llamada no espera a la ubicación; el SMS sí, para incluir el link de mapa.
+                    // El SMS espera la ubicación (hasta 10 s) para incluir el link del mapa, y la
+                    // primera llamada espera al SMS: cuando suena el teléfono, el contacto ya tiene
+                    // el mensaje con qué pasó, dónde y "llamá, la app atiende sola". Los reintentos
+                    // de un SMS que falló no demoran las llamadas.
+                    val primerosIntentos = contactos.map { CompletableDeferred<Unit>() }
                     alcance.launch {
                         val mensaje = construirMensajeSms.construir(perfil, caida.detectadaEn, ubicacion.await())
                         contactos.forEachIndexed { indice, contacto ->
-                            launch { enviarSms(eventoId, indice, contacto, mensaje, actualizar) }
+                            launch {
+                                enviarSms(eventoId, indice, contacto, mensaje, actualizar) {
+                                    primerosIntentos[indice].complete(Unit)
+                                }
+                            }
                         }
                     }
+                    withTimeoutOrNull(ESPERA_SMS_ANTES_DE_LLAMAR_MS) { primerosIntentos.awaitAll() }
                     PoliticaDeEscalamiento.despuesDeEnviarSms(estadoSenalRepository.estadoActual())
                 }
                 is PasoEscalamiento.Llamando -> {
@@ -230,11 +243,15 @@ class EscalarAlertaUseCase @Inject constructor(
         contacto: ContactoEmergencia,
         mensaje: String,
         actualizar: ((ProgresoAlerta) -> ProgresoAlerta) -> Unit,
+        alPrimerIntento: () -> Unit = {},
     ) {
         val intentoId = eventosRepository.registrarIntento(intento(eventoId, contacto, TipoAviso.SMS))
         var reintentos = 0
         while (true) {
-            if (alertasRepository.enviarSms(contacto.telefono, mensaje)) {
+            val enviado = alertasRepository.enviarSms(contacto.telefono, mensaje)
+            // Salió o falló el 1.er intento: la cascada ya puede llamar.
+            alPrimerIntento()
+            if (enviado) {
                 eventosRepository.actualizarIntento(intentoId, EstadoAviso.ENVIADO, reintentos)
                 actualizar { it.copy(sms = it.sms.conEstado(indice, EstadoAviso.ENVIADO, reintentos)) }
                 return
@@ -341,6 +358,12 @@ class EscalarAlertaUseCase @Inject constructor(
     companion object {
         /** Margen después de cada llamada para que llegue el aviso de un contacto que llamó (P-78). */
         const val ESPERA_TRAS_LLAMADA_MS = 2_000L
+
+        /**
+         * Tope que espera la primera llamada al SMS: los 10 s de la ubicación más el envío. Si la
+         * red demora más, se llama igual: la llamada no puede quedar trabada por un SMS.
+         */
+        const val ESPERA_SMS_ANTES_DE_LLAMAR_MS = 20_000L
 
         const val MAX_REINTENTOS_SMS = 3
         const val ESPERA_ENTRE_REINTENTOS_MS = 15_000L

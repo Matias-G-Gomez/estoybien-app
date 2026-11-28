@@ -260,6 +260,52 @@ class EscalarAlertaUseCaseTest {
         assertNull(progresos.last().emergencia)
     }
 
+    // --- SMS antes de la primera llamada ---
+
+    @Test
+    fun `el SMS sale a todos antes de la primera llamada`() = runTest {
+        ubicacion.demoraMs = 5_000
+        alertas.devuelveLaLlamada = "1111"
+
+        ejecutar()
+
+        val primeraLlamada = alertas.orden.indexOf("llamada:1111")
+        assertTrue(primeraLlamada > 0)
+        listOf("1111", "2222", "3333").forEach { telefono ->
+            assertTrue("sms:$telefono antes de llamar", alertas.orden.indexOf("sms:$telefono") in 0 until primeraLlamada)
+        }
+    }
+
+    @Test
+    fun `los reintentos de un SMS que fallo no demoran la primera llamada`() = runTest {
+        alertas.smsFallan += "3333"
+        alertas.llamadaQueNoTermina = "1111"
+
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        runCurrent()
+
+        assertEquals(listOf("1111"), alertas.llamadas)
+        trabajo.cancel()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `si un SMS se demora la primera llamada no espera mas del tope`() = runTest {
+        alertas.smsQueNoTermina = "2222"
+        alertas.llamadaQueNoTermina = "1111"
+
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        advanceTimeBy(EscalarAlertaUseCase.ESPERA_SMS_ANTES_DE_LLAMAR_MS - 1)
+        runCurrent()
+        assertTrue(alertas.llamadas.isEmpty())
+
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(listOf("1111"), alertas.llamadas)
+        trabajo.cancel()
+        advanceUntilIdle()
+    }
+
     // --- Ubicación (P-36) ---
 
     private fun smsDeSeguimiento() = alertas.sms.filter { it.second.startsWith("Ubicación de Rosa") }
@@ -317,7 +363,11 @@ class EscalarAlertaUseCaseTest {
 
         escalar()(caida) { progresos += it }
 
-        assertEquals(EscalarAlertaUseCase.TIMEOUT_UBICACION_MS, testScheduler.currentTime - inicio)
+        // La primera llamada espera al SMS (que espera la ubicación) y el margen tras la llamada.
+        assertEquals(
+            EscalarAlertaUseCase.TIMEOUT_UBICACION_MS + EscalarAlertaUseCase.ESPERA_TRAS_LLAMADA_MS,
+            testScheduler.currentTime - inicio,
+        )
         assertTrue(smsDeSeguimiento().isEmpty())
     }
 
@@ -356,7 +406,11 @@ class EscalarAlertaUseCaseTest {
         var smsDisponible = true
         var marcadorDisponible = true
         var llamadaQueNoTermina: String? = null
+        var smsQueNoTermina: String? = null
         var demoraLlamadaMs = 0L
+
+        /** SMS y llamadas en el orden en que salieron: "sms:1111", "llamada:1111". */
+        val orden = mutableListOf<String>()
 
         /**
          * El contacto con este número llama de vuelta mientras la app lo está llamando. La llamada
@@ -369,11 +423,14 @@ class EscalarAlertaUseCaseTest {
         fun smsA(): List<String> = sms.map { it.first }
 
         override suspend fun enviarSms(telefono: String, mensaje: String): Boolean {
+            orden += "sms:$telefono"
+            if (telefono == smsQueNoTermina) awaitCancellation()
             sms += telefono to mensaje
             return smsDisponible && telefono !in smsFallan
         }
 
         override suspend fun llamar(telefono: String): ResultadoLlamada {
+            orden += "llamada:$telefono"
             llamadas += telefono
             if (telefono == llamadaQueNoTermina) awaitCancellation()
             if (telefono == devuelveLaLlamada) devoluciones.emit(telefono)

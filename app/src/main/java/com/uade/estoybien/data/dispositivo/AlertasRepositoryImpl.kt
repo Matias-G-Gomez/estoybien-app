@@ -54,7 +54,7 @@ import javax.inject.Singleton
  * Telefonía: SMS con SmsManager y llamadas con TelecomManager. Ninguna necesita internet.
  *
  * Android no informa si el otro atendió. Cada llamada sale con el altavoz encendido (P-33) y se
- * corta a los [CriterioAtendio.TOPE_TIMBRE_SEGUNDOS] (P-02). Al terminar se lee su duración en el
+ * corta a los [CriterioAtendio.CORTE_LLAMADA_SEGUNDOS] (P-02). Al terminar se lee su duración en el
  * registro de llamadas y [CriterioAtendio] decide, con la duración y el tiempo que sonó, si atendió
  * una persona o un contestador.
  */
@@ -147,9 +147,9 @@ class AlertasRepositoryImpl @Inject constructor(
                 delay(TIMEOUT_INICIO_LLAMADA_MS)
                 if (!descolgada.get()) fin.cancel()
             }
-            // P-02: al tope se corta, suene o haya atendido el contestador.
+            // P-02: al tope se corta, suene, haya atendido una persona o el contestador.
             val corte = launch {
-                delay(CriterioAtendio.TOPE_TIMBRE_SEGUNDOS * 1_000)
+                delay(CriterioAtendio.CORTE_LLAMADA_SEGUNDOS * 1_000)
                 cortarLlamada()
             }
             val terminada = withTimeoutOrNull(TIMEOUT_LLAMADA_MS) {
@@ -207,7 +207,7 @@ class AlertasRepositoryImpl @Inject constructor(
      * app **atiende sola**.
      *
      * - Si el celular está en otra llamada (por ejemplo, la cascada sonando en un contestador), no
-     *   la atiende enseguida: espera a que esa termine (la app la corta a los 20 s). Así las dos
+     *   la atiende enseguida: espera a que esa termine (la app la corta a los 40 s). Así las dos
      *   llamadas no se cruzan. En la prueba con un Samsung A70, cortar la propia y atender la nueva
      *   a la vez no anduvo: Android, al cortar, rechaza la llamada que está sonando.
      * - Pide el altavoz, pero en una llamada que entra el audio lo maneja la app de teléfono de la
@@ -382,8 +382,11 @@ class AlertasRepositoryImpl @Inject constructor(
     private companion object {
         const val TAG = "AlertasRepository"
         const val ACCION_SMS_ENVIADO = "com.uade.estoybien.SMS_ENVIADO"
-        /** Cuánto se espera a que termine otra llamada antes de atender la del contacto. */
-        const val SEGUNDOS_ESPERA_LIBRE = 25
+        /**
+         * Cuánto se espera a que termine otra llamada antes de atender la del contacto: lo que
+         * dura una llamada de la cascada, más un margen.
+         */
+        val SEGUNDOS_ESPERA_LIBRE = (CriterioAtendio.CORTE_LLAMADA_SEGUNDOS + 5).toInt()
         const val TIMEOUT_SMS_MS = 60_000L
         const val TIMEOUT_INICIO_LLAMADA_MS = 20_000L
         /** Tope para una llamada (timbre + conversación) antes de darla por terminada. */
