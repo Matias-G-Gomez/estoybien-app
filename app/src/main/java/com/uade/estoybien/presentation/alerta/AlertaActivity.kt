@@ -55,13 +55,18 @@ class AlertaActivity : ComponentActivity() {
                         sinSenal = sinSenal,
                         onCancelar = viewModel::cancelarAvisos,
                         onLlamarEmergencias = {
+                            // Primero se frena la cascada, así el 911 no queda en espera.
+                            viewModel.llamarAEmergencias()
                             abrirMarcador(actual.progreso?.numeroEmergencia?.numero ?: numeroEmergencia.numero)
                         },
                     )
                     is EstadoAlerta.Finalizada -> AlertaFinalizadaScreen(
                         estado = actual,
                         numeroEmergencia = numeroEmergencia,
-                        onLlamarEmergencias = { abrirMarcador(numeroEmergencia.numero) },
+                        onLlamarEmergencias = {
+                            viewModel.llamarAEmergencias()
+                            abrirMarcador(numeroEmergencia.numero)
+                        },
                         // Al cerrar, el estado pasa a Inactiva y se vuelve al inicio.
                         onVolver = viewModel::cerrar,
                     )

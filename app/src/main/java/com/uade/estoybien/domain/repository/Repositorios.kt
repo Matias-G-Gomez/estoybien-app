@@ -91,6 +91,15 @@ interface AlertasRepository {
      * llamada, espera a que termine para que no se crucen. Las llamadas de otros números suenan normal.
      */
     fun atenderLlamadasDe(telefonos: List<String>): Flow<String>
+
+    /** true si el celular ya está en una llamada (por ejemplo, la persona hablando con el 911). */
+    fun hayLlamadaEnCurso(): Boolean = false
+
+    /**
+     * Corta la llamada que la app le está haciendo a un contacto, si hay una. Nunca corta otra:
+     * ni la de un contacto que llamó ni la que hizo la persona.
+     */
+    fun cortarLlamadaDeLaCascada() = Unit
 }
 
 /** Estado de la red celular para decidir el siguiente paso de la escalada. */

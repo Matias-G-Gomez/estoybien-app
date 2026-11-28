@@ -1,5 +1,6 @@
 package com.uade.estoybien.domain.usecase
 
+import com.uade.estoybien.domain.alerta.FrenoCascada
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.Ajustes
 import com.uade.estoybien.domain.model.ContactoEmergencia
@@ -23,6 +24,7 @@ import com.uade.estoybien.domain.repository.EstadoSenalRepository
 import com.uade.estoybien.domain.repository.EventosRepository
 import com.uade.estoybien.domain.repository.PerfilRepository
 import com.uade.estoybien.domain.repository.UbicacionRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -66,6 +68,9 @@ class EscalarAlertaUseCaseTest {
     private val senal = FakeSenal()
     private val ubicacion = FakeUbicacion()
     private val progresos = mutableListOf<ProgresoAlerta>()
+
+    /** Sin confirmación se llama dos veces a todos, en orden. */
+    private val dosVueltas = listOf("1111", "2222", "3333", "1111", "2222", "3333")
 
     private fun escalar(
         contactos: List<ContactoEmergencia> = listOf(juan, ana, luis),
@@ -130,7 +135,7 @@ class EscalarAlertaUseCaseTest {
         assertEquals(ResultadoEvento.ATENDIO_SIN_CONFIRMAR, resultado)
         assertEquals(ResultadoEvento.ATENDIO_SIN_CONFIRMAR, eventos.resultado)
         assertEquals(listOf(juan), progresos.last().atendieron)
-        assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
+        assertEquals(dosVueltas, alertas.llamadas)
         assertEquals(listOf("911"), alertas.marcador)
         assertNull(progresos.last().contactoQueConfirmo)
     }
@@ -140,7 +145,7 @@ class EscalarAlertaUseCaseTest {
         val resultado = ejecutar()
 
         assertEquals(ResultadoEvento.EMERGENCIAS, resultado)
-        assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
+        assertEquals(dosVueltas, alertas.llamadas)
         assertEquals(listOf("911"), alertas.marcador)
         val segundos = alertas.sms.filter { it.second.contains("nadie nos devolvió la llamada") }
         assertEquals(setOf("1111", "2222", "3333"), segundos.map { it.first }.toSet())
@@ -260,7 +265,98 @@ class EscalarAlertaUseCaseTest {
         assertNull(progresos.last().emergencia)
     }
 
+    // --- Dos vueltas ---
+
+    @Test
+    fun `sin confirmacion hace una pausa de 20 s y llama otra vez a todos`() = runTest {
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        // Vuelta 1: 3 llamadas instantáneas con 2 s de margen después de cada una.
+        advanceTimeBy(3 * EscalarAlertaUseCase.ESPERA_TRAS_LLAMADA_MS + 1)
+        runCurrent()
+        assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
+        assertEquals(listOf("911"), alertas.marcador)
+        assertTrue(progresos.last().esperandoVuelta)
+
+        advanceTimeBy(EscalarAlertaUseCase.PAUSA_ENTRE_VUELTAS_MS)
+        runCurrent()
+        assertEquals(4, alertas.llamadas.size)
+        assertEquals(2, progresos.last().vueltaActual)
+
+        advanceUntilIdle()
+        assertEquals(dosVueltas, alertas.llamadas)
+        assertEquals(ResultadoEvento.EMERGENCIAS, eventos.resultado)
+        trabajo.join()
+    }
+
+    @Test
+    fun `si un contacto llama durante la pausa no hay segunda vuelta`() = runTest {
+        alertas.devuelveLaLlamada = "3333"
+        alertas.demoraDevolucionMs = 10_000
+        alertas.alcanceDevoluciones = this
+
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.LLAMADA_ATENDIDA, resultado)
+        assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
+        assertEquals(luis, progresos.last().contactoQueConfirmo)
+    }
+
+    @Test
+    fun `si la persona toca llamar al 911 no hay segunda vuelta`() = runTest {
+        val freno = FrenoCascada()
+        val trabajo = launch { escalar()(caida, freno) { progresos += it } }
+        advanceTimeBy(3 * EscalarAlertaUseCase.ESPERA_TRAS_LLAMADA_MS + 1)
+        runCurrent()
+        freno.frenar()
+
+        advanceUntilIdle()
+        trabajo.join()
+
+        assertEquals(listOf("1111", "2222", "3333"), alertas.llamadas)
+        assertEquals(ResultadoEvento.EMERGENCIAS, eventos.resultado)
+    }
+
+    @Test
+    fun `si la persona ya esta en una llamada no se llama a nadie mas`() = runTest {
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        runCurrent()
+        // Terminó la llamada al primer contacto y la persona llamó a alguien (por ejemplo, al 911).
+        assertEquals(listOf("1111"), alertas.llamadas)
+        alertas.enLlamada = true
+
+        advanceUntilIdle()
+        trabajo.join()
+
+        assertEquals(listOf("1111"), alertas.llamadas)
+        assertEquals(listOf("911"), alertas.marcador)
+    }
+
+    @Test
+    fun `si atendio en la primera vuelta no se pierde aunque no atienda en la segunda`() = runTest {
+        alertas.respuestasPorVuelta["1111"] = mutableListOf(ResultadoLlamada.ATENDIDA, ResultadoLlamada.NO_ATENDIDA)
+
+        val resultado = ejecutar()
+
+        assertEquals(ResultadoEvento.ATENDIO_SIN_CONFIRMAR, resultado)
+        assertEquals(listOf(juan), progresos.last().atendieron)
+    }
+
     // --- SMS antes de la primera llamada ---
+
+    @Test
+    fun `la primera llamada sale a los 5 s como maximo aunque no haya ubicacion`() = runTest {
+        ubicacion.demoraMs = 60_000
+        alertas.llamadaQueNoTermina = "1111"
+
+        val trabajo = launch { escalar()(caida) { progresos += it } }
+        advanceTimeBy(5_000)
+        runCurrent()
+
+        assertEquals(listOf("1111"), alertas.llamadas)
+        assertEquals(3, alertas.sms.size)
+        trabajo.cancel()
+        advanceUntilIdle()
+    }
 
     @Test
     fun `el SMS sale a todos antes de la primera llamada`() = runTest {
@@ -290,12 +386,12 @@ class EscalarAlertaUseCaseTest {
     }
 
     @Test
-    fun `si un SMS se demora la primera llamada no espera mas del tope`() = runTest {
+    fun `si un SMS se demora la primera llamada no espera mas del margen`() = runTest {
         alertas.smsQueNoTermina = "2222"
         alertas.llamadaQueNoTermina = "1111"
 
         val trabajo = launch { escalar()(caida) { progresos += it } }
-        advanceTimeBy(EscalarAlertaUseCase.ESPERA_SMS_ANTES_DE_LLAMAR_MS - 1)
+        advanceTimeBy(EscalarAlertaUseCase.MARGEN_ENVIO_SMS_MS - 1)
         runCurrent()
         assertTrue(alertas.llamadas.isEmpty())
 
@@ -313,7 +409,7 @@ class EscalarAlertaUseCaseTest {
     @Test
     fun `si la ubicacion llega a tiempo va en el primer SMS y no hay seguimiento`() = runTest {
         ubicacion.ubicacion = Ubicacion(-34.6037, -58.3816)
-        ubicacion.demoraMs = 9_000
+        ubicacion.demoraMs = 3_000
         alertas.devuelveLaLlamada = "1111"
 
         escalar()(caida) { progresos += it }
@@ -323,13 +419,13 @@ class EscalarAlertaUseCaseTest {
     }
 
     @Test
-    fun `el primer SMS no espera mas de 10 s a la ubicacion`() = runTest {
+    fun `el primer SMS no espera mas de 4 s a la ubicacion`() = runTest {
         ubicacion.ubicacion = Ubicacion(-34.6037, -58.3816)
         ubicacion.demoraMs = 60_000
         alertas.llamadaQueNoTermina = "1111"
 
         val trabajo = launch { escalar()(caida) { progresos += it } }
-        advanceTimeBy(9_999)
+        advanceTimeBy(EscalarAlertaUseCase.TIMEOUT_UBICACION_MS - 1)
         runCurrent()
         assertTrue(alertas.sms.isEmpty())
 
@@ -402,11 +498,17 @@ class EscalarAlertaUseCaseTest {
         val llamadas = mutableListOf<String>()
         val marcador = mutableListOf<String>()
         val respuestas = mutableMapOf<String, ResultadoLlamada>()
+        /** Respuesta de cada vuelta, en orden; tiene prioridad sobre [respuestas]. */
+        val respuestasPorVuelta = mutableMapOf<String, MutableList<ResultadoLlamada>>()
+        var demoraDevolucionMs = 0L
+        var alcanceDevoluciones: CoroutineScope? = null
         val smsFallan = mutableSetOf<String>()
         var smsDisponible = true
         var marcadorDisponible = true
         var llamadaQueNoTermina: String? = null
         var smsQueNoTermina: String? = null
+        var enLlamada = false
+        var cortesDeLaCascada = 0
         var demoraLlamadaMs = 0L
 
         /** SMS y llamadas en el orden en que salieron: "sms:1111", "llamada:1111". */
@@ -433,8 +535,19 @@ class EscalarAlertaUseCaseTest {
             orden += "llamada:$telefono"
             llamadas += telefono
             if (telefono == llamadaQueNoTermina) awaitCancellation()
-            if (telefono == devuelveLaLlamada) devoluciones.emit(telefono)
+            if (telefono == devuelveLaLlamada) {
+                if (demoraDevolucionMs == 0L) {
+                    devoluciones.emit(telefono)
+                } else {
+                    // Llama un rato después de que terminó la llamada de la app (en la pausa).
+                    alcanceDevoluciones?.launch {
+                        delay(demoraDevolucionMs)
+                        devoluciones.emit(telefono)
+                    }
+                }
+            }
             delay(demoraLlamadaMs)
+            respuestasPorVuelta[telefono]?.let { if (it.isNotEmpty()) return it.removeAt(0) }
             return respuestas[telefono] ?: ResultadoLlamada.NO_ATENDIDA
         }
 
@@ -445,6 +558,12 @@ class EscalarAlertaUseCaseTest {
 
         override fun atenderLlamadasDe(telefonos: List<String>): Flow<String> =
             devoluciones.filter { it in telefonos }
+
+        override fun hayLlamadaEnCurso(): Boolean = enLlamada
+
+        override fun cortarLlamadaDeLaCascada() {
+            cortesDeLaCascada++
+        }
     }
 
     private class FakeEventos : EventosRepository {

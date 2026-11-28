@@ -3,6 +3,7 @@ package com.uade.estoybien.domain.alerta
 import com.uade.estoybien.domain.model.EstadoSenal
 import com.uade.estoybien.domain.model.PasoEscalamiento.Emergencia
 import com.uade.estoybien.domain.model.PasoEscalamiento.EnviandoSms
+import com.uade.estoybien.domain.model.PasoEscalamiento.EsperandoVuelta
 import com.uade.estoybien.domain.model.PasoEscalamiento.Finalizada
 import com.uade.estoybien.domain.model.PasoEscalamiento.Llamando
 import com.uade.estoybien.domain.model.ResultadoEvento
@@ -87,9 +88,53 @@ class PoliticaDeEscalamientoTest {
         assertEquals(Finalizada(ResultadoEvento.PENDIENTE), paso)
     }
 
+    // --- Dos vueltas ---
+
     @Test
-    fun `despues de abrir el marcador termina como emergencias`() {
-        assertEquals(Finalizada(ResultadoEvento.EMERGENCIAS), politica.despuesDeEmergencia(abrioMarcador = true, cantidadContactos = 2))
+    fun `despues de ofrecer el 911 hace una pausa y vuelve a llamar`() {
+        assertEquals(EsperandoVuelta(2), politica.despuesDeEmergencia(abrioMarcador = true, cantidadContactos = 2))
+        assertEquals(Llamando(0, vuelta = 2), politica.despuesDeEsperar(vuelta = 2, EstadoSenal.CON_SERVICIO))
+    }
+
+    @Test
+    fun `en la segunda vuelta sigue en orden y despues del ultimo termina`() {
+        assertEquals(Llamando(1, vuelta = 2), politica.despuesDeLlamar(0, ResultadoLlamada.NO_ATENDIDA, 3, EstadoSenal.CON_SERVICIO, vuelta = 2))
+        assertEquals(
+            Finalizada(ResultadoEvento.EMERGENCIAS),
+            politica.despuesDeLlamar(2, ResultadoLlamada.NO_ATENDIDA, 3, EstadoSenal.CON_SERVICIO, vuelta = 2),
+        )
+    }
+
+    @Test
+    fun `si la persona toco llamar al 911 no hay segunda vuelta`() {
+        assertEquals(
+            Finalizada(ResultadoEvento.EMERGENCIAS),
+            politica.despuesDeEmergencia(abrioMarcador = true, cantidadContactos = 2, frenada = true),
+        )
+    }
+
+    @Test
+    fun `si la persona ya esta en una llamada no se llama a nadie mas`() {
+        assertEquals(Emergencia, politica.sinLlamarMas(vuelta = 1))
+        assertEquals(Finalizada(ResultadoEvento.EMERGENCIAS), politica.sinLlamarMas(vuelta = 2))
+    }
+
+    @Test
+    fun `sin contactos o sin servicio no hay segunda vuelta`() {
+        assertEquals(Finalizada(ResultadoEvento.EMERGENCIAS), politica.despuesDeEmergencia(abrioMarcador = true, cantidadContactos = 0))
+        assertEquals(
+            Finalizada(ResultadoEvento.EMERGENCIAS),
+            politica.despuesDeEmergencia(abrioMarcador = true, cantidadContactos = 2, senal = EstadoSenal.SOLO_EMERGENCIAS),
+        )
+        assertEquals(Finalizada(ResultadoEvento.EMERGENCIAS), politica.despuesDeEsperar(vuelta = 2, EstadoSenal.SIN_SERVICIO))
+    }
+
+    @Test
+    fun `si se pierde la senal en la segunda vuelta termina en emergencias`() {
+        assertEquals(
+            Finalizada(ResultadoEvento.EMERGENCIAS),
+            politica.despuesDeLlamar(0, ResultadoLlamada.FALLIDA, 3, EstadoSenal.SIN_SERVICIO, vuelta = 2),
+        )
     }
 
     @Test

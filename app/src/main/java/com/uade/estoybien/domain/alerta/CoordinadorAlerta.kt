@@ -47,12 +47,17 @@ class CoordinadorAlerta(
     /** Atiende sola las llamadas de los contactos después de la escalada (ver [atenderLlamadas]). */
     private var devoluciones: Job? = null
 
+    /** De la alerta en curso: se activa cuando la persona toca "Llamar al 911". */
+    @Volatile
+    private var freno = FrenoCascada()
+
     /** Empieza una alerta. Devuelve false si ya hay una en curso. */
     fun iniciar(caida: PosibleCaida): Boolean = synchronized(lock) {
         if (_estado.value.enCurso) return false
         devoluciones?.cancel()
         val respuesta = CompletableDeferred<RespuestaAlerta>()
         respuestaPendiente = respuesta
+        freno = FrenoCascada()
         _estado.value = EstadoAlerta.Confirmando(caida, SEGUNDOS_INICIALES, SEGUNDOS_INICIALES)
         trabajo = scope.launch { ejecutar(caida, respuesta) }
         true
@@ -77,6 +82,16 @@ class CoordinadorAlerta(
                 progreso = actual.progreso,
             )
         }
+    }
+
+    /**
+     * La persona tocó "Llamar al 911": la cascada no llama a nadie más y se corta la llamada que la
+     * app le esté haciendo a un contacto, para que la de emergencias no quede en espera. No es una
+     * cancelación: no sale el SMS de falsa alarma y los contactos pueden seguir llamando.
+     */
+    fun llamarAEmergencias() {
+        freno.frenar()
+        alertasRepository.cortarLlamadaDeLaCascada()
     }
 
     /** Vuelve a [EstadoAlerta.Inactiva] después de mostrar el resumen. */
@@ -119,7 +134,7 @@ class CoordinadorAlerta(
         }
 
         _estado.value = EstadoAlerta.Avisando(caida, respuesta, progreso = null)
-        val resultado = resolverAlerta(caida, respuesta) { progreso ->
+        val resultado = resolverAlerta(caida, respuesta, freno) { progreso ->
             _estado.update { actual ->
                 if (actual is EstadoAlerta.Avisando) actual.copy(progreso = progreso) else actual
             }

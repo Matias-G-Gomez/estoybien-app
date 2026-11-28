@@ -63,6 +63,9 @@ class AlertasRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : AlertasRepository {
 
+    /** true mientras la app le está haciendo una llamada a un contacto (la cascada). */
+    private val llamadaDeLaCascada = AtomicBoolean(false)
+
     override suspend fun enviarSms(telefono: String, mensaje: String): Boolean {
         if (!Permisos.concedido(context, Manifest.permission.SEND_SMS)) return false
 
@@ -119,52 +122,62 @@ class AlertasRepositoryImpl @Inject constructor(
         if (!Permisos.todosConcedidos(context, necesarios)) return ResultadoLlamada.FALLIDA
 
         val inicio = System.currentTimeMillis()
-        val finMs = coroutineScope {
-            val descolgada = AtomicBoolean(false)
-            // Se escucha antes de llamar para no perder el paso a "descolgado".
-            val fin = async {
-                estadosDeLlamada().first { estado ->
-                    if (estado == TelephonyManager.CALL_STATE_OFFHOOK) descolgada.set(true)
-                    descolgada.get() && estado == TelephonyManager.CALL_STATE_IDLE
+        llamadaDeLaCascada.set(true)
+        val finMs: Long? = try {
+            coroutineScope {
+                val descolgada = AtomicBoolean(false)
+                // Se escucha antes de llamar para no perder el paso a "descolgado".
+                val fin = async {
+                    estadosDeLlamada().first { estado ->
+                        if (estado == TelephonyManager.CALL_STATE_OFFHOOK) descolgada.set(true)
+                        descolgada.get() && estado == TelephonyManager.CALL_STATE_IDLE
+                    }
+                    System.currentTimeMillis()
                 }
-                System.currentTimeMillis()
-            }
-            try {
-                // TelecomManager.placeCall funciona aunque la app esté en segundo plano,
-                // a diferencia de abrir un Intent ACTION_CALL. P-33: arranca con el altavoz,
-                // porque el celular puede haber quedado lejos de la persona.
-                val extras = Bundle().apply {
-                    putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
-                }
-                context.getSystemService(TelecomManager::class.java)
-                    .placeCall(Uri.fromParts("tel", telefono, null), extras)
-            } catch (e: SecurityException) {
-                fin.cancel()
-                return@coroutineScope null
-            }
-            // Si la llamada ni siquiera arranca, no tiene sentido esperar.
-            val vigilante = launch {
-                delay(TIMEOUT_INICIO_LLAMADA_MS)
-                if (!descolgada.get()) fin.cancel()
-            }
-            // P-02: al tope se corta, suene, haya atendido una persona o el contestador.
-            val corte = launch {
-                delay(CriterioAtendio.CORTE_LLAMADA_SEGUNDOS * 1_000)
-                cortarLlamada()
-            }
-            val terminada = withTimeoutOrNull(TIMEOUT_LLAMADA_MS) {
                 try {
-                    fin.await()
-                } catch (e: CancellationException) {
-                    ensureActive()
-                    null
+                    // TelecomManager.placeCall funciona aunque la app esté en segundo plano,
+                    // a diferencia de abrir un Intent ACTION_CALL. P-33: arranca con el altavoz,
+                    // porque el celular puede haber quedado lejos de la persona.
+                    val extras = Bundle().apply {
+                        putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true)
+                    }
+                    context.getSystemService(TelecomManager::class.java)
+                        .placeCall(Uri.fromParts("tel", telefono, null), extras)
+                } catch (e: SecurityException) {
+                    fin.cancel()
+                    return@coroutineScope null
                 }
+                // Si la llamada ni siquiera arranca, no tiene sentido esperar.
+                val vigilante = launch {
+                    delay(TIMEOUT_INICIO_LLAMADA_MS)
+                    if (!descolgada.get()) fin.cancel()
+                }
+                // P-02: al tope se corta, suene, haya atendido una persona o el contestador.
+                val corte = launch {
+                    delay(CriterioAtendio.CORTE_LLAMADA_SEGUNDOS * 1_000)
+                    cortarLlamada()
+                }
+                val terminada = withTimeoutOrNull(TIMEOUT_LLAMADA_MS) {
+                    try {
+                        fin.await()
+                    } catch (e: CancellationException) {
+                        ensureActive()
+                        null
+                    }
+                }
+                vigilante.cancel()
+                corte.cancel()
+                fin.cancel()
+                terminada
             }
-            vigilante.cancel()
-            corte.cancel()
-            fin.cancel()
-            terminada
-        } ?: return ResultadoLlamada.FALLIDA
+        } catch (e: CancellationException) {
+            // "Ya estoy bien" durante la llamada: se corta, no queda abierta con el altavoz.
+            cortarLlamada()
+            throw e
+        } finally {
+            llamadaDeLaCascada.set(false)
+        }
+        if (finMs == null) return ResultadoLlamada.FALLIDA
 
         val duracion = leerDuracionUltimaLlamada(desde = inicio) ?: return ResultadoLlamada.NO_ATENDIDA
         val total = (finMs - inicio) / 1_000
@@ -172,6 +185,19 @@ class AlertasRepositoryImpl @Inject constructor(
         // Para calibrar CriterioAtendio con llamadas reales (filtrar Logcat por "AlertasRepository").
         Log.i(TAG, "Llamada: total=${total}s, conectada=${duracion}s, sonó=${total - duracion}s, atendió=$atendio")
         return if (atendio) ResultadoLlamada.ATENDIDA else ResultadoLlamada.NO_ATENDIDA
+    }
+
+    /** La persona tocó "Llamar al 911": se corta la llamada de la cascada, si hay una. */
+    override fun cortarLlamadaDeLaCascada() {
+        if (llamadaDeLaCascada.get()) cortarLlamada()
+    }
+
+    /** Sin permiso para leer el estado del teléfono se asume que no: la cascada sigue como antes. */
+    override fun hayLlamadaEnCurso(): Boolean = try {
+        @Suppress("DEPRECATION")
+        context.getSystemService(TelephonyManager::class.java).callState != TelephonyManager.CALL_STATE_IDLE
+    } catch (e: SecurityException) {
+        false
     }
 
     /**

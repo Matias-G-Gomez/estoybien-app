@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -93,6 +94,14 @@ class InicioViewModel @Inject constructor(
             avisoSmsFallido = avisoSmsFallido(eventos, ajustes.avisoSmsFallidoVisto),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InicioUiState.Cargando)
+
+    /**
+     * Hay una alerta en curso. Si la persona vuelve a la app (por ejemplo, desde la pantalla de una
+     * llamada de la cascada), Inicio ofrece volver a la alerta, donde están "Ya estoy bien" y el 911.
+     */
+    val alertaEnCurso: StateFlow<Boolean> = coordinadorAlerta.estado
+        .map { it.enCurso }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _eventos = Channel<EventoInicio>(Channel.BUFFERED)
     val eventos: Flow<EventoInicio> = _eventos.receiveAsFlow()

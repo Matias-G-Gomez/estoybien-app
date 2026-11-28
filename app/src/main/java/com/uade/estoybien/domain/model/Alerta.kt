@@ -15,15 +15,22 @@ enum class EstadoSenal {
 }
 
 /**
- * Pasos de la escalada (P-10): `EnviandoSms → Llamando(contacto) → Emergencia → Finalizada`.
+ * Pasos de la escalada (P-10):
+ * `EnviandoSms → Llamando(contacto, vuelta 1) → Emergencia → EsperandoVuelta → Llamando(contacto, vuelta 2) → Finalizada`.
  * Qué paso sigue lo decide [com.uade.estoybien.domain.alerta.PoliticaDeEscalamiento].
  */
 sealed interface PasoEscalamiento {
     /** Se lanzan los SMS a todos los contactos; salen en paralelo con las llamadas. */
     data object EnviandoSms : PasoEscalamiento
 
-    /** [indice] es la posición del contacto en la cascada, empezando en 0. */
-    data class Llamando(val indice: Int) : PasoEscalamiento
+    /** [indice] es la posición del contacto en la cascada, empezando en 0; [vuelta], 1 o 2. */
+    data class Llamando(val indice: Int, val vuelta: Int = 1) : PasoEscalamiento
+
+    /**
+     * Pausa entre vueltas: sin llamadas en curso, la persona ve "Ya estoy bien" y "Llamar al 911",
+     * y un contacto puede devolver la llamada con la línea libre. Después empieza [vuelta].
+     */
+    data class EsperandoVuelta(val vuelta: Int) : PasoEscalamiento
 
     /** 2.º SMS a los contactos y marcador con el 911 / 107 cargado (P-12). */
     data object Emergencia : PasoEscalamiento
@@ -54,6 +61,16 @@ data class ProgresoAlerta(
 ) {
     /** Índice en [llamadas] del contacto al que se está llamando, o null si no hay llamada en curso. */
     val llamadaActual: Int? get() = (paso as? PasoEscalamiento.Llamando)?.indice
+
+    /** Vuelta de llamadas en curso (1 o 2). */
+    val vueltaActual: Int
+        get() = when (val actual = paso) {
+            is PasoEscalamiento.Llamando -> actual.vuelta
+            is PasoEscalamiento.EsperandoVuelta -> actual.vuelta
+            else -> 1
+        }
+
+    val esperandoVuelta: Boolean get() = paso is PasoEscalamiento.EsperandoVuelta
 
     val smsEnviados: Int get() = sms.count { it.estado == EstadoAviso.ENVIADO }
 
