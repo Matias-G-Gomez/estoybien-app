@@ -79,7 +79,10 @@ fun EventoCaida.textoResultado(): String = if (esPrueba) "Prueba" else resultado
 /** Qué disparó la alerta (P-16): la persona con "Pedir ayuda" o el detector. */
 fun EventoCaida.textoOrigen(): String = when (origen) {
     OrigenAlerta.MANUAL -> "Pediste ayuda"
-    OrigenAlerta.AUTOMATICA -> "Actividad: ${actividadDetectada.texto()}"
+    OrigenAlerta.AUTOMATICA -> when (actividadDetectada) {
+        Actividad.DESCONOCIDA -> "Caída detectada"
+        else -> "Caída detectada (${actividadDetectada.texto().lowercase()})"
+    }
 }
 
 fun EstadoAviso.texto(): String = when (this) {

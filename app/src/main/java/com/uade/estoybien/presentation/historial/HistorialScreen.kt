@@ -1,6 +1,9 @@
 package com.uade.estoybien.presentation.historial
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
@@ -37,7 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,10 +59,11 @@ import com.uade.estoybien.domain.model.TipoAviso
 import com.uade.estoybien.presentation.componentes.Cargando
 import com.uade.estoybien.presentation.componentes.EstadoVacio
 import com.uade.estoybien.presentation.componentes.formatear
+import com.uade.estoybien.presentation.componentes.texto
 import com.uade.estoybien.presentation.componentes.textoOrigen
 import com.uade.estoybien.presentation.componentes.textoResultado
-import com.uade.estoybien.presentation.componentes.texto
 import com.uade.estoybien.presentation.theme.Medidas
+import java.time.LocalDate
 
 /**
  * P-58: Historial de eventos (RF04), "Avisos anteriores" en el diseño (pantalla 14).
@@ -104,8 +112,12 @@ fun HistorialScreen(
                             alertasReales = actual.alertasReales,
                         )
                     }
-                    items(actual.eventos, key = { it.id }) { evento ->
-                        TarjetaEvento(evento = evento, onClick = { onVerEvento(evento.id) })
+                    val hoy = LocalDate.now()
+                    actual.eventos.agruparPorDia().forEach { (dia, eventosDelDia) ->
+                        item(key = "dia-$dia") { TituloDia(tituloDia(dia, hoy)) }
+                        items(eventosDelDia, key = { it.id }) { evento ->
+                            TarjetaEvento(evento = evento, onClick = { onVerEvento(evento.id) })
+                        }
                     }
                     item { Spacer(Modifier.height(16.dp)) }
                 }
@@ -138,109 +150,124 @@ private fun ResumenHistorial(
 private fun plural(cantidad: Int, singular: String, plural: String): String =
     if (cantidad == 1) "1 $singular" else "$cantidad $plural"
 
+/** Encabezado de cada día: "Hoy", "Ayer", "Sábado 28 de noviembre". */
+@Composable
+private fun TituloDia(texto: String) {
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .padding(top = 12.dp)
+            .semantics { heading() },
+    )
+}
+
+/**
+ * Un aviso del historial. El resultado va como título (puede ocupar dos renglones sin
+ * empujar nada), la hora a la derecha y el resto en una sola línea de detalle.
+ * El círculo de color repite el resultado con un ícono, no solo con color.
+ */
 @Composable
 private fun TarjetaEvento(
     evento: EventoCaida,
     onClick: () -> Unit,
 ) {
+    val colores = MaterialTheme.colorScheme
+    val estilo = estiloResultado(evento)
+    val hora = evento.fechaHora.hora()
+
     Card(
         onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = colores.surface),
+        border = BorderStroke(1.dp, colores.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = "Evento del ${evento.fechaHora.formatear()}, resultado: ${evento.textoResultado()}" },
+            .semantics(mergeDescendants = true) {
+                contentDescription = "${evento.textoResultado()}, a las $hora. " +
+                    "${evento.detalleCorto(evento.textoOrigen())}. Tocá para ver el detalle."
+            },
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(estilo.fondo),
             ) {
-                Text(
-                    evento.fechaHora.formatear(),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                ChipResultado(evento)
+                Icon(estilo.icono, contentDescription = null, tint = estilo.texto, modifier = Modifier.size(22.dp))
             }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        evento.textoResultado(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (estilo.atencion) colores.error else colores.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        hora,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colores.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    evento.textoOrigen(),
+                    evento.detalleCorto(evento.textoOrigen()),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colores.onSurfaceVariant,
                 )
-            }
-            if (evento.ubicacion != null) {
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Ubicación disponible",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (evento.intentos.isNotEmpty()) {
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Phone,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "${evento.intentos.size} intentos de aviso",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
     }
 }
 
+/** Colores e ícono de cada resultado; [atencion] marca lo que puede haber necesitado ayuda. */
+private data class EstiloResultado(
+    val fondo: Color,
+    val texto: Color,
+    val icono: ImageVector,
+    val atencion: Boolean = false,
+)
+
 /**
- * Chip con el resultado. Usa colores del tema (funcionan en modo claro y oscuro, P-50):
+ * Usa colores del tema (funcionan en modo claro y oscuro, P-50):
  * verde para lo que terminó bien y rojo solo para lo que puede necesitar atención.
  * Las pruebas (P-20) van en gris: no avisaron a nadie.
  */
 @Composable
-private fun ChipResultado(evento: EventoCaida) {
+private fun estiloResultado(evento: EventoCaida): EstiloResultado {
     val colores = MaterialTheme.colorScheme
-    val (colorFondo, colorTexto, icono) = if (evento.esPrueba) {
-        Triple(colores.surfaceVariant, colores.onSurfaceVariant, Icons.Default.Info)
-    } else when (evento.resultado) {
+    if (evento.esPrueba) return EstiloResultado(colores.surfaceVariant, colores.onSurfaceVariant, Icons.Default.Info)
+    return when (evento.resultado) {
         ResultadoEvento.FALSA_ALARMA, ResultadoEvento.CANCELADA ->
-            Triple(colores.secondaryContainer, colores.onSecondaryContainer, Icons.Default.CheckCircle)
+            EstiloResultado(colores.secondaryContainer, colores.onSecondaryContainer, Icons.Default.CheckCircle)
         ResultadoEvento.LLAMADA_ATENDIDA, ResultadoEvento.SMS_ENVIADO ->
-            Triple(colores.primaryContainer, colores.onPrimaryContainer, Icons.Default.Phone)
+            EstiloResultado(colores.primaryContainer, colores.onPrimaryContainer, Icons.Default.Phone)
         ResultadoEvento.NADIE_ATENDIO, ResultadoEvento.EMERGENCIAS, ResultadoEvento.AVISO_FALLIDO ->
-            Triple(colores.errorContainer, colores.onErrorContainer, Icons.Default.Warning)
+            EstiloResultado(colores.errorContainer, colores.onErrorContainer, Icons.Default.Warning, atencion = true)
         ResultadoEvento.PENDIENTE ->
-            Triple(colores.surfaceVariant, colores.onSurfaceVariant, Icons.Default.Info)
+            EstiloResultado(colores.surfaceVariant, colores.onSurfaceVariant, Icons.Default.Info)
     }
+}
 
+/** Chip con el resultado, en el detalle de la alerta. */
+@Composable
+private fun ChipResultado(evento: EventoCaida) {
+    val estilo = estiloResultado(evento)
     SuggestionChip(
         onClick = {},
-        label = { Text(evento.textoResultado(), color = colorTexto, fontWeight = FontWeight.Medium) },
-        icon = { Icon(icono, contentDescription = null, tint = colorTexto, modifier = Modifier.size(16.dp)) },
-        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = colorFondo),
+        label = { Text(evento.textoResultado(), color = estilo.texto, fontWeight = FontWeight.Medium) },
+        icon = { Icon(estilo.icono, contentDescription = null, tint = estilo.texto, modifier = Modifier.size(16.dp)) },
+        colors = SuggestionChipDefaults.suggestionChipColors(containerColor = estilo.fondo),
     )
 }
 
@@ -290,14 +317,8 @@ fun DetalleEventoScreen(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text("Resultado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    ChipResultado(evento)
-                                }
+                                Text("Resultado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                ChipResultado(evento)
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
                                 Text("Fecha y hora: ${evento.fechaHora.formatear()}", style = MaterialTheme.typography.bodyLarge)
                                 Spacer(Modifier.height(6.dp))

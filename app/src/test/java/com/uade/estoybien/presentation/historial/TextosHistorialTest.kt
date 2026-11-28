@@ -29,6 +29,10 @@ class TextosHistorialTest {
     @Test
     fun `pedir ayuda no se muestra como una caida`() {
         assertEquals("Pediste ayuda", evento.copy(origen = OrigenAlerta.MANUAL).textoOrigen())
-        assertEquals("Actividad: Quieto", evento.textoOrigen())
+        assertEquals("Caída detectada (quieto)", evento.textoOrigen())
+        assertEquals(
+            "Caída detectada",
+            evento.copy(actividadDetectada = Actividad.DESCONOCIDA).textoOrigen(),
+        )
     }
 }
