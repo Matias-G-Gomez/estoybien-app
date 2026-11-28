@@ -56,28 +56,31 @@ No hace falta internet: los SMS y las llamadas van por la red celular y el GPS f
 
 ## Prueba en un celular real (P-78)
 
+Celular: **Samsung Galaxy A70 (SM-A705MN), Android 11**, con chip de Personal, del 26 al 28/11/2026. Como contacto, el número de un compañero; nunca se tocó "Llamar" con el 911.
+
 | Caso | Resultado esperado | Resultado |
 | --- | --- | --- |
-| Dejar caer el celular girando sobre la cama con la pantalla bloqueada | Aparece "¿Estás bien?" sobre el bloqueo | *(completar)* |
-| Sin responder | Llega el SMS al contacto y suena la llamada | *(completar)* |
-| Nadie atiende | Llega el 2.º SMS y aparece la pantalla roja con "Llamar al 911" (**no tocar "Llamar"** en el marcador) | *(completar)* |
-| Nadie atiende, con el celular bloqueado | Queda la pantalla roja de EstoyBien con "Llamar al 911"; al tocarlo se abre el marcador de emergencia **sin desbloquear** (**no tocar "Llamar"** en el marcador) | *(completar)* |
-| El contacto no atiende | A los 20 s se corta y llama al siguiente (o abre el marcador) | *(completar)* |
-| El contacto tiene el celular apagado | Se corta enseguida o a los 20 s y llama al siguiente | *(completar)* |
-| El contacto rechaza la llamada | Sin contestador: llama al siguiente. Con contestador: puede contar como atendida (limitación) | *(completar)* |
-| Altavoz | La llamada al contacto arranca con el altavoz encendido | *(completar)* |
-| Un contacto llama durante la alerta o en "Nadie confirmó" | La app atiende sola (si estaba llamando a otro, cuando esa llamada termina); la cascada se frena y aparece "Matías se enteró" | *(completar)* |
-| "Estoy bien" y después llama un contacto | Suena normal: la app no atiende sola | *(completar)* |
-| Caída con otra app abierta (por ejemplo WhatsApp) | "¿Estás bien?" se abre encima de esa app, sin tocar la notificación | *(completar)* |
-| "Ya estoy bien, cancelar" | Llega el SMS de falsa alarma | *(completar)* |
-| Reiniciar el celular | La detección vuelve a quedar activa | *(completar)* |
-| Modo avión | La alerta queda registrada, los SMS se reintentan y aparece el aviso "No hay señal" | *(completar)* |
-| Sin chip | Los SMS y las llamadas fallan; aparece la pantalla roja con "Llamar al 911" (**no tocar "Llamar"** en el marcador) | *(completar)* |
-| Apagar las notificaciones desde Ajustes | Inicio muestra "Las notificaciones están apagadas" con el botón para activarlas | *(completar)* |
-| Apagar Wi-Fi y datos móviles | Inicio muestra "Sin internet. No pasa nada…"; "Pedir ayuda" sigue mandando SMS y llamando | *(completar)* |
-| Borrar todos los contactos y cerrar la app | Al volver a abrirla arranca en Inicio (no en la bienvenida), con "Pedir ayuda" | *(completar)* |
-| Activar TalkBack (Ajustes → Accesibilidad) | Se leen todos los botones, la cuenta regresiva y el estado de cada permiso | *(completar)* |
-| Fuente del sistema al máximo (Ajustes → Pantalla → Tamaño de fuente) | Ningún texto se corta en Inicio, "¿Estás bien?", "Pidiendo ayuda" y Configuración | *(completar)* |
+| Dejar caer el celular girando sobre la cama con la pantalla bloqueada | Aparece "¿Estás bien?" sobre el bloqueo | ✅ Aparece "¿Estás bien?" sobre el bloqueo, con alarma |
+| Sin responder | Llega el SMS al contacto y suena la llamada | ✅ Llega el SMS con la ubicación y suena la llamada, con altavoz |
+| Nadie atiende | Llega el 2.º SMS y aparece la pantalla roja con "Llamar al 911" (**no tocar "Llamar"** en el marcador) | ✅ Llega el 2.º SMS y queda "Nadie confirmó" con "Llamar al 911" |
+| Nadie atiende, con el celular bloqueado | Queda la pantalla roja de EstoyBien con "Llamar al 911"; al tocarlo se abre el marcador de emergencia **sin desbloquear** (**no tocar "Llamar"** en el marcador) | ✅ Se abre el marcador de emergencia sin pedir el PIN. En Samsung el número **no aparece cargado**: la pantalla dice "marcá 911". Desbloqueado, se abre el teléfono con el número |
+| El contacto no atiende | A los 20 s se corta y llama al siguiente (o abre el marcador) | ✅ Se corta a los 20 s y sigue con el siguiente (o "Nadie confirmó") |
+| El contacto tiene el celular apagado | Se corta enseguida o a los 20 s y llama al siguiente | ✅ Después de calibrar: su contestador conecta a los 7 s; ya no frena la cascada y termina en "Nadie confirmó" |
+| El contacto rechaza la llamada | Sin contestador: llama al siguiente. Con contestador: puede contar como atendida (limitación) | 🟡 Su contestador atiende la llamada de la app. Si llama enseguida, queda en espera y al cortar a los 20 s Android la rechaza; igual termina en "Matías se enteró" (limitación documentada arriba) |
+| Altavoz | La llamada al contacto arranca con el altavoz encendido | ✅ En las llamadas que hace la app. ❌ Al atender una llamada de un contacto: Samsung lo ignora (límite de la marca) |
+| Un contacto llama durante la alerta o en "Nadie confirmó" | La app atiende sola (si estaba llamando a otro, cuando esa llamada termina); la cascada se frena y aparece "Matías se enteró" | ✅ La app atiende sola (sin altavoz) y aparece "Matías se enteró" |
+| "Estoy bien" y después llama un contacto | Suena normal: la app no atiende sola | ✅ Suena normal |
+| Caída con otra app abierta (por ejemplo WhatsApp) | "¿Estás bien?" se abre encima de esa app, sin tocar la notificación | ✅ "¿Estás bien?" se abre encima, con el permiso "Mostrar sobre otras apps" |
+| "Ya estoy bien, cancelar" | Llega el SMS de falsa alarma | ✅ Llega el SMS de falsa alarma |
+| Reiniciar el celular | La detección vuelve a quedar activa | ✅ Aparece "EstoyBien está activo" sin abrir la app, y una caída dispara la alerta |
+| Modo avión | La alerta queda registrada, los SMS se reintentan y aparece el aviso "No hay señal" | ✅ Aviso "No hay señal", no sale nada y queda en el historial. Los SMS quedan pendientes y no se reenvían al volver la señal (P-32) |
+| Sin chip | Los SMS y las llamadas fallan; aparece la pantalla roja con "Llamar al 911" (**no tocar "Llamar"** en el marcador) | ✅ Después de un arreglo: "Pidiendo ayuda" no mostraba el botón del 911 mientras reintentaba el SMS; ahora sí. Inicio avisa "no le llegó el SMS a…" |
+| Apagar las notificaciones desde Ajustes | Inicio muestra "Las notificaciones están apagadas" con el botón para activarlas | ✅ Aparece el aviso; el botón lleva a los ajustes y al volver desaparece |
+| Apagar Wi-Fi y datos móviles | Inicio muestra "Sin internet. No pasa nada…"; "Pedir ayuda" sigue mandando SMS y llamando | ✅ Aparece "Sin internet…" y "Pedir ayuda" manda el SMS y llama igual |
+| Borrar todos los contactos y cerrar la app | Al volver a abrirla arranca en Inicio (no en la bienvenida), con "Pedir ayuda" | ✅ Arranca en Inicio; "Pedir ayuda" va directo a "Llamar al 911" |
+| Activar TalkBack (Ajustes → Accesibilidad) | Se leen todos los botones, la cuenta regresiva y el estado de cada permiso | ✅ Lee todos los botones, la cuenta regresiva y el estado de los permisos |
+| Fuente del sistema al máximo (Ajustes → Pantalla → Tamaño de fuente) | Ningún texto se corta en Inicio, "¿Estás bien?", "Pidiendo ayuda" y Configuración | ✅ Después de arreglos: en "¿Estás bien?" los botones quedaban fuera de la pantalla, las opciones de Configuración partían palabras y "A quién avisamos" se cortaba. Ahora se ve todo (letra y zoom al máximo) |
+| Batería (P-38): detección activa todo el día | Consumo ≤ 5 % en 8 h (RNF03) | ✅ **4 % en 10 h 57 min** con la detección activa (Ajustes → Batería → EstoyBien) |
 
 ## Trabajo futuro
 

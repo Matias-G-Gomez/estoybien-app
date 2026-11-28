@@ -21,6 +21,8 @@ Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facult
 | **RF03** Confirmación | Pantalla completa "¿Estás bien?" con cuenta regresiva (15/20/30 s), alarma, vibración y flash. También se puede **pedir ayuda a mano** desde Inicio | ✅ Implementado |
 | **RF04** Alerta a contactos | SMS a todos (mensaje, hora, link de ubicación y datos médicos) → llamada en cascada del contacto 1 al 3 (20 s cada una, con altavoz) → si ningún contacto llama, 2.º SMS y botón "Llamar al" **911 / 107**. Si un **contacto llama**, la cascada se frena y la app **atiende sola** (sin altavoz en Samsung). Al cancelar, SMS de falsa alarma. Todo queda en el historial | ✅ Implementado · ⚠️ Android no distingue a una persona de un contestador (ver [LIMITACIONES.md](docs/LIMITACIONES.md)) |
 
+**Probado en un celular real** (Samsung Galaxy A70, Android 11): 21 casos, del bloqueo de pantalla al modo avión, sin chip, TalkBack y letra al máximo. Con la detección activa, la app gastó **4 % de batería en 10 h 57 min** (objetivo: ≤ 5 % en 8 h). Resultados en [docs/LIMITACIONES.md](docs/LIMITACIONES.md#prueba-en-un-celular-real-p-78).
+
 ### Cómo se usa
 
 ```mermaid

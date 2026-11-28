@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 28/11/2026: `develop` con todos los PR mergeados, más la rama `fix/p13-calibrar-contestador`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 28/11/2026: `develop` con todos los PR mergeados, más la rama `docs/p78-prueba-celular`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -14,9 +14,9 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (33) | P-10, P-11, P-12, P-13, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-34, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-73, P-74, P-75, P-76, P-77 |
-| 🟡 Parciales (8) | P-02, P-03, P-30, P-33, P-35, P-38, P-62, P-70 |
-| ⏳ Pendientes (4) | P-01, P-14, P-32, P-78 |
+| ✅ Hechas (37) | P-02, P-10, P-11, P-12, P-13, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-34, P-36, P-37, P-38, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-62, P-71, P-72, P-73, P-74, P-75, P-76, P-77, P-78 |
+| 🟡 Parciales (5) | P-03, P-30, P-33, P-35, P-70 |
+| ⏳ Pendientes (3) | P-01, P-14, P-32 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -40,6 +40,7 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p03-grabaciones` | Grabaciones reales y calibración del giro mínimo; parciales P-03 y P-70 (falta el colectivo) |
 | `feature/p02-p33-contestador-y-altavoz` | Corte a los 20 s y contestador como no atendida (P-02, P-13); altavoz (P-33); alerta encima de otras apps (P-61) |
 | `fix/p13-calibrar-contestador` | Calibración con llamadas reales; la cascada se frena solo si un contacto llama, y la app atiende sola sin cruzar llamadas (P-13, P-34, P-33) |
+| `docs/p78-prueba-celular` | Resultados de la prueba en un celular real y de la batería (P-78, P-38, P-62, P-02) |
 
 ---
 
@@ -172,7 +173,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
 | P-01 | **Spike del 911** en 2 dispositivos reales: `ACTION_CALL` al 911/107, `placeCall` con y sin `ROLE_DIALER`, marcador sobre la pantalla de bloqueo, llamada en modo "solo emergencias", altavoz automático, qué estado de servicio informa el teléfono sin chip y sin señal. Usar un número de prueba en lugar del 911 donde sea posible y **no generar llamadas reales a emergencias** | A | ⏳ |
-| P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | 🟡 rama `feature/p02-…`: cada llamada se corta a los 20 s con `endCall` (`ANSWER_PHONE_CALLS`, Android 9+). En la prueba con un celular real el contestador atendía y la cascada se cortaba. Falta validar en otros celulares y operadores |
+| P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | ✅ cada llamada se corta a los 20 s con `endCall` (`ANSWER_PHONE_CALLS`). Probado en Samsung A70: corta bien; con una llamada en espera, Android rechaza la que espera (documentado) |
 | P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | 🟡 grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Rama `feature/p03-grabaciones`: grabaciones reales de caídas sobre colchón, sentarse de golpe, caminar y dejar caer el celular. Con ellas se subió el giro mínimo (ver `DECISIONES.md`). Falta el colectivo |
 
 ### 5.2 Dominio
@@ -203,7 +204,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-35 | Contactos desde la agenda con `READ_CONTACTS`: búsqueda, `lookupKey`, revalidación al abrir la app; mantener la carga manual | A | 🟡 rama `feature/p03-…`: lista de la agenda con `READ_CONTACTS` y buscador (P-53), selector del sistema y carga manual. Faltan `lookupKey` y la revalidación (dependen de P-30) |
 | P-36 | Ubicación con espera máxima de 10 s y SMS de seguimiento si llega después (`ConstruirMensajeSms.seguimientoUbicacion`) | B | ✅ rama `feature/p03-…`: `TIMEOUT_UBICACION_MS` = 10 s y seguimiento mientras dure la alerta (5 tests nuevos en `EscalarAlertaUseCaseTest`) |
 | P-37 | DataStore: `onboardingCompleto`, `numeroEmergencia` ("911"/"107"), `segundosEspera`; quitar `textoSms` editable (los textos pasan a ser fijos) | B | ✅ rama `feature/p37-…`: `onboardingCompleto` en DataStore (se marca al llegar a Inicio; `destinoInicial` con 4 tests) y texto del SMS fijo en `ConstruirMensajeSms`; `textoSms` ya no se lee ni se escribe |
-| P-38 | Liberar el wake lock al pausar el monitoreo y revisar el consumo (RNF03/RNF08: ≤ 5 % en 8 h) | B | 🟡 revisado: `MonitoreoService` toma el wake lock **solo** si el celular no tiene sensores *wake-up*, los sensores se leen en lotes (`LATENCIA_MAXIMA_US`) y al pausar se detiene el servicio, que libera el wake lock y los sensores en `onDestroy`. Falta medir el consumo en 8 h en un celular real (va con P-78) |
+| P-38 | Liberar el wake lock al pausar el monitoreo y revisar el consumo (RNF03/RNF08: ≤ 5 % en 8 h) | B | ✅ wake lock solo sin sensores *wake-up* y liberado al pausar. Medido en celular real: **4 % en 10 h 57 min** con la detección activa (objetivo ≤ 5 % en 8 h) |
 
 ### 5.4 Presentación
 
@@ -221,7 +222,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-59 | **Ajustes** (15): sensibilidad, tiempo para responder y número de emergencia con `SegmentedButton`, switch de detección, flash, vista previa del SMS, probar alerta | A | ✅ #2 |
 | P-60 | Confirmaciones con `ModalBottomSheet` (80 dp) en lugar de `AlertDialog` | B | ✅ rama `feature/p37-…`: componente `HojaConfirmacion` (botones de 80 dp) en pedir ayuda, cancelar la alerta, pausar la detección y borrar un contacto. No queda ningún `AlertDialog` |
 | P-61 | Si `POST_NOTIFICATIONS` está denegado, la pantalla de alerta no aparece con el teléfono bloqueado (la escalada igual corre). Mostrarlo como permiso esencial | B | ✅ rama `feature/p03-…`: aviso en Inicio con acceso directo si las notificaciones o el canal de la alerta están apagados, o si falta la pantalla completa (Android 14+), con `ProblemaAlertaTest`. "Esencial" en la pantalla de permisos. Rama `feature/p02-…`: con el permiso **"Mostrar sobre otras apps"** la alerta se abre encima de la app en uso (antes llegaba como notificación emergente) |
-| P-62 | Pasada de accesibilidad: TalkBack en todos los controles, fuente del sistema al 200 % sin cortes, contraste ≥ 4,5:1, estados con texto + ícono | B | 🟡 rama `feature/p37-…`: flechas de volver de 56 dp en todas las pantallas, colores siempre del tema (se quitaron `VerdeOk`, `RojoAlerta` y `FondoAlerta`), medidas de la alerta en `Medidas`, banner sin internet con `liveRegion`. Falta la prueba manual con TalkBack y la fuente al 200 % (va con P-78) |
+| P-62 | Pasada de accesibilidad: TalkBack en todos los controles, fuente del sistema al 200 % sin cortes, contraste ≥ 4,5:1, estados con texto + ícono | B | ✅ flechas de 56 dp, colores del tema, contraste verificado por test. Prueba manual (P-78): TalkBack lee todo; con letra y zoom al máximo se arreglaron "¿Estás bien?" (botones siempre visibles), las opciones de Configuración (en columna si no entran) y "A quién avisamos" |
 
 ### 5.5 Calidad, documentación y entrega
 
@@ -235,7 +236,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-75 | Commitear `app/schemas/` (esquema exportado de Room) | B | ✅ |
 | P-76 | Actualizar `README.md` (decisiones de §2, estructura, versiones, cómo probar sin generar llamadas reales al 911) y `CONTRIBUTING.md` | B | ✅ base en #5 y cierre en `docs/cierre`: estado de los RF, flujo de uso, tests, problemas del emulador |
 | P-77 | Documentar en la entrega: restricción del 911 (§3), heurística de "atendió", cambio de 5 a 3 contactos, fabricantes que matan servicios (Xiaomi, Samsung) y pasos para excluir la app | B | ✅ `LIMITACIONES.md` (restricción del 911, "atendió", fabricantes con los pasos para excluir la app, emulador) y `DECISIONES.md` |
-| P-78 | Prueba de punta a punta en un dispositivo real de gama baja: pantalla bloqueada, reinicio, modo avión, sin chip | A | ⏳ la planilla está en `LIMITACIONES.md` (con "sin chip" y "notificaciones apagadas"). Revisar que lleguen los 3 SMS de designación: en el emulador quedó registrado 1 de 3 y no se pudo repetir la prueba |
+| P-78 | Prueba de punta a punta en un dispositivo real de gama baja: pantalla bloqueada, reinicio, modo avión, sin chip | A | ✅ rama `docs/p78-prueba-celular`: planilla completa en `LIMITACIONES.md` (Samsung A70, Android 11, 26–28/11). Encontró y se arreglaron: contestador que frenaba la cascada, botones fuera de pantalla con letra grande, 911 que pedía desbloquear, botón del 911 que faltaba sin señal, alerta como notificación con otra app abierta |
 
 ---
 
@@ -256,7 +257,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 
 ## 7. Orden sugerido para lo que falta
 
-1. **Antes de la defensa**: P-78 en un celular real (incluida la medición de batería de P-38) y las grabaciones de P-03 (los tests de P-70 ya las leen).
+1. ✅ **Antes de la defensa**: P-78 en un celular real, la batería (P-38) y las grabaciones de P-03. Falta solo grabar el colectivo.
 2. **Spikes** P-01 y P-02. Sus resultados definen §3 y §4.3.
 3. **Escalada, segunda parte**: P-13 (≥ 10 s + "OK") junto con P-34.
 4. **Datos**: el resto de P-30 (paso actual, duración, cola de SMS, `lookupKey`) y con eso P-14, el resto de P-35 y P-32.
