@@ -19,7 +19,7 @@ Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facult
 | **RF01** Perfil y contactos | La persona carga su nombre y datos médicos opcionales, y elige hasta **3** contactos de emergencia (desde la agenda o a mano) en orden de prioridad | ✅ Implementado |
 | **RF02** Detección en segundo plano | Acelerómetro + giroscopio detectan caída libre → impacto → inactividad. Activity Recognition descarta los picos yendo en un vehículo. Funciona con la app cerrada y la pantalla bloqueada | ✅ Implementado · ⚠️ Calibrado con pocas grabaciones reales; el colectivo queda como trabajo futuro (ver [LIMITACIONES.md](docs/LIMITACIONES.md#de-la-detección)) |
 | **RF03** Confirmación | Pantalla completa "¿Estás bien?" con cuenta regresiva (15/20/30 s), alarma, vibración y flash. También se puede **pedir ayuda a mano** desde Inicio | ✅ Implementado |
-| **RF04** Alerta a contactos | SMS a todos (mensaje, hora, link de ubicación y datos médicos) → llamada en cascada del contacto 1 al 3 (20 s cada una, con altavoz) → si ningún contacto llama, 2.º SMS y botón "Llamar al" **911 / 107**. Si un **contacto llama**, la cascada se frena y la app **atiende sola** (sin altavoz en Samsung). Si alguno atendió pero nadie llamó, el final dice "Juan atendió" y sigue ofreciendo el 911. Al cancelar, SMS de falsa alarma. Todo queda en el historial | ✅ Implementado · ⚠️ Android no distingue a una persona de un contestador (ver [LIMITACIONES.md](docs/LIMITACIONES.md)) |
+| **RF04** Alerta a contactos | SMS a todos (mensaje, hora, link de ubicación y datos médicos) → cuando salió el SMS, llamada en cascada del contacto 1 al 3 (40 s cada una, con altavoz) → si ningún contacto llama, 2.º SMS y botón "Llamar al" **911 / 107**. Si un **contacto llama**, la cascada se frena y la app **atiende sola** (sin altavoz en Samsung). Si alguno atendió pero nadie llamó, el final dice "Juan atendió" y sigue ofreciendo el 911. Al cancelar, SMS de falsa alarma. Todo queda en el historial | ✅ Implementado · ⚠️ Android no distingue a una persona de un contestador (ver [LIMITACIONES.md](docs/LIMITACIONES.md)) |
 
 **Probado en un celular real** (Samsung Galaxy A70, Android 11): 21 casos, del bloqueo de pantalla al modo avión, sin chip, TalkBack y letra al máximo. Con la detección activa, la app gastó **4 % de batería en 10 h 57 min** (objetivo: ≤ 5 % en 8 h). Resultados en [docs/LIMITACIONES.md](docs/LIMITACIONES.md#prueba-en-un-celular-real-p-78).
 
@@ -80,12 +80,12 @@ Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a tod
 
 En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
 
-**193 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 192 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo, que queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro).
+**198 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 197 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo, que queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro).
 
 | Test | Qué verifica | Cantidad |
 | --- | --- | --- |
 | `DetectorCaidasTest` | La máquina de estados del detector con datos simulados: caídas, movimientos normales, umbrales por sensibilidad, tirarse en un sillón | 27 |
-| `EscalarAlertaUseCaseTest` | La escalada completa con repositorios falsos y tiempo virtual: SMS, cascada, 911, cancelar, ubicación tardía, origen "Pedir ayuda", un contacto que llama frena la cascada | 19 |
+| `EscalarAlertaUseCaseTest` | La escalada completa con repositorios falsos y tiempo virtual: SMS antes de la primera llamada, cascada, 911, cancelar, ubicación tardía, origen "Pedir ayuda", un contacto que llama frena la cascada | 22 |
 | `GestionarContactosUseCaseTest` | Alta, edición, borrado y orden de contactos, máximo 3, activar el monitoreo | 16 |
 | `PoliticaDeEscalamientoTest` | Cada camino de la escalada: con y sin contactos, con y sin señal, una llamada que parece atendida no frena (pero el final dice que atendió), un contacto que llama sí | 19 |
 | `ConstruirMensajeSmsTest` | Los textos de los SMS: nombre, hora, ubicación, datos médicos, "llamá: la app atiende sola", firma | 12 |
@@ -94,7 +94,7 @@ En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (
 | `ValidadorTelefonoTest` | Qué teléfonos se aceptan y cuáles no | 7 |
 | `SeleccionAgendaTest` | Elegir hasta 3 contactos de la agenda en el orden en que se tocan | 7 |
 | `ElegirContactosTest` | Guardar la elección y avisar a cada contacto que fue elegido | 7 |
-| `CriterioAtendioTest` | Cuándo una llamada cuenta como atendida: persona, contestador, celular apagado, corte a los 20 s (con casos reales) | 8 |
+| `CriterioAtendioTest` | Cuándo una llamada cuenta como atendida: persona, contestador, celular apagado, corte a los 40 s (con casos reales) | 10 |
 | `ProblemaAlertaTest` | Cuándo avisar que la alerta no va a aparecer (notificaciones apagadas, pantalla completa, sobre otras apps) | 7 |
 | `FlujoOnboardingTest` | El orden de los pasos de la bienvenida y los permisos | 4 |
 | `EventoCaidaTest` | Qué se guarda de cada alerta (origen, prueba) y qué cuenta como aviso o falsa alarma | 4 |
@@ -135,7 +135,7 @@ Los 3 recorridos del onboarding necesitan que la app no tenga los permisos dados
 | Google Play Services Location | 21.3.0 | Ubicación y Activity Recognition |
 | SensorManager | SDK | Acelerómetro y giroscopio |
 | Foreground Service | SDK | Detección con la app cerrada |
-| SmsManager, TelecomManager, CallLog | SDK | SMS; llamadas en cascada con altavoz, corte a los 20 s y atención automática de los contactos |
+| SmsManager, TelecomManager, CallLog | SDK | SMS; llamadas en cascada con altavoz, corte a los 40 s y atención automática de los contactos |
 | JUnit 4 + kotlinx-coroutines-test + Turbine | — | Tests unitarios |
 
 `compileSdk` y `targetSdk` 35 · `minSdk` 26 (Android 8.0).

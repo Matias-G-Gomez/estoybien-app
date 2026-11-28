@@ -1,5 +1,6 @@
 package com.uade.estoybien.presentation.alerta
 
+import com.uade.estoybien.domain.alerta.CriterioAtendio
 import com.uade.estoybien.domain.model.EstadoAlerta
 import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
@@ -53,7 +54,7 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
             val sms = if (smsEnviados > 0) " ${contactos(smsEnviados).replaceFirstChar { it.uppercase() }} $recibieron el SMS con tu ubicación." else ""
             Desenlace(
                 titulo = "$quien $verbo",
-                detalle = "La llamada se corta sola a los 20 segundos.$sms Si no llegaron a hablar, " +
+                detalle = "La llamada se corta sola a los ${CriterioAtendio.CORTE_LLAMADA_SEGUNDOS} segundos.$sms Si no llegaron a hablar, " +
                     "que te llame: la app atiende sola. Si necesitás ayuda ya, llamá a emergencias.",
                 ofrecerEmergencias = true,
             )
