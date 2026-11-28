@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -298,7 +299,8 @@ private fun <T> Selector(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val medidor = rememberTextMeasurer()
-        val estilo = MaterialTheme.typography.labelLarge
+        // Se mide en negrita, como se ve la opción elegida, para que ninguna etiqueta se parta.
+        val estilo = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
         val densidad = LocalDensity.current
         val anchoEtiqueta = opciones.maxOf { opcion ->
             with(densidad) { medidor.measure(etiqueta(opcion), estilo).size.width.toDp() }
@@ -323,16 +325,31 @@ private fun <T> SelectorEnFila(
     etiqueta: (T) -> String,
     onElegir: (T) -> Unit,
 ) {
+    val colores = MaterialTheme.colorScheme
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         opciones.forEachIndexed { indice, opcion ->
+            val elegida = opcion == seleccionada
             SegmentedButton(
-                selected = opcion == seleccionada,
+                selected = elegida,
                 onClick = { onElegir(opcion) },
                 shape = SegmentedButtonDefaults.itemShape(index = indice, count = opciones.size),
-                // Como en el diseño: la opción elegida se marca con el color de fondo, sin tilde.
+                // La opción elegida va rellena con el color principal y en negrita, y las demás en
+                // blanco: con el fondo apenas más oscuro del diseño no se distinguía (prueba en el
+                // celular, P-78). Sin tilde, para que las etiquetas sigan entrando en una fila.
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = colores.primary,
+                    activeContentColor = colores.onPrimary,
+                    activeBorderColor = colores.primary,
+                    inactiveContainerColor = colores.surface,
+                    inactiveContentColor = colores.onSurface,
+                    inactiveBorderColor = colores.outline,
+                ),
                 icon = {},
             ) {
-                Text(etiqueta(opcion))
+                Text(
+                    etiqueta(opcion),
+                    fontWeight = if (elegida) FontWeight.Bold else FontWeight.Normal,
+                )
             }
         }
     }
