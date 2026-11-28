@@ -72,8 +72,17 @@ object AppModule {
         ajustesRepository: AjustesRepository,
         alarmaRepository: AlarmaRepository,
         resolverAlerta: ResolverAlertaUseCase,
+        alertasRepository: AlertasRepository,
+        eventosRepository: EventosRepository,
         @AlcanceAplicacion scope: CoroutineScope,
-    ): CoordinadorAlerta = CoordinadorAlerta(ajustesRepository, alarmaRepository, resolverAlerta, scope)
+    ): CoordinadorAlerta = CoordinadorAlerta(
+        ajustesRepository,
+        alarmaRepository,
+        resolverAlerta,
+        alertasRepository,
+        eventosRepository,
+        scope,
+    )
 }
 
 @Module

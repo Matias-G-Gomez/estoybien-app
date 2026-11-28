@@ -6,6 +6,8 @@ import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.domain.repository.AlarmaRepository
+import com.uade.estoybien.domain.repository.AlertasRepository
+import com.uade.estoybien.domain.repository.EventosRepository
 import com.uade.estoybien.domain.usecase.ResolverAlertaUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +33,8 @@ class CoordinadorAlerta(
     private val ajustesRepository: AjustesRepository,
     private val alarmaRepository: AlarmaRepository,
     private val resolverAlerta: ResolverAlertaUseCase,
+    private val alertasRepository: AlertasRepository,
+    private val eventosRepository: EventosRepository,
     private val scope: CoroutineScope,
 ) {
     private val _estado = MutableStateFlow<EstadoAlerta>(EstadoAlerta.Inactiva)
@@ -40,9 +44,13 @@ class CoordinadorAlerta(
     private var trabajo: Job? = null
     private var respuestaPendiente: CompletableDeferred<RespuestaAlerta>? = null
 
+    /** Atiende sola las llamadas de los contactos después de la escalada (ver [atenderLlamadas]). */
+    private var devoluciones: Job? = null
+
     /** Empieza una alerta. Devuelve false si ya hay una en curso. */
     fun iniciar(caida: PosibleCaida): Boolean = synchronized(lock) {
         if (_estado.value.enCurso) return false
+        devoluciones?.cancel()
         val respuesta = CompletableDeferred<RespuestaAlerta>()
         respuestaPendiente = respuesta
         _estado.value = EstadoAlerta.Confirmando(caida, SEGUNDOS_INICIALES, SEGUNDOS_INICIALES)
@@ -74,6 +82,7 @@ class CoordinadorAlerta(
     /** Vuelve a [EstadoAlerta.Inactiva] después de mostrar el resumen. */
     fun cerrar() {
         synchronized(lock) {
+            devoluciones?.cancel()
             if (!_estado.value.enCurso) _estado.value = EstadoAlerta.Inactiva
         }
     }
@@ -119,10 +128,51 @@ class CoordinadorAlerta(
             val progreso = (actual as? EstadoAlerta.Avisando)?.progreso
             EstadoAlerta.Finalizada(caida, respuesta, resultado, progreso)
         }
+        atenderLlamadas(resultado)
+    }
+
+    /**
+     * Terminada la escalada, un contacto todavía puede llamar (o volver a llamar si se cortó): la app
+     * atiende sola hasta que la persona vuelva al inicio o pasen
+     * [MINUTOS_DEVOLUCIONES] minutos. Nunca después de "Estoy bien" ni de cancelar.
+     */
+    private fun atenderLlamadas(resultado: ResultadoEvento) {
+        val alertaReal = resultado !in setOf(ResultadoEvento.FALSA_ALARMA, ResultadoEvento.CANCELADA)
+        val telefonos = (_estado.value as? EstadoAlerta.Finalizada)?.progreso?.llamadas
+            ?.map { it.contacto.telefono }
+            .orEmpty()
+        if (!alertaReal || telefonos.isEmpty()) return
+        devoluciones = scope.launch {
+            withTimeoutOrNull(MINUTOS_DEVOLUCIONES * 60_000L) {
+                alertasRepository.atenderLlamadasDe(telefonos).collect { telefono -> seEntero(telefono) }
+            }
+        }
+    }
+
+    /**
+     * Un contacto llamó después del final ("Nadie confirmó"): se enteró. La pantalla pasa a
+     * "Matías se enteró" y el historial lo guarda. Pasa, por ejemplo, si llamó mientras la app lo
+     * llamaba a él y el celular recién avisó al cortar.
+     */
+    private suspend fun seEntero(telefono: String) {
+        val actual = _estado.value as? EstadoAlerta.Finalizada ?: return
+        val progreso = actual.progreso ?: return
+        if (actual.resultado == ResultadoEvento.LLAMADA_ATENDIDA) return
+        val contacto = progreso.llamadas.map { it.contacto }.firstOrNull { it.telefono == telefono } ?: return
+        eventosRepository.actualizarResultado(progreso.eventoId, ResultadoEvento.LLAMADA_ATENDIDA)
+        _estado.update { estado ->
+            if (estado !is EstadoAlerta.Finalizada) return@update estado
+            estado.copy(
+                resultado = ResultadoEvento.LLAMADA_ATENDIDA,
+                progreso = progreso.copy(contactoQueConfirmo = contacto, resultado = ResultadoEvento.LLAMADA_ATENDIDA),
+            )
+        }
     }
 
     private companion object {
         /** Valor mostrado hasta leer los ajustes; se reemplaza en milisegundos. */
         const val SEGUNDOS_INICIALES = 30
+
+        const val MINUTOS_DEVOLUCIONES = 15L
     }
 }

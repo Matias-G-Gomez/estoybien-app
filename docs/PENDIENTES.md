@@ -1,6 +1,6 @@
 # Pendientes de implementación — EstoyBien
 
-Estado al 26/11/2026: `develop` con todos los PR mergeados, incluida `feature/p03-grabaciones`, más la rama `feature/p02-p33-contestador-y-altavoz`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
+Estado al 28/11/2026: `develop` con todos los PR mergeados, más la rama `fix/p13-calibrar-contestador`. Fuentes: preentrega (PDF, Etapa 1), `README.md` y el handoff de Claude Design (`claude_handoff.md`).
 
 Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisiones de producto donde el PDF y el handoff se contradicen y después detalla las tareas por capa. Cada tarea tiene un ID (`P-xx`) para convertirla en issue y una columna **Estado**:
 
@@ -14,9 +14,9 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (31) | P-10, P-11, P-12, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-73, P-74, P-75, P-76, P-77 |
-| 🟡 Parciales (9) | P-02, P-03, P-13, P-30, P-33, P-35, P-38, P-62, P-70 |
-| ⏳ Pendientes (5) | P-01, P-14, P-32, P-34, P-78 |
+| ✅ Hechas (33) | P-10, P-11, P-12, P-13, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-34, P-36, P-37, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-71, P-72, P-73, P-74, P-75, P-76, P-77 |
+| 🟡 Parciales (8) | P-02, P-03, P-30, P-33, P-35, P-38, P-62, P-70 |
+| ⏳ Pendientes (4) | P-01, P-14, P-32, P-78 |
 
 | PR / rama | Tareas |
 |---|---|
@@ -39,6 +39,7 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p30-p16-p20-origen-y-pruebas` | P-20, origen MANUAL de P-16; parcial P-30 (versión 2 de la base) |
 | `feature/p03-grabaciones` | Grabaciones reales y calibración del giro mínimo; parciales P-03 y P-70 (falta el colectivo) |
 | `feature/p02-p33-contestador-y-altavoz` | Corte a los 20 s y contestador como no atendida (P-02, P-13); altavoz (P-33); alerta encima de otras apps (P-61) |
+| `fix/p13-calibrar-contestador` | Calibración con llamadas reales; la cascada se frena solo si un contacto llama, y la app atiende sola sin cruzar llamadas (P-13, P-34, P-33) |
 
 ---
 
@@ -49,7 +50,7 @@ El proyecto compila (`./gradlew :app:assembleDebug`), tiene la arquitectura comp
 | Capa | Hecho | Falta |
 |---|---|---|
 | Dominio | Modelos, detector (máquina de estados), casos de uso de perfil, contactos, monitoreo y detección, `CoordinadorAlerta` (cuenta regresiva), **`PoliticaDeEscalamiento`** pura y **`EscalarAlertaUseCase`** (SMS → llamadas → 911/107), alerta manual, SMS de falsa alarma al cancelar, todos los textos de SMS | Persistencia del paso, "OK" por SMS, modo prueba guardado (trabajo futuro) |
-| Datos | Room (perfil, contactos, eventos, intentos), DataStore, sensores, Activity Recognition, ubicación con espera de 10 s y seguimiento, SMS, llamadas + registro de llamadas, **marcador de emergencias** (`ACTION_DIAL`), **estado de la señal** (lectura puntual y escucha continua), alarma/vibración/flash, agenda (selector y lista completa) | WorkManager, recepción de SMS "OK", altavoz, migración del esquema |
+| Datos | Room (perfil, contactos, eventos, intentos), DataStore, sensores, Activity Recognition, ubicación con espera de 10 s y seguimiento, SMS, llamadas + registro de llamadas, **marcador de emergencias** (`ACTION_DIAL`), **estado de la señal** (lectura puntual y escucha continua), alarma/vibración/flash, agenda (selector y lista completa) | WorkManager, migración del esquema |
 | Presentación | Tema, servicio en primer plano, notificaciones, reinicio al encender, navegación sin barra inferior, **onboarding** (bienvenida + 4 permisos), perfil, **elegir contactos de la agenda**, contactos, Inicio con "Pedir ayuda", aviso de notificaciones apagadas y banner sin internet, confirmaciones con hoja inferior, Ajustes, "¿Estás bien?", "Pidiendo ayuda" con el **paso del 911** y aviso sin señal, pantallas finales, historial | Prueba manual de accesibilidad con TalkBack y fuente al 200 % (P-62) |
 | Calidad | Tests de la política, de la escalada con fakes y tiempo virtual, de los SMS, del desenlace, de Ajustes, del saludo, del **detector** (datos simulados), del validador y de los contactos. Grabador de movimientos en la versión debug. Workflow de GitHub Actions. `app/schemas/` commiteado | Grabaciones reales (P-03), prueba en dispositivo real (P-78) |
 
@@ -68,7 +69,7 @@ El 911 es un requisito **obligatorio** (decisión del equipo). En lo demás tom�
 | Cantidad de contactos | 1 a 5 | 1 a 3 | **1 a 3** (constante `MAX_CONTACTOS`) | Con 30 s por llamada, 5 contactos demoran 2,5 min el 911; con 3, 1,5 min. Justificar el cambio en la entrega final |
 | Carga de contactos | Manual o agenda | Solo agenda | **Agenda (principal) + carga manual** | Si la agenda está vacía o el familiar no está agendado, la persona no queda bloqueada |
 | SMS de designación | No | Sí | **Sí** | Avisa al familiar y detecta números inválidos antes de una emergencia real |
-| Respuesta "OK" del contacto | No | Texto del SMS lo pide, sin lógica | **Sí: leer el SMS "OK" (`RECEIVE_SMS`)** | Es la única confirmación confiable de que el contacto se enteró (ver riesgo de buzón de voz) |
+| Respuesta "OK" del contacto | No | Texto del SMS lo pide, sin lógica | **Reemplazado: que el contacto llame** (la app atiende sola) | El SMS "OK" demoraba la escalada; una llamada del contacto prueba igual que se enteró (ver §4.3) |
 | Perfil y datos médicos | Sí | No existe (pero el SMS usa `{persona}`) | **Se mantiene** | Hace falta el nombre para los SMS y los datos médicos ayudan a quien asiste |
 | Cuenta regresiva | 30 s, 15–60 | 20 s, 15/20/30 | **20 s, opciones 15/20/30** | Más rápido; elegir entre 3 opciones es más fácil que un slider |
 | Inmovilidad del detector | — (abrir alerta < 3 s) | 6–10 s (y abrir alerta < 2 s, contradictorio) | **2 s** (actual) | Con 6–10 s no se cumple el tiempo a pantalla. La cuenta regresiva ya cubre la confirmación |
@@ -112,8 +113,8 @@ Las únicas apps que pueden llamar al 911 sin intervención son:
 2. ✅ **A implementada como base** con `ACTION_DIAL` (`AlertasRepositoryImpl.abrirMarcadorEmergencia`): nunca llama sola, así que ni una prueba ni un error generan una llamada real al 911.
 3. **Implementar B solo si el spike confirma que funciona y el equipo acepta el costo.** Si no, documentarlo como limitación de plataforma en la entrega final, igual que en el PDF.
 4. En ambos casos:
-   - ✅ Antes de marcar, enviar el **2.º SMS** a los contactos ("nadie atendió, se está llamando al 911" + ubicación). Solo se intenta si hay servicio.
-   - ⏳ **Activar el altavoz** durante la llamada al 911 y a los contactos: el teléfono puede haber quedado lejos de la persona (P-33).
+   - ✅ Antes del paso del 911, enviar el **2.º SMS** a los contactos ("nadie nos devolvió la llamada, llamá al 911" + ubicación). Solo se intenta si hay servicio.
+   - ✅ **Altavoz** en las llamadas a los contactos (P-33). En el marcador del 911 y al atender una llamada de un contacto se pide, pero algunas marcas lo ignoran (Samsung A70).
    - ✅ El número es configurable: **911 o 107 (SAME)**.
    - ✅ Registrar el intento en el historial (tipo `EMERGENCIA`).
 
@@ -121,7 +122,7 @@ Las únicas apps que pueden llamar al 911 sin intervención son:
 
 Implementado en `PoliticaDeEscalamiento` (P-10, P-12):
 
-- ✅ Nadie atendió en la cascada. ⏳ (o nadie confirmó "OK", ver §4.3 y P-13).
+- ✅ Ningún contacto llamó durante la cascada (ver §4.3).
 - ✅ **No hay contactos cargados**: se salta la cascada y se va directo al 911.
 - ✅ **No hay servicio del operador pero sí "solo emergencias"**: se saltan las llamadas a contactos (que no pueden salir) y se va directo al 911. Los SMS quedan reintentándose. Como muchos teléfonos informan "solo emergencias" como "fuera de servicio", ambos estados se tratan igual. Validar en P-01.
 
@@ -151,14 +152,14 @@ Nada de la alerta usa internet: los SMS y las llamadas van por la red celular y 
 
 ### 4.3 Saber si el contacto se enteró
 
-Android no informa si atendieron. La heurística actual (duración > 0 s en el registro de llamadas) cuenta el **buzón de voz como atendida**, y el umbral de 10 s del handoff no lo resuelve: un buzón dura más de 10 s.
+Android no informa si atendieron ni deja escuchar la llamada. En la prueba con un celular real (P-78, Samsung A70) se midieron los tiempos: el contestador de un celular apagado y una persona que atiende rápido **conectan los dos a los 7 s**. No hay forma de distinguirlos.
 
-Propuesta (P-13, P-34):
-1. Considerar **atendida** una llamada que pasó a descolgada y duró **10 s o más** (handoff).
-2. Cortar la cascada en ese caso, pero **si en 3 min no llega un SMS "OK"** de ningún contacto, continuar con el siguiente contacto y finalmente con el 911.
-3. Un SMS "OK" (o cualquier respuesta) de un contacto avisado **corta todo el escalamiento** en cualquier momento.
+**Lo que se implementó** (P-13, P-34, rama `fix/p13-calibrar-contestador`):
+1. Una llamada que "parece atendida" **no frena** la cascada: se llama a todos (20 s cada uno, con altavoz) y después se ofrece el 911. `CriterioAtendio` (duración y timbre) queda solo para el historial.
+2. La cascada se frena solo si un **contacto llama**: prueba que se enteró. La app **atiende sola** esa llamada; si está en otra, espera a que termine para que no se crucen.
+3. La app sigue atendiendo sola a los contactos 15 min después del final; si llaman en "Nadie confirmó", la pantalla pasa a "Matías se enteró".
 
-Requiere `RECEIVE_SMS` y un `BroadcastReceiver` de `SMS_RECEIVED` que compare el remitente con los contactos de la alerta en curso. Funciona sin internet. En la política basta con un nuevo resultado de llamada ("atendida sin confirmar") y un evento "llegó OK".
+**Descartado:** esperar un SMS "OK" (demoraba y es lo último que haría un familiar preocupado), atender con altavoz (Samsung lo ignora en llamadas entrantes) y cortar y devolver la llamada en altavoz (las llamadas se cruzaban). Ver `DECISIONES.md` y `LIMITACIONES.md`.
 
 ---
 
@@ -181,7 +182,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-10 | Reemplazar `EnviarAlertaUseCase` por una **`PoliticaDeEscalamiento`** pura con los pasos `EnviandoSms → Llamando(contacto) → Emergencia → Finalizada`, que decide el siguiente paso según el resultado del anterior y el estado de la señal | A | ✅ rama `feature/p10-…`: `PoliticaDeEscalamiento` + `EscalarAlertaUseCase` |
 | P-11 | Unificar el flujo: "Necesito ayuda" y "sin respuesta" disparan la misma escalada (SMS + llamadas + 911). Eliminar `ModoAlerta` | A | ✅ #7 |
 | P-12 | Paso **Emergencia** (911/107) con 2.º SMS previo; ir directo si hay 0 contactos o si la red está en "solo emergencias" | A | ✅ rama `feature/p10-…` |
-| P-13 | Llamadas con tope de 30 s, criterio de "atendió" ≥ 10 s y confirmación por SMS "OK" (§4.3), con sus tests en `EscalarAlertaUseCaseTest` | A | 🟡 rama `feature/p02-…`: `CriterioAtendio` usa la duración **y el tiempo que sonó**. No atendió si estuvo conectada menos de 3 s, si conectó casi sin sonar (menos de 5 s: contestador de un celular apagado) o si sonó 20 s o más (contestador por no contestar). Falta el "OK" por SMS (P-34), la única forma de detectar un rechazo con contestador |
+| P-13 | Llamadas con tope de 30 s, criterio de "atendió" ≥ 10 s y confirmación por SMS "OK" (§4.3), con sus tests en `EscalarAlertaUseCaseTest` | A | ✅ rama `fix/p13-calibrar-contestador`: `CriterioAtendio` (duración y timbre, calibrado con llamadas reales) queda para el historial; la cascada ya no se frena por una llamada "atendida" sino cuando un contacto **llama**: prueba que se enteró y la app atiende sola (sin altavoz en Samsung, ver `LIMITACIONES.md`). Reemplaza al "OK" por SMS (P-34) |
 | P-14 | **Persistir el paso actual** en cada transición y retomar la alerta al reiniciar el proceso o el teléfono. `ProgresoAlerta.paso` ya tiene el paso; falta guardarlo (depende de P-30) | A | ⏳ |
 | P-15 | Cancelar en cualquier paso → SMS de falsa alarma a los contactos ya avisados | A | ✅ rama `feature/p10-…`: a quienes recibieron un SMS o una llamada |
 | P-16 | Alerta **manual** (`OrigenAlerta.MANUAL`) que salta la cuenta regresiva | A | ✅ #4 (responde "Necesito ayuda" en el acto). Rama `feature/p30-…`: se guarda con `OrigenAlerta.MANUAL` y el historial lo muestra como "Pediste ayuda" |
@@ -198,7 +199,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-31 | `EstadoSenalRepository`: con servicio / solo emergencias / sin servicio, como `StateFlow` | A | ✅ rama `feature/p03-…`: `observarEstado()` + `AlertaViewModel.sinSenal` y aviso en "Pidiendo ayuda" |
 | P-32 | Envío de SMS con **WorkManager** + reintento al volver la señal (§4.2). Agregar la dependencia `androidx.work`. Usar `ConstruirMensajeSms.conDemora` | A | ⏳ |
 | P-33 | Llamada de emergencia (opción A y, si se aprueba, B) y activación del altavoz | A | 🟡 opción A con `ACTION_DIAL`. Rama `feature/p02-…`: las llamadas a los contactos arrancan con altavoz (`EXTRA_START_CALL_WITH_SPEAKERPHONE`) y el marcador del 911 lo pide (algunos lo ignoran). El paso del 911/107 ya no abre el marcador solo (en un Samsung A70 bloqueado tapaba la alerta y pedía desbloquear): la pantalla de la alerta muestra "Llamar al 911", que abre el **marcador de emergencia del sistema**, sin desbloquear (en Samsung, sin el número cargado), o el común con el número si el celular está desbloqueado. Falta la decisión sobre B (P-01) |
-| P-34 | Receptor de SMS "OK" (`RECEIVE_SMS`) | A | ⏳ |
+| P-34 | Receptor de SMS "OK" (`RECEIVE_SMS`) | A | ✅ reemplazado por la **llamada del contacto**, que la app atiende sola (rama `fix/p13-calibrar-contestador`): esperar un SMS demoraba la escalada y es lo último que haría un familiar preocupado |
 | P-35 | Contactos desde la agenda con `READ_CONTACTS`: búsqueda, `lookupKey`, revalidación al abrir la app; mantener la carga manual | A | 🟡 rama `feature/p03-…`: lista de la agenda con `READ_CONTACTS` y buscador (P-53), selector del sistema y carga manual. Faltan `lookupKey` y la revalidación (dependen de P-30) |
 | P-36 | Ubicación con espera máxima de 10 s y SMS de seguimiento si llega después (`ConstruirMensajeSms.seguimientoUbicacion`) | B | ✅ rama `feature/p03-…`: `TIMEOUT_UBICACION_MS` = 10 s y seguimiento mientras dure la alerta (5 tests nuevos en `EscalarAlertaUseCaseTest`) |
 | P-37 | DataStore: `onboardingCompleto`, `numeroEmergencia` ("911"/"107"), `segundosEspera`; quitar `textoSms` editable (los textos pasan a ser fijos) | B | ✅ rama `feature/p37-…`: `onboardingCompleto` en DataStore (se marca al llegar a Inicio; `destinoInicial` con 4 tests) y texto del SMS fijo en `ConstruirMensajeSms`; `textoSms` ya no se lee ni se escribe |
@@ -215,7 +216,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 | P-54 | Inicio (07–08): saludo por horario, estado protegida/pausada, **botón "Pedir ayuda" + hoja de confirmación**, "A quién avisamos" con el 911 al final, banner sin internet | A | ✅ #4 |
 | P-55 | "¿Estás bien?" (09) sobre `errorContainer`, "Estoy bien" 120 dp, "Necesito ayuda" outlined 72 dp | A | ✅ #3 |
 | P-56 | "Pidiendo ayuda" (10–11): lista de pasos con estado, contador de segundos de la llamada, banner sin señal, hoja de cancelar | A | ✅ #9; el paso del 911 se agregó con P-12 y el aviso sin señal con P-31 |
-| P-57 | Finales (12–13): "Ayuda en camino" y "Nadie atendió — Llamá al 911" (re-dispara la llamada de emergencia) | A | ✅ #9; textos para "emergencias", "sin señal" y "cancelada con falsa alarma" agregados con P-12/P-15 |
+| P-57 | Finales (12–13): "Ayuda en camino" y "Nadie atendió — Llamá al 911" (re-dispara la llamada de emergencia) | A | ✅ #9; textos para "emergencias", "sin señal" y "cancelada con falsa alarma" agregados con P-12/P-15. Hoy los títulos son "Matías se enteró" y "Nadie confirmó" (P-13, P-34) |
 | P-58 | **Historial** (14): resumen, cards por evento, estado vacío. Hoy es un stub | A | ✅ rama `feature/p58-historial`: `HistorialScreen`, `DetalleEventoScreen` y `HistorialViewModel` con tests |
 | P-59 | **Ajustes** (15): sensibilidad, tiempo para responder y número de emergencia con `SegmentedButton`, switch de detección, flash, vista previa del SMS, probar alerta | A | ✅ #2 |
 | P-60 | Confirmaciones con `ModalBottomSheet` (80 dp) en lugar de `AlertDialog` | B | ✅ rama `feature/p37-…`: componente `HojaConfirmacion` (botones de 80 dp) en pedir ayuda, cancelar la alerta, pausar la detección y borrar un contacto. No queda ningún `AlertDialog` |
@@ -244,8 +245,8 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 |---|---|---|
 | El 911 no puede llamarse solo (§3) | Una persona inconsciente sin contactos que atiendan no llega al 911 | Spike P-01; opción B; 2.º SMS (hecho); documentar |
 | Llamadas automáticas falsas al 911 | Uso indebido de un servicio público | Cuenta regresiva, cascada previa, confirmación por "OK", modo prueba sin llamadas, `ACTION_DIAL` (nunca llama solo), nunca probar contra el 911 real |
-| Buzón de voz cuenta como "atendió" | La cascada se corta sin que nadie se entere | Umbral de 10 s + confirmación por SMS "OK" (§4.3) |
-| No se puede cortar una llamada a los 30 s | La cascada demora más | Spike P-02; el operador suele derivar al buzón entre 20 y 30 s |
+| Buzón de voz cuenta como "atendió" | La cascada se corta sin que nadie se entere | ✅ Resuelto: una llamada "atendida" ya no frena la cascada; solo frena que el contacto llame (§4.3) |
+| No se puede cortar una llamada a los 30 s | La cascada demora más | ✅ Resuelto: se corta a los 20 s con `endCall` (P-02), probado en Samsung A70 |
 | "Fuera de servicio" momentáneo saltea la cascada | Se va al 911 sin llamar a los contactos | Validar en P-01; con P-31 esperar unos segundos a que vuelva la señal antes de decidir |
 | Fabricantes que matan el servicio | La detección se detiene sin aviso | Exclusión de batería, `START_STICKY`, reinicio al encender, aviso en Inicio si el servicio no corre |
 | Umbrales mal calibrados | Falsas alarmas o caídas no detectadas | P-03 (giro mínimo ya calibrado con grabaciones reales), sensibilidad configurable. Las caídas se grabaron con una persona joven sobre un colchón: validar con más casos |

@@ -37,15 +37,17 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
 
     return when (estado.resultado) {
         ResultadoEvento.LLAMADA_ATENDIDA -> {
-            val quien = progreso?.contactoQueAtendio?.nombre ?: "Tu contacto"
-            val extra = if (smsEnviados > 0) " Además, ${contactos(smsEnviados)} recibieron el SMS con tu ubicación." else ""
-            Desenlace("Ayuda en camino", "$quien atendió la llamada.$extra", ofrecerEmergencias = false)
+            // La única confirmación segura: el contacto llamó. Se dice eso, sin prometer más.
+            val quien = progreso?.contactoQueConfirmo?.nombre ?: "Tu contacto"
+            val recibieron = if (smsEnviados == 1) "recibió" else "recibieron"
+            val extra = if (smsEnviados > 0) " Además, ${contactos(smsEnviados)} $recibieron el SMS con tu ubicación." else ""
+            Desenlace("$quien se enteró", "Te llamó, así que sabe que te caíste. Si vuelve a llamar, la app atiende sola.$extra", ofrecerEmergencias = false)
         }
         ResultadoEvento.NADIE_ATENDIO ->
             if (smsEnviados > 0) {
                 Desenlace(
-                    titulo = "Nadie atendió",
-                    detalle = "Enviamos el SMS con tu ubicación a ${contactos(smsEnviados)}, pero nadie atendió la llamada. " +
+                    titulo = "Nadie confirmó",
+                    detalle = "Enviamos el SMS con tu ubicación a ${contactos(smsEnviados)}, pero nadie nos devolvió la llamada. " +
                         "Si podés, llamá a emergencias.",
                     ofrecerEmergencias = true,
                 )
@@ -58,8 +60,8 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
             val tocaLlamar = "Tocá \"Llamar al $numero\": se abre el teléfono. Si el número no aparece, marcá $numero."
             when {
                 smsEnviados > 0 -> Desenlace(
-                    titulo = "Nadie atendió",
-                    detalle = "Enviamos el SMS con tu ubicación a ${contactos(smsEnviados)}, pero nadie atendió la llamada. $tocaLlamar",
+                    titulo = "Nadie confirmó",
+                    detalle = "Enviamos el SMS con tu ubicación a ${contactos(smsEnviados)}, pero nadie nos devolvió la llamada. $tocaLlamar",
                     ofrecerEmergencias = true,
                 )
                 progreso?.sms.isNullOrEmpty() -> Desenlace(
@@ -69,7 +71,7 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
                 )
                 else -> Desenlace(
                     titulo = "No pudimos avisar",
-                    detalle = "No salió ningún SMS y nadie atendió. $tocaLlamar",
+                    detalle = "No salió ningún SMS y nadie nos devolvió la llamada. $tocaLlamar",
                     ofrecerEmergencias = true,
                 )
             }

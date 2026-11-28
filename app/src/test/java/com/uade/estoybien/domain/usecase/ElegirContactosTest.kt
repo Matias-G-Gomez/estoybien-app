@@ -8,6 +8,7 @@ import com.uade.estoybien.domain.repository.AlertasRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
 import com.uade.estoybien.domain.repository.PerfilRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -128,6 +129,7 @@ class ElegirContactosTest {
         }
         override suspend fun llamar(telefono: String) = ResultadoLlamada.NO_ATENDIDA
         override suspend fun abrirMarcadorEmergencia(numero: String) = false
+        override fun atenderLlamadasDe(telefonos: List<String>): Flow<String> = emptyFlow()
     }
 
     private class FakePerfil : PerfilRepository {

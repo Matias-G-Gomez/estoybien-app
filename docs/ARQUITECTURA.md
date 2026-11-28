@@ -34,7 +34,7 @@ com.uade.estoybien
 │   ├── detector/                   DetectorCaidas (máquina de estados) + UmbralesDetector
 │   ├── alerta/                     CoordinadorAlerta (cuenta regresiva y ciclo de la alerta),
 │   │                               PoliticaDeEscalamiento (qué paso sigue en la escalada) y
-│   │                               CriterioAtendio (atendió según conexión y timbre; corte a los 20 s)
+│   │                               CriterioAtendio (atendió según conexión y timbre, solo para el historial; corte a los 20 s) · MismoTelefono (reconoce la devolución de un contacto)
 │   ├── usecase/                    DetectarCaida, ResolverAlerta, EscalarAlerta, ConstruirMensajeSms,
 │   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo
 │   └── repository/Repositorios.kt  Interfaces
@@ -95,8 +95,9 @@ sequenceDiagram
 
 | Situación | Qué pasa |
 | --- | --- |
-| Con señal | SMS a todos (en paralelo) → llamadas del contacto 1 al 3 → si nadie atiende, 2.º SMS ("nadie atendió") y marcador con el 911 / 107 |
-| Alguien atiende | Se corta la escalada |
+| Con señal | SMS a todos (en paralelo) → llamadas del contacto 1 al 3, 20 s cada una y con altavoz → si ningún contacto llama, 2.º SMS y botón "Llamar al 911 / 107" en la alerta |
+| Un contacto llama | Prueba que se enteró: la escalada se frena entre llamada y llamada y la app **atiende sola** (`atenderLlamadasDe`); si estaba en otra llamada, espera a que termine. Sigue atendiendo 15 min después del final |
+| Una llamada "parece atendida" | No frena: puede ser un contestador (P-78) |
 | Sin contactos | Directo al marcador de emergencias |
 | Solo emergencias (sin servicio del operador) | Los SMS quedan reintentándose; se saltean las llamadas y se va al marcador |
 | Sin ninguna señal (modo avión) | Los SMS quedan reintentándose; no se llama a nadie |

@@ -35,6 +35,7 @@ class ConstruirMensajeSms @Inject constructor(clock: Clock) {
             append(texto)
             append("\nHora: ").append(FORMATO_HORA.format(hora.atZone(zona)))
             append("\nUbicación: ").append(textoUbicacion(ubicacion))
+            append("\n").append(llamalo(perfil))
             if (perfil != null && perfil.tieneDatosMedicos) {
                 append("\nDatos médicos:")
                 perfil.tipoSangre?.let { append(" Sangre ").append(it.etiqueta).append('.') }
@@ -50,12 +51,13 @@ class ConstruirMensajeSms @Inject constructor(clock: Clock) {
     fun designacion(perfil: Perfil?): String =
         "Hola. ${nombreDe(perfil)} te eligió como contacto de emergencia. " +
             "Si detectamos una posible caída te vamos a avisar por SMS y por llamada. " +
+            "En ese momento podés llamar a ${nombreDe(perfil)}: la app atiende sola. " +
             "No hace falta que respondas.$FIRMA"
 
-    /** 2.º SMS: nadie atendió (o no se pudo llamar) y se va a llamar a emergencias. */
+    /** 2.º SMS: nadie devolvió la llamada (o no se pudo llamar); se ofrece el número de emergencias. */
     fun nadieAtendio(perfil: Perfil?, numero: NumeroEmergencia, ubicacion: Ubicacion?): String =
-        "${nombreDe(perfil)} sigue sin responder y nadie atendió nuestras llamadas. " +
-            "Estamos llamando al ${numero.etiqueta}." +
+        "${nombreDe(perfil)} sigue sin responder y nadie nos devolvió la llamada. " +
+            "Si podés, llamá al ${numero.etiqueta}. ${llamalo(perfil)}" +
             "\nUbicación: ${textoUbicacion(ubicacion)}$FIRMA"
 
     fun falsaAlarma(perfil: Perfil?, horaAlerta: Instant): String =
@@ -69,6 +71,13 @@ class ConstruirMensajeSms @Inject constructor(clock: Clock) {
     /** Cuando el primer SMS salió sin ubicación y el GPS la encontró después. */
     fun seguimientoUbicacion(perfil: Perfil?, ubicacion: Ubicacion): String =
         "Ubicación de ${nombreDe(perfil)}: ${textoUbicacion(ubicacion)}$FIRMA"
+
+    /**
+     * Durante la alerta, la app atiende sola las llamadas de los contactos: es la forma de escuchar
+     * y hablarle a la persona, y de confirmar que alguien se enteró.
+     */
+    private fun llamalo(perfil: Perfil?): String =
+        "Si no te atiende, llamá a ${nombreDe(perfil)}: la app atiende sola."
 
     private fun nombreDe(perfil: Perfil?): String = perfil?.nombre?.takeIf { it.isNotBlank() } ?: NOMBRE_GENERICO
 

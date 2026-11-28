@@ -26,25 +26,33 @@ class DesenlaceTest {
         llamadas: List<AvisoContacto> = emptyList(),
         respuesta: RespuestaAlerta = RespuestaAlerta.SIN_RESPUESTA,
         esPrueba: Boolean = false,
+        confirmo: ContactoEmergencia? = null,
     ) = EstadoAlerta.Finalizada(
         caida = PosibleCaida(Instant.EPOCH, magnitudImpactoG = 3f, actividad = Actividad.DESCONOCIDA, esPrueba = esPrueba),
         respuesta = respuesta,
         resultado = resultado,
-        progreso = ProgresoAlerta(eventoId = 1, sms = sms, llamadas = llamadas, resultado = resultado ?: ResultadoEvento.PENDIENTE),
+        progreso = ProgresoAlerta(
+            eventoId = 1,
+            sms = sms,
+            llamadas = llamadas,
+            resultado = resultado ?: ResultadoEvento.PENDIENTE,
+            contactoQueConfirmo = confirmo,
+        ),
     )
 
     @Test
-    fun `si alguien atendio dice quien y no ofrece emergencias`() {
+    fun `si un contacto devolvio la llamada dice quien y no ofrece emergencias`() {
         val d = desenlaceDe(
             finalizada(
                 ResultadoEvento.LLAMADA_ATENDIDA,
                 sms = listOf(AvisoContacto(juan, EstadoAviso.ENVIADO)),
                 llamadas = listOf(AvisoContacto(juan, EstadoAviso.ATENDIDA)),
+                confirmo = juan,
             ),
         )
 
-        assertEquals("Ayuda en camino", d.titulo)
-        assertTrue(d.detalle.startsWith("Juan atendió"))
+        assertEquals("Juan se enteró", d.titulo)
+        assertTrue(d.detalle.startsWith("Te llamó"))
         assertFalse(d.ofrecerEmergencias)
     }
 
@@ -57,7 +65,7 @@ class DesenlaceTest {
             ),
         )
 
-        assertEquals("Nadie atendió", d.titulo)
+        assertEquals("Nadie confirmó", d.titulo)
         assertTrue(d.detalle.contains("2 contactos"))
         assertTrue(d.ofrecerEmergencias)
     }
@@ -110,7 +118,7 @@ class DesenlaceTest {
             finalizada(ResultadoEvento.EMERGENCIAS, sms = listOf(AvisoContacto(juan, EstadoAviso.ENVIADO))),
         )
 
-        assertEquals("Nadie atendió", d.titulo)
+        assertEquals("Nadie confirmó", d.titulo)
         assertTrue(d.detalle.contains("Llamar al 911"))
         assertTrue(d.ofrecerEmergencias)
     }

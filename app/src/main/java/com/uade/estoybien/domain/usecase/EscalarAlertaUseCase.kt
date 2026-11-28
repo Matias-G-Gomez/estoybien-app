@@ -1,6 +1,7 @@
 package com.uade.estoybien.domain.usecase
 
 import com.uade.estoybien.domain.alerta.PoliticaDeEscalamiento
+import com.uade.estoybien.domain.model.Ajustes
 import com.uade.estoybien.domain.model.AvisoContacto
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.domain.model.EstadoAviso
@@ -24,6 +25,8 @@ import com.uade.estoybien.domain.repository.EventosRepository
 import com.uade.estoybien.domain.repository.PerfilRepository
 import com.uade.estoybien.domain.repository.UbicacionRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -34,8 +37,10 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import java.time.Clock
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 /**
@@ -44,8 +49,13 @@ import javax.inject.Inject
  * Qué paso sigue lo decide [PoliticaDeEscalamiento] (P-10); acá solo se hace cada paso:
  * - **EnviandoSms**: SMS a todos con mensaje, hora, ubicación y datos médicos. Salen en paralelo
  *   con las llamadas y cada uno se reintenta hasta [MAX_REINTENTOS_SMS] veces (RNF12).
- * - **Llamando**: del contacto 1 al último hasta que alguien atiende.
- * - **Emergencia** (P-12): 2.º SMS a los contactos y marcador con el 911 / 107 cargado.
+ * - **Llamando**: del contacto 1 al último, 20 s cada uno, aunque alguno parezca atender (puede
+ *   ser un contestador).
+ * - **Emergencia** (P-12): 2.º SMS a los contactos y botón "Llamar al 911" en la alerta.
+ *
+ * En paralelo, si un contacto **llama**, la app atiende sola y la cascada se frena: es la
+ * confirmación de que alguien se enteró. Si en ese momento la app está llamando a otro, esa
+ * llamada termina primero (a los 20 s) para que no se crucen.
  *
  * Si se cancela con avisos ya hechos, les manda el SMS de falsa alarma (P-15).
  */
@@ -106,41 +116,21 @@ class EscalarAlertaUseCase @Inject constructor(
                     enviarUnaVez(eventoId, contactos, construirMensajeSms.seguimientoUbicacion(perfil, tardia))
                 }
 
-                var paso = progreso.value.paso
-                while (paso !is PasoEscalamiento.Finalizada) {
-                    paso = when (val actual = paso) {
-                        PasoEscalamiento.EnviandoSms -> {
-                            // La llamada no espera a la ubicación; el SMS sí, para incluir el link de mapa.
-                            launch {
-                                val mensaje = construirMensajeSms.construir(perfil, caida.detectadaEn, ubicacion.await())
-                                contactos.forEachIndexed { indice, contacto ->
-                                    launch { enviarSms(eventoId, indice, contacto, mensaje, actualizar) }
-                                }
-                            }
-                            PoliticaDeEscalamiento.despuesDeEnviarSms(estadoSenalRepository.estadoActual())
-                        }
-                        is PasoEscalamiento.Llamando -> {
-                            val resultado = llamar(eventoId, actual.indice, contactos[actual.indice], actualizar)
-                            PoliticaDeEscalamiento.despuesDeLlamar(
-                                indice = actual.indice,
-                                resultado = resultado,
-                                cantidadContactos = contactos.size,
-                                senal = estadoSenalRepository.estadoActual(),
-                            )
-                        }
-                        PasoEscalamiento.Emergencia -> {
-                            // El 2.º SMS solo puede salir con servicio; no demora la llamada al 911.
-                            if (contactos.isNotEmpty() && estadoSenalRepository.estadoActual() == EstadoSenal.CON_SERVICIO) {
-                                launch { avisarNadieAtendio(eventoId, contactos, perfil, ajustes.numeroEmergencia, ubicacion.await()) }
-                            }
-                            val abrio = abrirMarcadorEmergencia(eventoId, ajustes.numeroEmergencia, actualizar)
-                            PoliticaDeEscalamiento.despuesDeEmergencia(abrio, contactos.size)
-                        }
-                        is PasoEscalamiento.Finalizada -> actual
+                // Se empieza a escuchar antes de la primera llamada, para no perder ninguna.
+                val telefonos = contactos.map { it.telefono }
+                val llamo = AtomicReference<ContactoEmergencia?>(null)
+                val escucha = if (telefonos.isEmpty()) {
+                    null
+                } else {
+                    launch {
+                        val telefono = alertasRepository.atenderLlamadasDe(telefonos).first()
+                        llamo.set(contactos.first { it.telefono == telefono })
                     }
-                    val siguiente = paso
-                    actualizar { it.copy(paso = siguiente) }
                 }
+                // Los SMS se lanzan en este alcance: siguen saliendo aunque la cascada se frene.
+                val paso = ejecutarCascada(this, eventoId, caida, perfil, contactos, ajustes, ubicacion, progreso, llamo, actualizar)
+                escucha?.cancel()
+                actualizar { it.copy(paso = paso) }
                 // Primero se resuelve el 1.er SMS (depende de la búsqueda); después, terminada la
                 // alerta, se deja de buscar para no demorar la pantalla final ni gastar batería.
                 ubicacion.join()
@@ -159,6 +149,75 @@ class EscalarAlertaUseCase @Inject constructor(
         eventosRepository.actualizarResultado(eventoId, resultado)
         actualizar { it.copy(resultado = resultado) }
         return resultado
+    }
+
+    /** La escalada paso a paso, según [PoliticaDeEscalamiento]. */
+    private suspend fun ejecutarCascada(
+        alcance: CoroutineScope,
+        eventoId: Long,
+        caida: PosibleCaida,
+        perfil: Perfil?,
+        contactos: List<ContactoEmergencia>,
+        ajustes: Ajustes,
+        ubicacion: Deferred<Ubicacion?>,
+        progreso: MutableStateFlow<ProgresoAlerta>,
+        llamo: AtomicReference<ContactoEmergencia?>,
+        actualizar: ((ProgresoAlerta) -> ProgresoAlerta) -> Unit,
+    ): PasoEscalamiento.Finalizada {
+        var paso = progreso.value.paso
+        while (true) {
+            // Si un contacto llamó, se frena acá, entre paso y paso: la llamada en curso ya terminó
+            // y no se cruza con la del contacto. yield() deja llegar un aviso recién emitido.
+            yield()
+            llamo.get()?.let { contacto -> return confirmar(eventoId, contacto, actualizar) }
+            paso = when (val actual = paso) {
+                is PasoEscalamiento.Finalizada -> return actual
+                PasoEscalamiento.EnviandoSms -> {
+                    // La llamada no espera a la ubicación; el SMS sí, para incluir el link de mapa.
+                    alcance.launch {
+                        val mensaje = construirMensajeSms.construir(perfil, caida.detectadaEn, ubicacion.await())
+                        contactos.forEachIndexed { indice, contacto ->
+                            launch { enviarSms(eventoId, indice, contacto, mensaje, actualizar) }
+                        }
+                    }
+                    PoliticaDeEscalamiento.despuesDeEnviarSms(estadoSenalRepository.estadoActual())
+                }
+                is PasoEscalamiento.Llamando -> {
+                    val resultado = llamar(eventoId, actual.indice, contactos[actual.indice], actualizar)
+                    // Si el contacto llamó mientras sonaba la llamada de la app (llamada en espera),
+                    // algunos celulares (Samsung A70) recién avisan cuando esa llamada termina:
+                    // se espera un momento antes de pasar al siguiente o al 911.
+                    delay(ESPERA_TRAS_LLAMADA_MS)
+                    PoliticaDeEscalamiento.despuesDeLlamar(
+                        indice = actual.indice,
+                        resultado = resultado,
+                        cantidadContactos = contactos.size,
+                        senal = estadoSenalRepository.estadoActual(),
+                    )
+                }
+                PasoEscalamiento.Emergencia -> {
+                    // El 2.º SMS solo puede salir con servicio; no demora el paso del 911.
+                    if (contactos.isNotEmpty() && estadoSenalRepository.estadoActual() == EstadoSenal.CON_SERVICIO) {
+                        alcance.launch { avisarNadieAtendio(eventoId, contactos, perfil, ajustes.numeroEmergencia, ubicacion.await()) }
+                    }
+                    val abrio = abrirMarcadorEmergencia(eventoId, ajustes.numeroEmergencia, actualizar)
+                    PoliticaDeEscalamiento.despuesDeEmergencia(abrio, contactos.size)
+                }
+            }
+            val siguiente = paso
+            actualizar { it.copy(paso = siguiente) }
+        }
+    }
+
+    /** Un contacto llamó (la app atiende sola): alguien se enteró. */
+    private suspend fun confirmar(
+        eventoId: Long,
+        contacto: ContactoEmergencia,
+        actualizar: ((ProgresoAlerta) -> ProgresoAlerta) -> Unit,
+    ): PasoEscalamiento.Finalizada {
+        eventosRepository.registrarIntento(intento(eventoId, contacto, TipoAviso.LLAMADA).copy(estado = EstadoAviso.ATENDIDA))
+        actualizar { it.copy(contactoQueConfirmo = contacto) }
+        return PoliticaDeEscalamiento.alConfirmar()
     }
 
     private suspend fun enviarSms(
@@ -276,6 +335,9 @@ class EscalarAlertaUseCase @Inject constructor(
         mapIndexed { i, aviso -> if (i == indice) aviso.copy(estado = estado, reintentos = reintentos) else aviso }
 
     companion object {
+        /** Margen después de cada llamada para que llegue el aviso de un contacto que llamó (P-78). */
+        const val ESPERA_TRAS_LLAMADA_MS = 2_000L
+
         const val MAX_REINTENTOS_SMS = 3
         const val ESPERA_ENTRE_REINTENTOS_MS = 15_000L
         const val TIMEOUT_UBICACION_MS = 10_000L

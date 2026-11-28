@@ -83,6 +83,14 @@ interface AlertasRepository {
      * a emergencias. Devuelve true si el celular puede llamar.
      */
     suspend fun abrirMarcadorEmergencia(numero: String): Boolean
+
+    /**
+     * Mientras se recolecta, si llama uno de [telefonos] (los contactos de emergencia), emite el
+     * número tal como está en [telefonos] y la app **atiende sola**: así el contacto puede escuchar y
+     * hablarle a la persona aunque esté desmayada o lejos del celular. Si el celular está en otra
+     * llamada, espera a que termine para que no se crucen. Las llamadas de otros números suenan normal.
+     */
+    fun atenderLlamadasDe(telefonos: List<String>): Flow<String>
 }
 
 /** Estado de la red celular para decidir el siguiente paso de la escalada. */
