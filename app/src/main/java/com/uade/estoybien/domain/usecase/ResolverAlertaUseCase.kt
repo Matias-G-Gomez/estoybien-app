@@ -1,5 +1,6 @@
 package com.uade.estoybien.domain.usecase
 
+import com.uade.estoybien.domain.alerta.FrenoCascada
 import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
 import com.uade.estoybien.domain.model.RespuestaAlerta
@@ -21,12 +22,13 @@ class ResolverAlertaUseCase @Inject constructor(
     suspend operator fun invoke(
         caida: PosibleCaida,
         respuesta: RespuestaAlerta,
+        freno: FrenoCascada = FrenoCascada(),
         alActualizar: (ProgresoAlerta) -> Unit,
     ): ResultadoEvento = when {
         caida.esPrueba || respuesta == RespuestaAlerta.ESTOY_BIEN -> {
             eventosRepository.crearEvento(caida.aEvento(ResultadoEvento.FALSA_ALARMA))
             ResultadoEvento.FALSA_ALARMA
         }
-        else -> escalarAlerta(caida, alActualizar)
+        else -> escalarAlerta(caida, freno, alActualizar)
     }
 }

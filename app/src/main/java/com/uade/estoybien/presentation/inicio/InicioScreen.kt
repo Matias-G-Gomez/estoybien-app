@@ -106,6 +106,8 @@ fun InicioScreen(
 ) {
     val context = LocalContext.current
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val alertaEnCurso by viewModel.alertaEnCurso.collectAsStateWithLifecycle()
+    val volverALaAlerta = { context.startActivity(Intent(context, AlertaActivity::class.java)) }
     val snackbar = remember { SnackbarHostState() }
     var confirmarAyuda by rememberSaveable { mutableStateOf(false) }
     var refresco by remember { mutableIntStateOf(0) }
@@ -140,6 +142,7 @@ fun InicioScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Encabezado(saludo = actual.saludo, nombre = actual.nombre, onAbrirConfiguracion = onAbrirConfiguracion)
+                    if (alertaEnCurso) TarjetaAlertaEnCurso(onVolver = volverALaAlerta)
                     TarjetaSinContactos(onAgregarContacto = onAgregarContacto)
                     BotonPedirAyuda(onClick = { confirmarAyuda = true })
                 }
@@ -153,6 +156,8 @@ fun InicioScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Encabezado(saludo = actual.saludo, nombre = actual.nombre, onAbrirConfiguracion = onAbrirConfiguracion)
+                    // Va primero: durante una alerta es lo único importante de esta pantalla.
+                    if (alertaEnCurso) TarjetaAlertaEnCurso(onVolver = volverALaAlerta)
                     if (!actual.sensorDisponible) {
                         Aviso("Este teléfono no tiene acelerómetro: no podemos detectar caídas.")
                     }
@@ -203,6 +208,42 @@ fun InicioScreen(
             },
             onCancelar = { confirmarAyuda = false },
         )
+    }
+}
+
+/**
+ * Alerta en curso: lleva de vuelta a la pantalla de la alerta, con "Ya estoy bien" y "Llamar al 911".
+ * Aparece si la persona volvió a la app durante una llamada de la cascada.
+ */
+@Composable
+private fun TarjetaAlertaEnCurso(onVolver: () -> Unit) {
+    val colores = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = colores.errorContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "Estamos pidiendo ayuda",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = colores.onErrorContainer,
+                modifier = Modifier.semantics {
+                    heading()
+                    liveRegion = LiveRegionMode.Assertive
+                },
+            )
+            Text(
+                "Si ya estás bien o querés llamar al 911, volvé a la alerta.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = colores.onErrorContainer,
+            )
+            Button(
+                onClick = onVolver,
+                modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
+                colors = ButtonDefaults.buttonColors(containerColor = colores.error, contentColor = colores.onError),
+            ) { Text("Volver a la alerta", style = MaterialTheme.typography.titleMedium) }
+        }
     }
 }
 

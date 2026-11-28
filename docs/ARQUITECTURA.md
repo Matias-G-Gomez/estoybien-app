@@ -95,9 +95,11 @@ sequenceDiagram
 
 | Situación | Qué pasa |
 | --- | --- |
-| Con señal | SMS a todos (en paralelo) → **cuando salió el 1.er intento de cada SMS** (tope 20 s) → llamadas del contacto 1 al 3, 40 s cada una y con altavoz → si ningún contacto llama, 2.º SMS y botón "Llamar al 911 / 107" en la alerta |
+| Con señal | SMS a todos (en paralelo; la ubicación se espera hasta 4 s) → **apenas salen los SMS** (margen de 1 s; a los 5 s como máximo) → llamadas del contacto 1 al 3, 40 s cada una y con altavoz → si ningún contacto llama, 2.º SMS y botón "Llamar al 911 / 107" en la alerta → pausa de 20 s sin llamadas → **2.ª vuelta** a todos |
 | Un contacto llama | Prueba que se enteró: la escalada se frena entre llamada y llamada y la app **atiende sola** (`atenderLlamadasDe`); si estaba en otra llamada, espera a que termine. Sigue atendiendo 15 min después del final |
 | Una llamada "parece atendida" | No frena: puede ser un contestador (P-78). Si nadie llama, el final es `ATENDIO_SIN_CONFIRMAR` ("Juan atendió", con el 911 a mano) en vez de "Nadie confirmó" |
+| La persona toca "Llamar al 911" o ya está en una llamada | No se llama a nadie más (`FrenoCascada`, `hayLlamadaEnCurso`) y se corta la llamada de la cascada, si hay una: el 911 nunca queda en espera. "Ya estoy bien" también corta la llamada en curso |
+| Durante una llamada de la cascada | La pantalla del teléfono tapa la alerta: `AlertaAlFrente` (presentación) la vuelve a poner adelante a los 3 s de cada llamada y al empezar la pausa, y si la persona vuelve a la app, Inicio muestra "Estamos pidiendo ayuda · Volver a la alerta" |
 | Sin contactos | Directo al marcador de emergencias |
 | Solo emergencias (sin servicio del operador) | Los SMS quedan reintentándose; se saltean las llamadas y se va al marcador |
 | Sin ninguna señal (modo avión) | Los SMS quedan reintentándose; no se llama a nadie |

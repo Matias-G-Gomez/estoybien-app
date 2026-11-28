@@ -52,5 +52,8 @@ class AlertaViewModel @Inject constructor(
 
     fun cancelarAvisos() = coordinador.cancelar()
 
+    /** "Llamar al 911": la cascada no llama más y corta la llamada a un contacto, si hay una. */
+    fun llamarAEmergencias() = coordinador.llamarAEmergencias()
+
     fun cerrar() = coordinador.cerrar()
 }

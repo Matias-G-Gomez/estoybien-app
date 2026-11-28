@@ -65,6 +65,7 @@ import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
 import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
+import com.uade.estoybien.domain.usecase.EscalarAlertaUseCase
 import com.uade.estoybien.presentation.componentes.HojaConfirmacion
 import com.uade.estoybien.presentation.theme.EstoyBienTheme
 import com.uade.estoybien.presentation.theme.Medidas
@@ -274,16 +275,23 @@ fun AvisandoScreen(
                 // Sin contactos se va directo a emergencias: no hay SMS ni llamadas que mostrar.
                 if (progreso.sms.isNotEmpty()) PasoSms(progreso)
                 progreso.llamadas.forEachIndexed { indice, aviso ->
-                    PasoLlamada(aviso = aviso, numero = indice + 1, enCurso = indice == progreso.llamadaActual)
+                    PasoLlamada(
+                        aviso = aviso,
+                        numero = indice + 1,
+                        enCurso = indice == progreso.llamadaActual,
+                        vuelta = progreso.vueltaActual,
+                    )
                 }
                 PasoEmergencia(progreso)
+                if (progreso.esperandoVuelta) PasoPausa()
             }
         }
 
-        // P-33: al llegar al paso del 911 la alerta puede seguir abierta (por ejemplo, reintentando
-        // SMS sin señal). El paso dice "Tocá Llamar al 911": el botón tiene que estar acá también.
+        // Siempre a mano mientras se avisa: la persona puede llamar al 911 en cualquier momento,
+        // también durante las llamadas a los contactos (al tocarlo, la cascada no llama más).
+        // Solo se oculta si el celular no puede llamar.
         val emergencia = progreso?.numeroEmergencia
-        if (progreso?.emergencia == EstadoAviso.ENVIADO && emergencia != null) {
+        if (progreso != null && progreso.emergencia != EstadoAviso.FALLIDO && emergencia != null) {
             Button(
                 onClick = onLlamarEmergencias,
                 modifier = Modifier
@@ -352,11 +360,12 @@ private fun PasoSms(progreso: ProgresoAlerta) {
 }
 
 @Composable
-private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean) {
+private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean, vuelta: Int) {
     val nombre = aviso.contacto.nombre
     if (enCurso) {
-        val segundos = segundosDesde(clave = aviso.contacto.id)
-        Paso(Icons.Filled.Call, "Llamando a $nombre…", "Sonando · $segundos s", EstadoPaso.EN_CURSO)
+        val segundos = segundosDesde(clave = aviso.contacto.id to vuelta)
+        val titulo = if (vuelta > 1) "Llamando otra vez a $nombre…" else "Llamando a $nombre…"
+        Paso(Icons.Filled.Call, titulo, "Llamada en curso · $segundos s", EstadoPaso.EN_CURSO)
         return
     }
     when (aviso.estado) {
@@ -368,6 +377,22 @@ private fun PasoLlamada(aviso: AvisoContacto, numero: Int, enCurso: Boolean) {
         EstadoAviso.FALLIDO -> Paso(Icons.Filled.Warning, "No pudimos llamar a $nombre", "Contacto $numero", EstadoPaso.FALLIDO)
         EstadoAviso.PENDIENTE, EstadoAviso.ENVIADO -> Paso(Icons.Filled.Call, "Llamar a $nombre", "Contacto $numero", EstadoPaso.PENDIENTE)
     }
+}
+
+/**
+ * Pausa entre la 1.ª y la 2.ª vuelta: no hay llamadas en curso, así que la persona puede tocar
+ * "Ya estoy bien" o "Llamar al 911", y un contacto puede devolver la llamada con la línea libre.
+ */
+@Composable
+private fun PasoPausa() {
+    val total = (EscalarAlertaUseCase.PAUSA_ENTRE_VUELTAS_MS / 1_000).toInt()
+    val restantes = (total - segundosDesde(clave = "pausa")).coerceAtLeast(0)
+    Paso(
+        Icons.Filled.Call,
+        "Volvemos a llamar a tus contactos en $restantes s",
+        "Si estás bien, tocá \"Ya estoy bien\"",
+        EstadoPaso.EN_CURSO,
+    )
 }
 
 /**
