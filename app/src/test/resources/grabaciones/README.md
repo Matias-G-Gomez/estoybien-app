@@ -27,6 +27,6 @@ Al menos 3 grabaciones de cada movimiento. El prefijo del archivo dice qué se e
 | `sentarse_` | Sentarse de golpe en una silla o sillón | No se detecta |
 | `celular_` | Dejar caer solo el celular sobre una cama | Solo se informa: depende de cómo gire |
 | `caminar_` | Caminar normal | No se detecta |
-| `colectivo_` | Viajar sentado o parado en un colectivo | No se detecta |
+| `colectivo_` | Viajar sentado o parado en un colectivo | No se detecta (**trabajo futuro**: todavía no se grabó; el test se ignora hasta que haya archivos) |
 
 > **Cuidado:** las caídas se hacen solo sobre un colchón en el piso, sin altura y con alguien cerca. Ninguna persona mayor o con problemas de salud participa en estas pruebas.

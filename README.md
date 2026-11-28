@@ -17,7 +17,7 @@ Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facult
 | Requisito | Qué hace | Estado |
 | --- | --- | --- |
 | **RF01** Perfil y contactos | La persona carga su nombre y datos médicos opcionales, y elige hasta **3** contactos de emergencia (desde la agenda o a mano) en orden de prioridad | ✅ Implementado |
-| **RF02** Detección en segundo plano | Acelerómetro + giroscopio detectan caída libre → impacto → inactividad. Activity Recognition descarta los picos yendo en un vehículo. Funciona con la app cerrada y la pantalla bloqueada | ✅ Implementado · ⚠️ Calibrado con pocas grabaciones reales; falta el colectivo (ver [LIMITACIONES.md](docs/LIMITACIONES.md#de-la-detección)) |
+| **RF02** Detección en segundo plano | Acelerómetro + giroscopio detectan caída libre → impacto → inactividad. Activity Recognition descarta los picos yendo en un vehículo. Funciona con la app cerrada y la pantalla bloqueada | ✅ Implementado · ⚠️ Calibrado con pocas grabaciones reales; el colectivo queda como trabajo futuro (ver [LIMITACIONES.md](docs/LIMITACIONES.md#de-la-detección)) |
 | **RF03** Confirmación | Pantalla completa "¿Estás bien?" con cuenta regresiva (15/20/30 s), alarma, vibración y flash. También se puede **pedir ayuda a mano** desde Inicio | ✅ Implementado |
 | **RF04** Alerta a contactos | SMS a todos (mensaje, hora, link de ubicación y datos médicos) → llamada en cascada del contacto 1 al 3 (20 s cada una, con altavoz) → si ningún contacto llama, 2.º SMS y botón "Llamar al" **911 / 107**. Si un **contacto llama**, la cascada se frena y la app **atiende sola** (sin altavoz en Samsung). Al cancelar, SMS de falsa alarma. Todo queda en el historial | ✅ Implementado · ⚠️ Android no distingue a una persona de un contestador (ver [LIMITACIONES.md](docs/LIMITACIONES.md)) |
 
@@ -80,7 +80,7 @@ Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a tod
 
 En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
 
-**182 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 181 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo (P-03).
+**187 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 186 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo, que queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro).
 
 | Test | Qué verifica | Cantidad |
 | --- | --- | --- |
@@ -100,13 +100,14 @@ En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (
 | `EventoCaidaTest` | Qué se guarda de cada alerta (origen, prueba) y qué cuenta como aviso o falsa alarma | 4 |
 | `DetectarCaidaUseCaseTest` | El detector con Activity Recognition: descarta las caídas yendo en un vehículo | 4 |
 | `DestinoInicialTest` | Si la app arranca por la bienvenida o por Inicio | 4 |
-| `GrabacionesDetectorTest` | El detector con movimientos reales grabados en un celular (el del colectivo, ignorado hasta grabarlo) | 6 |
+| `GrabacionesDetectorTest` | El detector con movimientos reales grabados en un celular (el del colectivo queda listo e ignorado hasta grabarlo: trabajo futuro) | 6 |
 | `LectorGrabacionTest` | La lectura de los CSV del grabador de movimientos | 3 |
 | `AvisoSmsFallidoTest` | El aviso de Inicio "no le llegó el SMS a…": uno por contacto, se cierra con "Entendido" y vuelve si falla otra alerta | 5 |
 | `SaludoTest` | Buen día / Buenas tardes / Buenas noches según la hora | 3 |
 | `AjustesTest` | Tiempo para responder: solo 15, 20 o 30 s | 3 |
 | `HistorialViewModelTest` | Estados del historial: vacío, con eventos y las pruebas fuera de las cuentas | 3 |
 | `ContrasteTest` | Todos los textos tienen contraste ≥ 4,5:1, en modo claro y oscuro (RNF06) | 2 |
+| `FechasHistorialTest` | El historial agrupado por día ("Hoy", "Ayer", "Martes 24 de noviembre"), la hora y la línea de detalle de cada tarjeta | 5 |
 | `TextosHistorialTest` | En el historial, una prueba dice "Prueba" y un pedido de ayuda no aparece como caída | 2 |
 
 ### Tests de UI (P-73)

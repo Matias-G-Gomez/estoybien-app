@@ -14,8 +14,8 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 
 | Estado | Tareas |
 |---|---|
-| ✅ Hechas (37) | P-02, P-10, P-11, P-12, P-13, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-34, P-36, P-37, P-38, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-62, P-71, P-72, P-73, P-74, P-75, P-76, P-77, P-78 |
-| 🟡 Parciales (5) | P-03, P-30, P-33, P-35, P-70 |
+| ✅ Hechas (39) | P-02, P-03, P-10, P-11, P-12, P-13, P-15, P-16, P-17, P-18, P-19, P-20, P-31, P-34, P-36, P-37, P-38, P-50, P-51, P-52, P-53, P-54, P-55, P-56, P-57, P-58, P-59, P-60, P-61, P-62, P-70, P-71, P-72, P-73, P-74, P-75, P-76, P-77, P-78 |
+| 🟡 Parciales (3) | P-30, P-33, P-35 |
 | ⏳ Pendientes (3) | P-01, P-14, P-32 |
 
 | PR / rama | Tareas |
@@ -37,7 +37,7 @@ Este documento lista **lo que falta** para cerrar la v1. Primero fija las decisi
 | `feature/p37-p60-p62-mejoras-finales` | P-37, P-60, banner "Sin internet" de P-54; parcial P-62. Con este PR se vio correr el workflow (P-74) |
 | `feature/p38-p73-p74-tests-ui` | P-73; revisión de P-38 (parcial) |
 | `feature/p30-p16-p20-origen-y-pruebas` | P-20, origen MANUAL de P-16; parcial P-30 (versión 2 de la base) |
-| `feature/p03-grabaciones` | Grabaciones reales y calibración del giro mínimo; parciales P-03 y P-70 (falta el colectivo) |
+| `feature/p03-grabaciones` | Grabaciones reales y calibración del giro mínimo; P-03 y P-70 (el colectivo queda como trabajo futuro) |
 | `feature/p02-p33-contestador-y-altavoz` | Corte a los 20 s y contestador como no atendida (P-02, P-13); altavoz (P-33); alerta encima de otras apps (P-61) |
 | `fix/p13-calibrar-contestador` | Calibración con llamadas reales; la cascada se frena solo si un contacto llama, y la app atiende sola sin cruzar llamadas (P-13, P-34, P-33) |
 | `docs/p78-prueba-celular` | Resultados de la prueba en un celular real y de la batería (P-78, P-38, P-62, P-02) |
@@ -174,7 +174,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 |---|---|---|---|
 | P-01 | **Spike del 911** en 2 dispositivos reales: `ACTION_CALL` al 911/107, `placeCall` con y sin `ROLE_DIALER`, marcador sobre la pantalla de bloqueo, llamada en modo "solo emergencias", altavoz automático, qué estado de servicio informa el teléfono sin chip y sin señal. Usar un número de prueba en lugar del 911 donde sea posible y **no generar llamadas reales a emergencias** | A | ⏳ |
 | P-02 | Spike de llamadas a contactos: ¿se puede cortar a los 30 s? (`TelecomManager.endCall` necesita `ANSWER_PHONE_CALLS` y puede no funcionar en Android 10+). Medir cuándo el buzón de voz atiende en los operadores locales | A | ✅ cada llamada se corta a los 20 s con `endCall` (`ANSWER_PHONE_CALLS`). Probado en Samsung A70: corta bien; con una llamada en espera, Android rechaza la que espera (documentado) |
-| P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | 🟡 grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Rama `feature/p03-grabaciones`: grabaciones reales de caídas sobre colchón, sentarse de golpe, caminar y dejar caer el celular. Con ellas se subió el giro mínimo (ver `DECISIONES.md`). Falta el colectivo |
+| P-03 | Spike de detección: grabar lecturas reales (caídas sobre colchón, sentarse de golpe, dejar caer el teléfono, caminar, colectivo) para calibrar umbrales y usarlas como datos de test | A | ✅ grabador **EB Grabador** en la versión debug (`app/src/debug`, 100 Hz, CSV) y guía en `app/src/test/resources/grabaciones/README.md`. Rama `feature/p03-grabaciones`: grabaciones reales de caídas sobre colchón, sentarse de golpe, caminar y dejar caer el celular. Con ellas se subió el giro mínimo (ver `DECISIONES.md`). El colectivo queda como **trabajo futuro** (ver `LIMITACIONES.md`) |
 
 ### 5.2 Dominio
 
@@ -228,7 +228,7 @@ Prioridad: **A** = necesaria para cumplir los RF; **B** = RNF o calidad; **C** =
 
 | ID | Tarea | Prioridad | Estado |
 |---|---|---|---|
-| P-70 | Tests JUnit del detector con datos simulados y los grabados en P-03 (caída real, teléfono que cae solo, sentarse de golpe, caminar, vehículo) | A | 🟡 rama `feature/p03-…`: `DetectorCaidasTest` (27 casos simulados), `DetectarCaidaUseCaseTest` y `GrabacionesDetectorTest`, que lee los CSV de P-03 a 25 Hz. Rama `feature/p03-grabaciones`: 5 de sus 6 tests ya corren con datos reales; el del colectivo sigue ignorado hasta grabarlo |
+| P-70 | Tests JUnit del detector con datos simulados y los grabados en P-03 (caída real, teléfono que cae solo, sentarse de golpe, caminar, vehículo) | A | ✅ rama `feature/p03-…`: `DetectorCaidasTest` (27 casos simulados), `DetectarCaidaUseCaseTest` y `GrabacionesDetectorTest`, que lee los CSV de P-03 a 25 Hz. Rama `feature/p03-grabaciones`: 5 de sus 6 tests corren con datos reales. El del colectivo queda listo e ignorado hasta que se grabe (trabajo futuro) |
 | P-71 | Tests de `PoliticaDeEscalamiento` con fakes y tiempo virtual: atiende el 1.º, atiende el 3.º, nadie atiende → 911, 0 contactos → 911, solo emergencias → 911, sin señal → reintentos, cancelar en cada paso. Objetivo: cobertura ≥ 80 % del dominio (RNF10) | A | ✅ rama `feature/p10-…`: `PoliticaDeEscalamientoTest` (15) y `EscalarAlertaUseCaseTest` (12). Los casos de "OK" por SMS y reintento con WorkManager van con P-13, P-34 y P-32. La cobertura no se midió (sumar JaCoCo con P-74) |
 | P-72 | Tests de `ConstruirMensajeSms`, validador de teléfono y casos de uso de contactos | B | ✅ rama `feature/p03-…`: `ValidadorTelefonoTest` y `GestionarContactosUseCaseTest` (incluye `CambiarMonitoreoUseCase`). El validador ahora rechaza letras: antes "abc12345678" pasaba como válido |
 | P-73 | Tests de UI con Compose UI Test para "¿Estás bien?" y onboarding | C | ✅ `app/src/androidTest`: `EstasBienScreenTest` (6) y `OnboardingScreenTest` (4). Corren en el emulador, no en GitHub Actions |

@@ -57,7 +57,11 @@ class GrabacionesDetectorTest {
         archivos("caminar").forEach { assertEquals(it.name, 0, analizar(it)) }
     }
 
-    /** Prueba el peor caso: que Activity Recognition todavía no haya informado que va en un vehículo. */
+    /**
+     * Prueba el peor caso: que Activity Recognition todavía no haya informado que va en un vehículo.
+     * Trabajo futuro: el colectivo no se grabó en esta entrega. El test queda listo y se ignora solo
+     * mientras no haya archivos `colectivo_*.csv`; cuando se agreguen, corre sin tocar nada.
+     */
     @Test
     fun `el colectivo no dispara la alerta`() {
         archivos("colectivo").forEach { assertEquals(it.name, 0, analizar(it)) }

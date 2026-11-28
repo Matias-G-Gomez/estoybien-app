@@ -31,7 +31,7 @@ Los nombres de los menús cambian según la marca y la versión de Android; esto
 
 | Limitación | Detalle |
 | --- | --- |
-| **Umbrales calibrados con pocos datos reales** | Caída libre (0,6 g), impacto (2,5 g) e inactividad (2 s) vienen de referencias generales; el giro mínimo (6 rad/s) se calibró con las grabaciones de P-03. Esas caídas las hizo una persona joven sobre un colchón: una persona mayor puede caer más despacio y girar menos, y falta grabar el colectivo. Pueden aparecer falsas alarmas o caídas no detectadas. La pantalla "¿Estás bien?" y el botón "Pedir ayuda" cubren esos casos |
+| **Umbrales calibrados con pocos datos reales** | Caída libre (0,6 g), impacto (2,5 g) e inactividad (2 s) vienen de referencias generales; el giro mínimo (6 rad/s) se calibró con las grabaciones de P-03. Esas caídas las hizo una persona joven sobre un colchón: una persona mayor puede caer más despacio y girar menos, y el colectivo no se grabó (trabajo futuro). Pueden aparecer falsas alarmas o caídas no detectadas. La pantalla "¿Estás bien?" y el botón "Pedir ayuda" cubren esos casos |
 | **El celular tiene que estar encima** | Si el teléfono está sobre una mesa, no detecta la caída de la persona |
 | **Dejar caer el celular puede parecer una caída** | Si cae girando, produce caída libre, impacto, giro y quietud, igual que una caída real. Si cae plano, el giro mínimo lo descarta. Por eso existe la pantalla "¿Estás bien?" |
 | **El emulador no simula caídas** | Para probar la detección hace falta un celular real |
@@ -93,3 +93,4 @@ Tareas analizadas que no entran en la entrega:
 | Reintentar SMS con WorkManager cuando vuelve la señal (P-32) | Hoy son 3 reintentos en memoria; alcanzan para la v1 |
 | Altavoz al atender la llamada de un contacto en todas las marcas | En llamadas entrantes el audio lo maneja la app de teléfono de la marca; solo se resolvería siendo la app de teléfono predeterminada |
 | Distinguir a una persona de un contestador | Android no lo permite; la app se basa en que el contacto llame (ver arriba) |
+| Grabar el viaje en colectivo (P-03, P-70) | No se llegó a grabar en esta entrega. Mientras tanto, Activity Recognition descarta los picos cuando detecta que se va en un vehículo, y "¿Estás bien?" cubre una falsa alarma. Para retomarlo: grabar con **EB Grabador** (opción "Colectivo", 5 min) al menos 3 viajes, sentado y parado, con frenadas y pozos; copiar los CSV como `colectivo_*.csv` en `app/src/test/resources/grabaciones/` y correr `GrabacionesDetectorTest`, que ya tiene el test escrito. Si alguno dispara la alerta, recalibrar el giro mínimo como se hizo con el sofá |
