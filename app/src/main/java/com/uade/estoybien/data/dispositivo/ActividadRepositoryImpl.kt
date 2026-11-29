@@ -13,6 +13,7 @@ import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.ActivityTransitionResult
 import com.google.android.gms.location.DetectedActivity
+import com.uade.estoybien.comun.Permisos
 import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.repository.ActividadRepository
 import dagger.hilt.android.AndroidEntryPoint

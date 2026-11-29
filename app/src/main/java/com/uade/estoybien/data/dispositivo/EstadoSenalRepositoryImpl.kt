@@ -10,6 +10,7 @@ import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import com.uade.estoybien.comun.Permisos
 import com.uade.estoybien.domain.model.EstadoSenal
 import com.uade.estoybien.domain.repository.EstadoSenalRepository
 import dagger.hilt.android.qualifiers.ApplicationContext

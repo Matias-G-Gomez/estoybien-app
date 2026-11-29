@@ -61,7 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.uade.estoybien.R
-import com.uade.estoybien.data.dispositivo.Permisos
+import com.uade.estoybien.comun.Permisos
 import com.uade.estoybien.presentation.theme.Medidas
 import kotlinx.coroutines.launch
 

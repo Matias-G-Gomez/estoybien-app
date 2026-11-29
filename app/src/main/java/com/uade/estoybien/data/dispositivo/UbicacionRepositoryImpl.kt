@@ -8,6 +8,7 @@ import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import com.uade.estoybien.comun.Permisos
 import com.uade.estoybien.domain.model.Ubicacion
 import com.uade.estoybien.domain.repository.UbicacionRepository
 import dagger.hilt.android.qualifiers.ApplicationContext

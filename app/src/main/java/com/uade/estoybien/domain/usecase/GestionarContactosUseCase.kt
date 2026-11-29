@@ -1,44 +1,10 @@
 package com.uade.estoybien.domain.usecase
 
 import com.uade.estoybien.domain.model.ContactoEmergencia
-import com.uade.estoybien.domain.model.Perfil
 import com.uade.estoybien.domain.repository.AjustesRepository
 import com.uade.estoybien.domain.repository.ContactosRepository
-import com.uade.estoybien.domain.repository.PerfilRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
-
-/**
- * Reglas de teléfono válido: 8 a 15 dígitos, con + opcional. Acepta espacios, guiones y paréntesis.
- * Con letras no es válido: normalizar las descartaría y "abc12345678" pasaría como número (P-72).
- */
-object ValidadorTelefono {
-    private val formato = Regex("^\\+?\\d{8,15}$")
-
-    fun normalizar(telefono: String): String = telefono.filter { it.isDigit() || it == '+' }
-
-    fun esValido(telefono: String): Boolean = telefono.none { it.isLetter() } && formato.matches(normalizar(telefono))
-}
-
-enum class ErrorPerfil { NOMBRE_VACIO }
-
-/** RF01: guarda el perfil con datos médicos opcionales. */
-class GuardarPerfilUseCase @Inject constructor(
-    private val perfilRepository: PerfilRepository,
-) {
-    suspend operator fun invoke(perfil: Perfil): ErrorPerfil? {
-        if (perfil.nombre.isBlank()) return ErrorPerfil.NOMBRE_VACIO
-        perfilRepository.guardar(
-            perfil.copy(
-                nombre = perfil.nombre.trim(),
-                antecedentes = perfil.antecedentes.trim(),
-                alergias = perfil.alergias.trim(),
-                medicacion = perfil.medicacion.trim(),
-            ),
-        )
-        return null
-    }
-}
 
 enum class ErrorContacto { NOMBRE_VACIO, TELEFONO_INVALIDO, LIMITE_ALCANZADO, ULTIMO_CONTACTO_CON_MONITOREO }
 
@@ -86,26 +52,5 @@ class GestionarContactosUseCase @Inject constructor(
         if (desde < 0 || hasta !in ids.indices) return
         ids.add(hasta, ids.removeAt(desde))
         contactosRepository.reordenar(ids)
-    }
-}
-
-enum class ErrorMonitoreo { SIN_PERFIL, SIN_CONTACTOS }
-
-/** No se puede activar el monitoreo sin perfil y al menos 1 contacto con teléfono válido. */
-class CambiarMonitoreoUseCase @Inject constructor(
-    private val perfilRepository: PerfilRepository,
-    private val contactosRepository: ContactosRepository,
-    private val ajustesRepository: AjustesRepository,
-) {
-    suspend fun activar(): ErrorMonitoreo? {
-        if (perfilRepository.perfil.first() == null) return ErrorMonitoreo.SIN_PERFIL
-        val contactos = contactosRepository.obtenerContactos()
-        if (contactos.none { ValidadorTelefono.esValido(it.telefono) }) return ErrorMonitoreo.SIN_CONTACTOS
-        ajustesRepository.actualizar { it.copy(monitoreoActivo = true) }
-        return null
-    }
-
-    suspend fun desactivar() {
-        ajustesRepository.actualizar { it.copy(monitoreoActivo = false) }
     }
 }
