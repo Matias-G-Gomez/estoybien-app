@@ -80,7 +80,7 @@ Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a tod
 
 En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
 
-**209 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 208 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo, que queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro).
+**211 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 210 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo, que queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro).
 
 | Test | Qué verifica | Cantidad |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (
 | `PoliticaDeEscalamientoTest` | Cada camino de la escalada: con y sin contactos, con y sin señal, una llamada que parece atendida no frena (pero el final dice que atendió), un contacto que llama sí, dos vueltas | 24 |
 | `ConstruirMensajeSmsTest` | Los textos de los SMS: nombre, hora, ubicación, datos médicos, "llamá: la app atiende sola", firma | 12 |
 | `MismoTelefonoTest` | Reconocer a un contacto que llama aunque el número llegue con otro formato | 5 |
-| `DesenlaceTest` | El texto de la pantalla final; nunca dice que salió un SMS si falló; "Juan atendió" sin confirmar sigue ofreciendo el 911 | 10 |
+| `DesenlaceTest` | El texto de la pantalla final; nunca dice que salió un SMS si falló; "Juan atendió" sin confirmar sigue ofreciendo el 911; no dice "Además" si el SMS lo recibió el mismo que llamó | 12 |
 | `ValidadorTelefonoTest` | Qué teléfonos se aceptan y cuáles no | 7 |
 | `SeleccionAgendaTest` | Elegir hasta 3 contactos de la agenda en el orden en que se tocan | 7 |
 | `ElegirContactosTest` | Guardar la elección y avisar a cada contacto que fue elegido | 7 |

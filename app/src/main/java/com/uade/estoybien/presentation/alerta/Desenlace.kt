@@ -2,6 +2,7 @@ package com.uade.estoybien.presentation.alerta
 
 import com.uade.estoybien.domain.alerta.CriterioAtendio
 import com.uade.estoybien.domain.model.EstadoAlerta
+import com.uade.estoybien.domain.model.EstadoAviso
 import com.uade.estoybien.domain.model.RespuestaAlerta
 import com.uade.estoybien.domain.model.ResultadoEvento
 
@@ -39,9 +40,16 @@ fun desenlaceDe(estado: EstadoAlerta.Finalizada): Desenlace {
     return when (estado.resultado) {
         ResultadoEvento.LLAMADA_ATENDIDA -> {
             // La única confirmación segura: el contacto llamó. Se dice eso, sin prometer más.
-            val quien = progreso?.contactoQueConfirmo?.nombre ?: "Tu contacto"
+            val confirmo = progreso?.contactoQueConfirmo
+            val quien = confirmo?.nombre ?: "Tu contacto"
             val recibieron = if (smsEnviados == 1) "recibió" else "recibieron"
-            val extra = if (smsEnviados > 0) " Además, ${contactos(smsEnviados)} $recibieron el SMS con tu ubicación." else ""
+            val conSms = progreso?.sms.orEmpty().filter { it.estado == EstadoAviso.ENVIADO }.map { it.contacto.id }
+            val extra = when {
+                smsEnviados == 0 -> ""
+                // El único que recibió el SMS es el mismo que llamó: "Además, 1 contacto…" sonaba a otra persona.
+                confirmo != null && conSms == listOf(confirmo.id) -> " También recibió el SMS con tu ubicación."
+                else -> " Además, ${contactos(smsEnviados)} $recibieron el SMS con tu ubicación."
+            }
             Desenlace("$quien se enteró", "Te llamó, así que sabe que te caíste. Si vuelve a llamar, la app atiende sola.$extra", ofrecerEmergencias = false)
         }
         ResultadoEvento.ATENDIO_SIN_CONFIRMAR -> {
