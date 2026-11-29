@@ -12,7 +12,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
-import com.uade.estoybien.data.dispositivo.Permisos
+import com.uade.estoybien.comun.Permisos
 import com.uade.estoybien.domain.alerta.CoordinadorAlerta
 import com.uade.estoybien.domain.repository.ActividadRepository
 import com.uade.estoybien.domain.repository.SensoresRepository

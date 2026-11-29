@@ -22,37 +22,76 @@ flowchart LR
 | Datos | `data/` | Room, DataStore y acceso al hardware y la telefonía | Único lugar que toca APIs de Android para datos |
 | Presentación | `presentation/` | Pantallas, ViewModels, servicio en primer plano, notificaciones, tema | Sin reglas de negocio: muestra estado y avisa acciones |
 | Inyección | `di/` | `Modulos.kt` (Hilt) | Conecta cada interfaz con su implementación |
+| Común | `comun/` | `Permisos` | Utilidad de Android que necesitan `data` y `presentation`; sin reglas de negocio |
 
 ## Estructura
 
+Un archivo por clase o interfaz: el nombre del archivo es el de lo que contiene. Las pantallas grandes están partidas por estado (por ejemplo, la alerta en `EstasBienScreen`, `AvisandoScreen` y `AlertaFinalizadaScreen`).
+
 ```
 com.uade.estoybien
-├── EstoyBienApp.kt                 @HiltAndroidApp
-├── di/Modulos.kt                   Room, DataStore, Clock, CoordinadorAlerta y bindings
-├── domain/
+├── EstoyBienApp.kt                 @HiltAndroidApp; arranca AlertaAlFrente
+├── di/Modulos.kt                   Módulos de Hilt: Room, DataStore, Clock, CoordinadorAlerta y bindings
+├── comun/Permisos.kt               Consulta de permisos de Android, compartida por data y presentation
+├── domain/                         Kotlin puro (sin android.*)
 │   ├── model/                      Perfil, ContactoEmergencia, Ajustes, EventoCaida, Alerta, Sensores
 │   ├── detector/                   DetectorCaidas (máquina de estados) + UmbralesDetector
 │   ├── alerta/                     CoordinadorAlerta (cuenta regresiva y ciclo de la alerta),
-│   │                               PoliticaDeEscalamiento (qué paso sigue en la escalada) y
-│   │                               CriterioAtendio (atendió según conexión y timbre, solo para el historial; corte a los 40 s) · MismoTelefono (reconoce la devolución de un contacto)
+│   │                               PoliticaDeEscalamiento (qué paso sigue), FrenoCascada ("Llamar al 911"),
+│   │                               CriterioAtendio (atendió según conexión y timbre; corte a los 40 s),
+│   │                               MismoTelefono (reconoce la devolución de un contacto)
 │   ├── usecase/                    DetectarCaida, ResolverAlerta, EscalarAlerta, ConstruirMensajeSms,
-│   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo
-│   └── repository/Repositorios.kt  Interfaces
+│   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo,
+│   │                               GuardarEleccionContactos, AvisarDesignacion, ValidadorTelefono
+│   └── repository/                 Una interfaz por archivo: PerfilRepository, ContactosRepository,
+│                                   EventosRepository, AlertasRepository, UbicacionRepository…
 ├── data/
-│   ├── local/                      EstoyBienDatabase, Entidades, Daos, Mappers (Room)
-│   ├── repository/                 AjustesRepositoryImpl (DataStore), RepositoriosLocales (Room)
-│   └── dispositivo/                Sensores, Actividad, Ubicación, Alertas (SMS, llamadas y marcador
-│                                   de emergencias), EstadoSenal, Alarma, Agenda, Permisos
+│   ├── local/                      EstoyBienDatabase, una entidad y un DAO por archivo, Mappers (Room)
+│   ├── repository/                 PerfilRepositoryImpl, ContactosRepositoryImpl, EventosRepositoryImpl (Room)
+│   │                               y AjustesRepositoryImpl (DataStore)
+│   └── dispositivo/                Sensores, Actividad, Ubicación, Alertas (SMS, llamadas y atención
+│                                   automática), EstadoSenal, Conectividad, Alarma, Agenda
 └── presentation/
     ├── MainActivity + MainViewModel  Decide si arranca en la bienvenida o en Inicio
     ├── navegacion/                 EstoyBienNavHost y Rutas (sin barra inferior: Inicio es el centro)
-    ├── inicio/ perfil/ contactos/ historial/ ajustes/ permisos/
-    ├── alerta/                     AlertaActivity: "¿Estás bien?", "Pidiendo ayuda" y resultado;
-    │                               Desenlace decide el texto final (función pura)
+    ├── inicio/ perfil/ contactos/ ajustes/ permisos/
+    ├── historial/                  HistorialScreen, DetalleEventoScreen, ResultadoVisual (colores e íconos
+    │                               de cada resultado) y FechasHistorial (agrupación por día)
+    ├── alerta/                     AlertaActivity con EstasBienScreen, AvisandoScreen y AlertaFinalizadaScreen;
+    │                               Desenlace decide el texto final (función pura); AlertaAlFrente vuelve
+    │                               a poner la alerta adelante durante las llamadas
     ├── servicio/                   MonitoreoService, ControlMonitoreo, Notificaciones, InicioSistemaReceiver
-    ├── componentes/                Piezas reutilizables (Cargando, EstadoVacio…)
+    ├── componentes/                Piezas reutilizables (Cargando, EstadoVacio, HojaConfirmacion…)
     └── theme/                      Color, Tipografia, Formas, Medidas y Theme (claro y oscuro)
 ```
+
+## Topología
+
+Qué hay fuera de la app y por dónde viaja cada cosa. No hay servidor propio: todo sale del celular de la persona.
+
+```mermaid
+flowchart LR
+    subgraph CEL["Celular de la persona"]
+        APP["EstoyBien<br/>servicio en primer plano"]
+        DB[("Room + DataStore")]
+        SEN["Acelerómetro<br/>Giroscopio"]
+        GPS["GPS"]
+        GMS["Google Play Services<br/>Fused Location · Activity Recognition"]
+        APP --- DB
+        SEN --> APP
+        GPS --> GMS --> APP
+    end
+    SAT(["Satélites GPS"]) -. señal .-> GPS
+    APP -- "SMS y llamadas<br/>(voz, sin internet)" --> RED(["Red celular<br/>del operador"])
+    RED --> CON["Contactos de emergencia<br/>(no instalan nada)"]
+    CON -- "devuelven la llamada:<br/>la app atiende sola" --> RED --> APP
+    APP -- "marcador con 911 / 107<br/>(la persona confirma)" --> EMG(["Emergencias"])
+    CON -. "abren el link del mapa" .-> MAPS(["Google Maps"])
+```
+
+- **Sin internet funciona todo**: los SMS y las llamadas son de voz, y el GPS no necesita datos. Internet solo hace falta para que el contacto abra el link del mapa en su celular.
+- **Sin señal celular** no sale nada: los SMS se reintentan y la pantalla lo avisa (ver `LIMITACIONES.md`).
+- **El único "servidor" externo es Google Play Services**, que ya viene en el celular.
 
 ## Recorrido de una alerta
 
@@ -129,7 +168,7 @@ Las demás pantallas tienen flecha ← de 56 dp. La detección se **activa** des
 | Ajustes | DataStore (Preferences) | Pocos valores simples, sin relaciones |
 | Lecturas de sensores | En memoria | Se procesan en una ventana de pocos segundos; no hace falta guardarlas |
 
-Todo queda en el teléfono: no hay backend ni servicios en la nube. Los SMS y las llamadas van por la red celular y el GPS no necesita internet.
+Todo queda en el teléfono: no hay backend ni servicios en la nube. Los SMS y las llamadas van por la red celular y el GPS no necesita internet. No hay Retrofit porque no hay comunicación remota; por qué y qué haría un backend futuro, en el [README](../README.md#y-el-backend).
 
 ## Inyección de dependencias (Hilt)
 

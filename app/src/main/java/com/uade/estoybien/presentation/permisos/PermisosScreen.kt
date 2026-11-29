@@ -44,7 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.uade.estoybien.data.dispositivo.Permisos
+import com.uade.estoybien.comun.Permisos
 import com.uade.estoybien.presentation.theme.Medidas
 
 /** Un grupo de permisos con la explicación que se muestra antes de pedirlo (RNF10). */
