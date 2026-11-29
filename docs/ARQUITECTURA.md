@@ -65,6 +65,34 @@ com.uade.estoybien
     └── theme/                      Color, Tipografia, Formas, Medidas y Theme (claro y oscuro)
 ```
 
+## Topología
+
+Qué hay fuera de la app y por dónde viaja cada cosa. No hay servidor propio: todo sale del celular de la persona.
+
+```mermaid
+flowchart LR
+    subgraph CEL["Celular de la persona"]
+        APP["EstoyBien<br/>servicio en primer plano"]
+        DB[("Room + DataStore")]
+        SEN["Acelerómetro<br/>Giroscopio"]
+        GPS["GPS"]
+        GMS["Google Play Services<br/>Fused Location · Activity Recognition"]
+        APP --- DB
+        SEN --> APP
+        GPS --> GMS --> APP
+    end
+    SAT(["Satélites GPS"]) -. señal .-> GPS
+    APP -- "SMS y llamadas<br/>(voz, sin internet)" --> RED(["Red celular<br/>del operador"])
+    RED --> CON["Contactos de emergencia<br/>(no instalan nada)"]
+    CON -- "devuelven la llamada:<br/>la app atiende sola" --> RED --> APP
+    APP -- "marcador con 911 / 107<br/>(la persona confirma)" --> EMG(["Emergencias"])
+    CON -. "abren el link del mapa" .-> MAPS(["Google Maps"])
+```
+
+- **Sin internet funciona todo**: los SMS y las llamadas son de voz, y el GPS no necesita datos. Internet solo hace falta para que el contacto abra el link del mapa en su celular.
+- **Sin señal celular** no sale nada: los SMS se reintentan y la pantalla lo avisa (ver `LIMITACIONES.md`).
+- **El único "servidor" externo es Google Play Services**, que ya viene en el celular.
+
 ## Recorrido de una alerta
 
 ```mermaid
@@ -140,7 +168,7 @@ Las demás pantallas tienen flecha ← de 56 dp. La detección se **activa** des
 | Ajustes | DataStore (Preferences) | Pocos valores simples, sin relaciones |
 | Lecturas de sensores | En memoria | Se procesan en una ventana de pocos segundos; no hace falta guardarlas |
 
-Todo queda en el teléfono: no hay backend ni servicios en la nube. Los SMS y las llamadas van por la red celular y el GPS no necesita internet.
+Todo queda en el teléfono: no hay backend ni servicios en la nube. Los SMS y las llamadas van por la red celular y el GPS no necesita internet. No hay Retrofit porque no hay comunicación remota; por qué y qué haría un backend futuro, en el [README](../README.md#y-el-backend).
 
 ## Inyección de dependencias (Hilt)
 

@@ -41,6 +41,106 @@ flowchart LR
 
 Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a todo y las demás pantallas tienen flecha para volver.
 
+### Capturas
+
+Tomadas en el Samsung Galaxy A70 (Android 11), con un contacto de prueba y datos médicos inventados.
+
+**Primer uso**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/01-bienvenida.jpg" width="220" alt="Bienvenida: qué hace la app"><br><sub>Bienvenida: qué hace la app</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/02-permisos.jpg" width="220" alt="Permisos, de a uno y explicados"><br><sub>Permisos, de a uno y explicados</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/03-perfil.jpg" width="220" alt="Perfil y datos médicos opcionales"><br><sub>Perfil y datos médicos opcionales</sub></td>
+  </tr>
+</table>
+
+**Todos los días**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/04-inicio.jpg" width="220" alt="Inicio: estado de la detección y "Pedir ayuda""><br><sub>Inicio: estado de la detección y "Pedir ayuda"</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/05-pedir-ayuda.jpg" width="220" alt="Confirmación antes de pedir ayuda"><br><sub>Confirmación antes de pedir ayuda</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/06-configuracion.jpg" width="220" alt="Configuración: la opción elegida bien marcada"><br><sub>Configuración: la opción elegida bien marcada</sub></td>
+  </tr>
+</table>
+
+**La alerta**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/08-estas-bien.jpg" width="220" alt=""¿Estás bien?" con cuenta regresiva"><br><sub>"¿Estás bien?" con cuenta regresiva</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/09-falsa-alarma.jpg" width="220" alt=""Estoy bien": no se avisa a nadie"><br><sub>"Estoy bien": no se avisa a nadie</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/10-pidiendo-ayuda.jpg" width="220" alt="SMS enviado y llamada en curso, con el 911 a mano"><br><sub>SMS enviado y llamada en curso, con el 911 a mano</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/11-segunda-vuelta.jpg" width="220" alt="Nadie confirmó en la 1.ª vuelta: se vuelve a llamar"><br><sub>Nadie confirmó en la 1.ª vuelta: se vuelve a llamar</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/12-se-entero.jpg" width="220" alt="Un contacto llamó: la app atendió sola"><br><sub>Un contacto llamó: la app atendió sola</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/13-atendio.jpg" width="220" alt="El contacto atendió pero no llamó"><br><sub>El contacto atendió pero no llamó</sub></td>
+  </tr>
+</table>
+
+**Después**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/14-nadie-confirmo.jpg" width="220" alt="Nadie confirmó: botón "Llamar al 911""><br><sub>Nadie confirmó: botón "Llamar al 911"</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/07-mensaje-sms.jpg" width="220" alt="El SMS que reciben los contactos"><br><sub>El SMS que reciben los contactos</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/15-historial.jpg" width="220" alt="Avisos anteriores, agrupados por día"><br><sub>Avisos anteriores, agrupados por día</sub></td>
+  </tr>
+</table>
+
+## Valor y viabilidad
+
+### El problema en números
+
+- Las caídas son la **segunda causa mundial de muerte por traumatismos involuntarios**, y las tasas de mortalidad más altas corresponden a los **mayores de 60 años**. Se estiman **684.000 muertes por año** y **37,3 millones de caídas** que necesitan atención médica ([OMS](https://www.who.int/es/news-room/fact-sheets/detail/falls)).
+- Lo que más empeora una caída es **quedarse en el piso sin poder pedir ayuda** (el *long lie*, una hora o más): se asocia con lesiones graves, internación y pase a cuidados de largo plazo. En un estudio con personas de más de 90 años, los botones de alarma **no se usaron en la mayoría** de esas caídas ([Fleming y Brayne, BMJ 2008](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2590903/)).
+- En Argentina, más del 15 % de la población tiene 60 años o más ([iProfesional, 2026](https://www.iprofesional.com/management/458585-costo-de-vivir-conectados-como-celulares-afectan-concentracion-vinculos-inclusion-digital)), y dentro de ese grupo los de 75 o más pasaron del 23,7 % al 30,3 % entre 1980 y 2022 ([INDEC, Dosier personas mayores 2026](https://www.indec.gob.ar/ftp/cuadros/poblacion/dosier_personas_mayores_2026.pdf)).
+- El celular ya está en sus manos: **casi 88 de cada 100 personas mayores usan celular** ([INDEC, Dosier 2025, vía El Observador](https://www.elobservador.com.uy/argentina/zoom/tres-cada-cuatro-argentinos-no-pueden-mantener-el-foco-mirar-el-celular-n6052799/amp)).
+
+### Impacto social
+
+**Problema → Usuario → Solución → Valor:** una caída sin testigos demora la ayuda → personas mayores o con movilidad reducida que pasan tiempo solas → una app que detecta la caída, pregunta y avisa sola con la ubicación → **menos tiempo en el piso** y más autonomía para seguir viviendo solo, con la familia tranquila.
+
+- **No depende de que la persona apriete un botón**: si está desmayada, la app avisa igual. Es justo el caso en que fallan los botones de pánico.
+- **Usa lo que ya tiene**: el celular y su línea. Funciona sin internet, con texto grande, dos botones y alarma fuerte.
+- **Los contactos no instalan nada**: reciben un SMS con la ubicación y una llamada, y si llaman, la app atiende sola.
+
+### Viabilidad comercial
+
+| Alternativa actual | Costo | Qué le falta |
+| --- | --- | --- |
+| Teleasistencia domiciliaria | ~25 USD por mes en América Latina ([BID](https://blogs.iadb.org/salud/es/?p=11720)) | Abono mensual; el botón hay que apretarlo y llevarlo puesto |
+| Botón de pánico | Desde ~$69.000 en una cadena de electrodomésticos ([Frávega](https://www.fravega.com/p/boton-de-panico-y-ayuda-gadnic-safe-ancianos-mayores-apto-ducha-modulo-pulsera-990282167/)) | Hay que apretarlo; no detecta la caída |
+| Reloj inteligente con detección de caídas | Alto; muchas familias no pueden pagarlo | Un dispositivo más para cargar y aprender a usar |
+| **EstoyBien** | **Sin hardware ni abono**: usa los SMS y llamadas del plan | Depende del celular (ver [limitaciones](docs/LIMITACIONES.md)) |
+
+Modelos posibles para una versión comercial:
+
+1. **Gratis para la familia (freemium)**: la detección y los avisos son siempre gratis. Una versión paga suma un panel para que los familiares vean el historial y el estado del celular (batería, detección activa).
+2. **Convenios B2B2C**: obras sociales, prepagas y **PAMI**, que ya tiene un [Programa de Teleasistencia domiciliaria para Personas Mayores](https://e-legis-ar.msal.gov.ar/legisalud/migration/pdf/pamires1617_2021.pdf). Para ellas es un complemento de bajo costo que se instala en celulares que los afiliados ya tienen.
+3. **Municipios**: hay municipios que ya entregan botones de pánico a personas mayores que viven solas ([Guaymallén, 2026](https://www.sitioandino.com.ar/departamentales/guaymallen-implementa-un-boton-panico-asistir-al-adulto-mayor-n5719000)). La app podría avisar también a su centro de monitoreo.
+4. **Empresas de teleasistencia y residencias**: como una "pulsera" más, sin costo de hardware.
+
+El costo de operar la v1 es casi nulo: no hay servidores. Un modelo pago agregaría un backend (ver abajo), y con él costos de infraestructura, protección de datos de salud y soporte.
+
+## ¿Y el backend?
+
+EstoyBien **no tiene un servidor propio, a propósito**. En una emergencia la app no puede depender de internet, de una API caída o de una cuenta: tiene que funcionar en un sótano, sin datos móviles, con un celular de gama baja.
+
+Lo que en otra app haría el backend acá lo hacen estos componentes:
+
+| Necesidad | Quién la resuelve |
+| --- | --- |
+| Estar "siempre encendido" | `MonitoreoService`: servicio en primer plano que corre todo el día, incluso con la app cerrada y después de reiniciar |
+| Fuente de verdad de los datos | Room (perfil, contactos, historial) y DataStore (ajustes), en el celular |
+| Comunicación con los contactos | La **red celular**: SMS (`SmsManager`) y llamadas (`TelecomManager`), sin internet |
+| Ubicación y actividad | **Google Play Services** (Fused Location y Activity Recognition) y el GPS, que no necesita datos |
+| Emergencias | El marcador del sistema con el 911 o el 107 |
+
+Por eso no se usa Retrofit: el enunciado lo pide "cuando exista comunicación remota", y en la v1 no la hay. Un **backend futuro** tendría sentido para el modelo comercial: un panel web para familias u obras sociales, con Retrofit en la app y Room como caché local (Offline First: la alerta nunca esperaría al servidor). Queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro). El diagrama de topología está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md#topología).
+
 ## Cómo ejecutar
 
 **Requisitos**
@@ -142,13 +242,14 @@ Los 3 recorridos del onboarding necesitan que la app no tenga los permisos dados
 
 ## Arquitectura
 
-MVVM + Clean Architecture en tres capas. El dominio es Kotlin puro (no importa nada de Android) y se testea sin celular.
+MVVM + Clean Architecture en tres capas. El dominio es Kotlin puro (no importa nada de Android) y se testea sin celular. Hay un archivo por clase o interfaz, con el mismo nombre.
 
 ```
 app/src/main/java/com/uade/estoybien/
 ├── domain/        Modelos, reglas, detector de caídas, casos de uso, interfaces de repositorio
 ├── data/          Room, DataStore, sensores, ubicación, SMS, llamadas, alarma
 ├── presentation/  Pantallas Compose, ViewModels, servicio de monitoreo, tema
+├── comun/         Permisos de Android (los usan data y presentation)
 └── di/            Módulos de Hilt
 ```
 
