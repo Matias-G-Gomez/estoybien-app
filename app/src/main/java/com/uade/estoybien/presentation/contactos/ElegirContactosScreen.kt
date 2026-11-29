@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.uade.estoybien.data.dispositivo.Permisos
+import com.uade.estoybien.comun.Permisos
 import com.uade.estoybien.domain.model.ContactoAgenda
 import com.uade.estoybien.domain.model.ContactoEmergencia
 import com.uade.estoybien.presentation.componentes.Cargando

@@ -1,4 +1,4 @@
-package com.uade.estoybien.data.dispositivo
+package com.uade.estoybien.comun
 
 import android.Manifest
 import android.content.Context
@@ -6,6 +6,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 
+/**
+ * Consulta de permisos de Android. Está en `comun/` porque la usan dos capas: `data` (antes de
+ * mandar un SMS o llamar) y `presentation` (para mostrar qué falta). No tiene reglas de negocio.
+ */
 object Permisos {
     /** Los permisos que no existen en la versión de Android del teléfono se consideran concedidos. */
     fun concedido(context: Context, permiso: String): Boolean {

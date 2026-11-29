@@ -1,20 +1,16 @@
 package com.uade.estoybien.presentation.alerta
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +26,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,154 +45,18 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.uade.estoybien.domain.model.Actividad
 import com.uade.estoybien.domain.model.AvisoContacto
-import com.uade.estoybien.domain.model.ContactoEmergencia
-import com.uade.estoybien.domain.model.EstadoAlerta
 import com.uade.estoybien.domain.model.EstadoAviso
-import com.uade.estoybien.domain.model.NumeroEmergencia
 import com.uade.estoybien.domain.model.PasoEscalamiento
-import com.uade.estoybien.domain.model.PosibleCaida
 import com.uade.estoybien.domain.model.ProgresoAlerta
-import com.uade.estoybien.domain.model.RespuestaAlerta
-import com.uade.estoybien.domain.model.ResultadoEvento
 import com.uade.estoybien.domain.usecase.EscalarAlertaUseCase
 import com.uade.estoybien.presentation.componentes.HojaConfirmacion
 import com.uade.estoybien.presentation.theme.EstoyBienTheme
 import com.uade.estoybien.presentation.theme.Medidas
-import java.time.Instant
 import kotlinx.coroutines.delay
-
-/**
- * "¿Estás bien?" (RF03, P-55): una sola pregunta, la cuenta regresiva en números grandes y
- * dos acciones de distinto peso.
- *
- * - Fondo `errorContainer`: transmite urgencia sin la oscuridad de las demás pantallas de la alerta.
- * - "Estoy bien" (120 dp, relleno) es la acción más probable y la más fácil de tocar (ley de Fitts):
- *   la mayoría de las detecciones son falsas alarmas.
- * - "Necesito ayuda" (72 dp, con borde) es secundaria para no tocarla por error.
- * - P-62: los botones quedan **siempre abajo y a la vista**. Con la letra y el zoom del sistema al
- *   máximo no entraba todo y los botones quedaban fuera de la pantalla; ahora lo que se desplaza es
- *   la parte de arriba, y el anillo se achica para dejar lugar.
- */
-@Composable
-fun EstasBienScreen(
-    segundosRestantes: Int,
-    segundosTotales: Int,
-    esPrueba: Boolean,
-    onEstoyBien: () -> Unit,
-    onNecesitoAyuda: () -> Unit,
-) {
-    val colores = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colores.errorContainer)
-            .safeDrawingPadding()
-            .padding(Medidas.Margen),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // Ocupa todo el lugar libre sobre los botones; si no alcanza, se desplaza.
-        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (esPrueba) {
-                        Text(
-                            "Modo prueba: no se avisa a nadie",
-                            color = colores.onErrorContainer,
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    Text(
-                        "¿Estás bien?",
-                        color = colores.onErrorContainer,
-                        style = MaterialTheme.typography.headlineLarge,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        "Detectamos una posible caída.",
-                        color = colores.onErrorContainer,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                CuentaRegresiva(segundosRestantes = segundosRestantes, segundosTotales = segundosTotales)
-
-                Text(
-                    "Si no respondés, avisamos a tus contactos.",
-                    color = colores.onErrorContainer,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.padding(top = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Button(
-                onClick = onEstoyBien,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Medidas.BotonPrincipalAlerta)
-                    .semantics { contentDescription = "Estoy bien. Cancela la alerta." },
-            ) { Text("Estoy bien", style = MaterialTheme.typography.headlineMedium) }
-
-            OutlinedButton(
-                onClick = onNecesitoAyuda,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Medidas.BotonSecundarioAlerta)
-                    .semantics { contentDescription = "Necesito ayuda. Avisa a tus contactos ahora." },
-                border = BorderStroke(2.dp, colores.error),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colores.error),
-            ) { Text("Necesito ayuda", style = MaterialTheme.typography.titleLarge) }
-        }
-    }
-}
-
-/** Anillo que se vacía con el número de segundos en el centro. TalkBack lee el tiempo que queda. */
-@Composable
-private fun CuentaRegresiva(segundosRestantes: Int, segundosTotales: Int) {
-    val colores = MaterialTheme.colorScheme
-    Box(contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-            progress = { if (segundosTotales > 0) segundosRestantes / segundosTotales.toFloat() else 0f },
-            // Hasta 220 dp; con la pantalla agrandada ocupa como mucho la mitad del ancho.
-            modifier = Modifier
-                .fillMaxWidth(0.5f)
-                .widthIn(max = 220.dp)
-                .aspectRatio(1f),
-            color = colores.error,
-            trackColor = colores.error.copy(alpha = 0.2f),
-            strokeWidth = 14.dp,
-        )
-        Text(
-            text = segundosRestantes.toString(),
-            color = colores.onErrorContainer,
-            style = MaterialTheme.typography.displayLarge,
-            modifier = Modifier.semantics {
-                contentDescription = "Quedan $segundosRestantes segundos"
-                liveRegion = LiveRegionMode.Polite
-            },
-        )
-    }
-}
 
 /**
  * "Pidiendo ayuda" (P-56, pantalla 11 del diseño): qué está pasando con cada aviso, paso por paso.
@@ -471,108 +330,6 @@ private fun segundosDesde(clave: Any): Int {
     return segundos
 }
 
-/**
- * Pantallas finales (P-57): "Ayuda en camino", "Nadie atendió", "No pudimos avisar", falsa alarma,
- * cancelada y prueba. El texto lo decide [desenlaceDe]; acá solo se dibuja.
- *
- * Si la persona puede seguir sin ayuda, la pantalla es roja y ofrece abrir el marcador con el
- * número de emergencias configurado. Android no deja llamar solo: la persona confirma la llamada.
- */
-@Composable
-fun AlertaFinalizadaScreen(
-    estado: EstadoAlerta.Finalizada,
-    numeroEmergencia: NumeroEmergencia,
-    onLlamarEmergencias: () -> Unit,
-    onVolver: () -> Unit,
-) {
-    val desenlace = desenlaceDe(estado)
-    val colores = MaterialTheme.colorScheme
-    // Rojo claro solo si la persona puede seguir sin ayuda; si no, el fondo normal de la app,
-    // que transmite calma ("Ayuda en camino", "Alerta cancelada", "Prueba terminada").
-    val fondo = if (desenlace.ofrecerEmergencias) colores.errorContainer else colores.surface
-    val texto = if (desenlace.ofrecerEmergencias) colores.onErrorContainer else colores.onSurface
-    val colorTitulo = if (desenlace.ofrecerEmergencias) colores.onErrorContainer else colores.primary
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(fondo)
-            .safeDrawingPadding()
-            .padding(Medidas.Margen),
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                desenlace.titulo,
-                color = colorTitulo,
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics {
-                    heading()
-                    liveRegion = LiveRegionMode.Polite
-                },
-            )
-            if (desenlace.detalle.isNotBlank()) {
-                Text(desenlace.detalle, color = texto, style = MaterialTheme.typography.bodyLarge)
-            }
-            estado.progreso?.smsFallidos?.forEach {
-                Text(
-                    "No pudimos enviarle el SMS a ${it.contacto.nombre}. Revisá su número o la señal del celular.",
-                    color = colores.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.padding(top = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (desenlace.ofrecerEmergencias) {
-                Button(
-                    onClick = onLlamarEmergencias,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = Medidas.BotonAlerta)
-                        .semantics { contentDescription = "Llamar al ${numeroEmergencia.numero}. Abre el teléfono de emergencia, sin desbloquear." },
-                    colors = ButtonDefaults.buttonColors(containerColor = colores.error, contentColor = colores.onError),
-                ) {
-                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                    Text("Llamar al ${numeroEmergencia.etiqueta}", style = MaterialTheme.typography.titleLarge)
-                }
-            }
-            OutlinedButton(
-                onClick = onVolver,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Medidas.BotonGrande),
-                border = BorderStroke(2.dp, texto),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = texto),
-            ) { Text("Volver al inicio", style = MaterialTheme.typography.titleMedium) }
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun EstasBienPreview() {
-    EstoyBienTheme {
-        EstasBienScreen(segundosRestantes = 14, segundosTotales = 20, esPrueba = false, onEstoyBien = {}, onNecesitoAyuda = {})
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun EstasBienModoPruebaPreview() {
-    EstoyBienTheme {
-        EstasBienScreen(segundosRestantes = 20, segundosTotales = 20, esPrueba = true, onEstoyBien = {}, onNecesitoAyuda = {})
-    }
-}
-
-private val juanPreview = ContactoEmergencia(id = 1, nombre = "Juan (hijo)", telefono = "1160317745", prioridad = 1)
-private val anaPreview = ContactoEmergencia(id = 2, nombre = "Ana", telefono = "1155238841", prioridad = 2)
-
 @Preview(showBackground = true)
 @Composable
 private fun AvisandoPreview() {
@@ -586,29 +343,6 @@ private fun AvisandoPreview() {
                 paso = PasoEscalamiento.Llamando(0),
             ),
             onCancelar = {},
-        )
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun NadieAtendioPreview() {
-    EstoyBienTheme {
-        AlertaFinalizadaScreen(
-            estado = EstadoAlerta.Finalizada(
-                caida = PosibleCaida(Instant.EPOCH, magnitudImpactoG = 3f, actividad = Actividad.QUIETO),
-                respuesta = RespuestaAlerta.SIN_RESPUESTA,
-                resultado = ResultadoEvento.NADIE_ATENDIO,
-                progreso = ProgresoAlerta(
-                    eventoId = 1,
-                    sms = listOf(AvisoContacto(juanPreview, EstadoAviso.ENVIADO)),
-                    llamadas = listOf(AvisoContacto(juanPreview, EstadoAviso.NO_ATENDIDA)),
-                    resultado = ResultadoEvento.NADIE_ATENDIO,
-                ),
-            ),
-            numeroEmergencia = NumeroEmergencia.POLICIA_911,
-            onLlamarEmergencias = {},
-            onVolver = {},
         )
     }
 }

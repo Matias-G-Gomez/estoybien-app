@@ -22,35 +22,46 @@ flowchart LR
 | Datos | `data/` | Room, DataStore y acceso al hardware y la telefonía | Único lugar que toca APIs de Android para datos |
 | Presentación | `presentation/` | Pantallas, ViewModels, servicio en primer plano, notificaciones, tema | Sin reglas de negocio: muestra estado y avisa acciones |
 | Inyección | `di/` | `Modulos.kt` (Hilt) | Conecta cada interfaz con su implementación |
+| Común | `comun/` | `Permisos` | Utilidad de Android que necesitan `data` y `presentation`; sin reglas de negocio |
 
 ## Estructura
 
+Un archivo por clase o interfaz: el nombre del archivo es el de lo que contiene. Las pantallas grandes están partidas por estado (por ejemplo, la alerta en `EstasBienScreen`, `AvisandoScreen` y `AlertaFinalizadaScreen`).
+
 ```
 com.uade.estoybien
-├── EstoyBienApp.kt                 @HiltAndroidApp
-├── di/Modulos.kt                   Room, DataStore, Clock, CoordinadorAlerta y bindings
-├── domain/
+├── EstoyBienApp.kt                 @HiltAndroidApp; arranca AlertaAlFrente
+├── di/Modulos.kt                   Módulos de Hilt: Room, DataStore, Clock, CoordinadorAlerta y bindings
+├── comun/Permisos.kt               Consulta de permisos de Android, compartida por data y presentation
+├── domain/                         Kotlin puro (sin android.*)
 │   ├── model/                      Perfil, ContactoEmergencia, Ajustes, EventoCaida, Alerta, Sensores
 │   ├── detector/                   DetectorCaidas (máquina de estados) + UmbralesDetector
 │   ├── alerta/                     CoordinadorAlerta (cuenta regresiva y ciclo de la alerta),
-│   │                               PoliticaDeEscalamiento (qué paso sigue en la escalada) y
-│   │                               CriterioAtendio (atendió según conexión y timbre, solo para el historial; corte a los 40 s) · MismoTelefono (reconoce la devolución de un contacto)
+│   │                               PoliticaDeEscalamiento (qué paso sigue), FrenoCascada ("Llamar al 911"),
+│   │                               CriterioAtendio (atendió según conexión y timbre; corte a los 40 s),
+│   │                               MismoTelefono (reconoce la devolución de un contacto)
 │   ├── usecase/                    DetectarCaida, ResolverAlerta, EscalarAlerta, ConstruirMensajeSms,
-│   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo
-│   └── repository/Repositorios.kt  Interfaces
+│   │                               GuardarPerfil, GestionarContactos, CambiarMonitoreo,
+│   │                               GuardarEleccionContactos, AvisarDesignacion, ValidadorTelefono
+│   └── repository/                 Una interfaz por archivo: PerfilRepository, ContactosRepository,
+│                                   EventosRepository, AlertasRepository, UbicacionRepository…
 ├── data/
-│   ├── local/                      EstoyBienDatabase, Entidades, Daos, Mappers (Room)
-│   ├── repository/                 AjustesRepositoryImpl (DataStore), RepositoriosLocales (Room)
-│   └── dispositivo/                Sensores, Actividad, Ubicación, Alertas (SMS, llamadas y marcador
-│                                   de emergencias), EstadoSenal, Alarma, Agenda, Permisos
+│   ├── local/                      EstoyBienDatabase, una entidad y un DAO por archivo, Mappers (Room)
+│   ├── repository/                 PerfilRepositoryImpl, ContactosRepositoryImpl, EventosRepositoryImpl (Room)
+│   │                               y AjustesRepositoryImpl (DataStore)
+│   └── dispositivo/                Sensores, Actividad, Ubicación, Alertas (SMS, llamadas y atención
+│                                   automática), EstadoSenal, Conectividad, Alarma, Agenda
 └── presentation/
     ├── MainActivity + MainViewModel  Decide si arranca en la bienvenida o en Inicio
     ├── navegacion/                 EstoyBienNavHost y Rutas (sin barra inferior: Inicio es el centro)
-    ├── inicio/ perfil/ contactos/ historial/ ajustes/ permisos/
-    ├── alerta/                     AlertaActivity: "¿Estás bien?", "Pidiendo ayuda" y resultado;
-    │                               Desenlace decide el texto final (función pura)
+    ├── inicio/ perfil/ contactos/ ajustes/ permisos/
+    ├── historial/                  HistorialScreen, DetalleEventoScreen, ResultadoVisual (colores e íconos
+    │                               de cada resultado) y FechasHistorial (agrupación por día)
+    ├── alerta/                     AlertaActivity con EstasBienScreen, AvisandoScreen y AlertaFinalizadaScreen;
+    │                               Desenlace decide el texto final (función pura); AlertaAlFrente vuelve
+    │                               a poner la alerta adelante durante las llamadas
     ├── servicio/                   MonitoreoService, ControlMonitoreo, Notificaciones, InicioSistemaReceiver
-    ├── componentes/                Piezas reutilizables (Cargando, EstadoVacio…)
+    ├── componentes/                Piezas reutilizables (Cargando, EstadoVacio, HojaConfirmacion…)
     └── theme/                      Color, Tipografia, Formas, Medidas y Theme (claro y oscuro)
 ```
 
