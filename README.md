@@ -1,70 +1,214 @@
 # EstoyBien — Detección de caídas para adultos mayores
 
-App Android que detecta caídas de adultos mayores (+60) y personas con movilidad reducida, le pregunta a la persona si se cayó y, según la respuesta, avisa por SMS o llama en cascada a sus contactos de emergencia.
+App Android que detecta caídas de adultos mayores (+60) y de personas con movilidad reducida, le pregunta a la persona si está bien y, si no responde o pide ayuda, avisa a sus contactos de emergencia por SMS y llamada, con su ubicación.
 
-Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facultad de Ingeniería y Cs. Exactas).
+Trabajo Práctico Obligatorio — **Desarrollo de Aplicaciones I**, UADE (Facultad de Ingeniería y Cs. Exactas), 2.º cuatrimestre 2026.
 
 ## Integrantes
 
 | Nombre | Rol principal | GitHub |
 | --- | --- | --- |
-| _(completar)_ | Arquitectura e integración | @_usuario_ |
-| _(completar)_ | Sensores y detección | @_usuario_ |
-| _(completar)_ | Persistencia y alertas | @_usuario_ |
-| _(completar)_ | UI / UX y documentación | @_usuario_ |
+| Matías Germán Gómez | Arquitectura, UI e integración | [@Matias-G-Gomez](https://github.com/Matias-G-Gomez) |
+| Jonathan Gastón Dominguez | Flujo de la alerta y persistencia | [@jonathangd9700](https://github.com/jonathangd9700) |
+| Matías Marcon | Sensores, dispositivo y calidad | [@MarconMatias](https://github.com/MarconMatias) |
 
 ## Qué hace la app
 
-1. **RF01 — Perfil y contactos:** la persona carga sus datos (y datos médicos opcionales) y hasta 5 contactos de emergencia ordenados por prioridad.
-2. **RF02 — Detección en segundo plano:** acelerómetro + giroscopio detectan la secuencia caída libre → impacto → inactividad. Activity Recognition descarta falsos positivos (por ejemplo, frenadas en un vehículo).
-3. **RF03 — Confirmación:** pantalla completa "¿Te caíste?" con cuenta regresiva, alarma, vibración y flash.
-4. **RF04 — Alerta:**
-   - Sin respuesta → SMS a todos los contactos con mensaje predeterminado y ubicación.
-   - "Me caí" → llamada en cascada del contacto 1 al 5 (+ SMS a todos).
+| Requisito | Qué hace | Estado |
+| --- | --- | --- |
+| **RF01** Perfil y contactos | La persona carga su nombre y datos médicos opcionales, y elige hasta **3** contactos de emergencia (desde la agenda o a mano) en orden de prioridad | ✅ Implementado |
+| **RF02** Detección en segundo plano | Acelerómetro + giroscopio detectan caída libre → impacto → inactividad. Activity Recognition descarta los picos yendo en un vehículo. Funciona con la app cerrada y la pantalla bloqueada | ✅ Implementado · ⚠️ Calibrado con pocas grabaciones reales; el colectivo queda como trabajo futuro (ver [LIMITACIONES.md](docs/LIMITACIONES.md#de-la-detección)) |
+| **RF03** Confirmación | Pantalla completa "¿Estás bien?" con cuenta regresiva (15/20/30 s), alarma, vibración y flash. También se puede **pedir ayuda a mano** desde Inicio | ✅ Implementado |
+| **RF04** Alerta a contactos | SMS a todos (mensaje, hora, link de ubicación y datos médicos) → a los 5 s como máximo, llamada en cascada del contacto 1 al 3 (40 s cada una, con altavoz) → si ningún contacto llama, 2.º SMS y botón "Llamar al" **911 / 107**, pausa de 20 s y **2.ª vuelta** de llamadas. Si un **contacto llama**, la cascada se frena y la app **atiende sola** (sin altavoz en Samsung). Si alguno atendió pero nadie llamó, el final dice "Juan atendió" y sigue ofreciendo el 911. Al cancelar, SMS de falsa alarma. Todo queda en el historial | ✅ Implementado · ⚠️ Android no distingue a una persona de un contestador (ver [LIMITACIONES.md](docs/LIMITACIONES.md)) |
 
-## Tecnologías
+**Probado en un celular real** (Samsung Galaxy A70, Android 11): 21 casos, del bloqueo de pantalla al modo avión, sin chip, TalkBack y letra al máximo. Con la detección activa, la app gastó **4 % de batería en 10 h 57 min** (objetivo: ≤ 5 % en 8 h). Resultados en [docs/LIMITACIONES.md](docs/LIMITACIONES.md#prueba-en-un-celular-real-p-78).
 
-Kotlin · Jetpack Compose (Material 3) · Navigation Compose · ViewModel + StateFlow · Coroutines/Flow · Room · DataStore · Hilt · SensorManager · Activity Recognition Transition API · Fused Location Provider · Foreground Service · SmsManager / Telephony.
+### Cómo se usa
 
-## Arquitectura
-
-MVVM + Clean Architecture en tres capas:
-
+```mermaid
+flowchart LR
+    A["Primer uso<br/>permisos · perfil · contactos"] --> I["Inicio"]
+    I -- "⚙️" --> C["Configuración"]
+    I -- "Cambiar" --> K["Contactos"]
+    I -- "Ver avisos anteriores" --> H["Avisos anteriores"]
+    I -- "Pedir ayuda" --> P["Pidiendo ayuda"]
+    S["Caída detectada<br/>(app cerrada)"] --> E["¿Estás bien?"]
+    C -- "Probar alerta" --> E
+    E -- "Necesito ayuda /<br/>sin respuesta" --> P
+    E -- "Estoy bien" --> F["Resultado"]
+    P --> F
 ```
-app/src/main/java/com/uade/estoybien/
-├── presentation/   # Pantallas Compose, ViewModels, MonitoreoService
-├── domain/         # Modelos, casos de uso, interfaces de repositorio (Kotlin puro)
-├── data/           # Repositorios, Room, DataStore, sensores, ubicación, telefonía
-└── di/             # Módulos de Hilt
-```
 
-Flujo: `UI → ViewModel → UseCase → Repository → Local / Dispositivo`.
-El detalle y los diagramas están en la documentación de la preentrega.
+Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a todo y las demás pantallas tienen flecha para volver.
+
+### Capturas
+
+Tomadas en el Samsung Galaxy A70 (Android 11), con un contacto de prueba y datos médicos inventados.
+
+**Primer uso**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/01-bienvenida.jpg" width="220" alt="Bienvenida: qué hace la app"><br><sub>Bienvenida: qué hace la app</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/02-permisos.jpg" width="220" alt="Permisos, de a uno y explicados"><br><sub>Permisos, de a uno y explicados</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/03-perfil.jpg" width="220" alt="Perfil y datos médicos opcionales"><br><sub>Perfil y datos médicos opcionales</sub></td>
+  </tr>
+</table>
+
+**Todos los días**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/04-inicio.jpg" width="220" alt="Inicio: estado de la detección y "Pedir ayuda""><br><sub>Inicio: estado de la detección y "Pedir ayuda"</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/05-pedir-ayuda.jpg" width="220" alt="Confirmación antes de pedir ayuda"><br><sub>Confirmación antes de pedir ayuda</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/06-configuracion.jpg" width="220" alt="Configuración: la opción elegida bien marcada"><br><sub>Configuración: la opción elegida bien marcada</sub></td>
+  </tr>
+</table>
+
+**La alerta**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/08-estas-bien.jpg" width="220" alt=""¿Estás bien?" con cuenta regresiva"><br><sub>"¿Estás bien?" con cuenta regresiva</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/09-falsa-alarma.jpg" width="220" alt=""Estoy bien": no se avisa a nadie"><br><sub>"Estoy bien": no se avisa a nadie</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/10-pidiendo-ayuda.jpg" width="220" alt="SMS enviado y llamada en curso, con el 911 a mano"><br><sub>SMS enviado y llamada en curso, con el 911 a mano</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/11-segunda-vuelta.jpg" width="220" alt="Nadie confirmó en la 1.ª vuelta: se vuelve a llamar"><br><sub>Nadie confirmó en la 1.ª vuelta: se vuelve a llamar</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/12-se-entero.jpg" width="220" alt="Un contacto llamó: la app atendió sola"><br><sub>Un contacto llamó: la app atendió sola</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/13-atendio.jpg" width="220" alt="El contacto atendió pero no llamó"><br><sub>El contacto atendió pero no llamó</sub></td>
+  </tr>
+</table>
+
+**Después**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/14-nadie-confirmo.jpg" width="220" alt="Nadie confirmó: botón "Llamar al 911""><br><sub>Nadie confirmó: botón "Llamar al 911"</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/07-mensaje-sms.jpg" width="220" alt="El SMS que reciben los contactos"><br><sub>El SMS que reciben los contactos</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/15-historial.jpg" width="220" alt="Avisos anteriores, agrupados por día"><br><sub>Avisos anteriores, agrupados por día</sub></td>
+  </tr>
+</table>
 
 ## Cómo ejecutar
 
-**Requisitos:** Android Studio (última versión estable), JDK 17, dispositivo o emulador con Android 8.0 (API 26) o superior.
+**Requisitos**
 
-```bash
-git clone https://github.com/<organizacion-o-usuario>/estoybien.git
-cd estoybien
+- Android Studio (versión estable reciente) con JDK 17.
+- Emulador **Pixel 8, API 37.1** (el que usa el equipo) o un celular con **Android 8.0 (API 26)** o superior.
+- Recomendado: un celular real para probar caídas, SMS y llamadas. El emulador no simula caídas ni envía SMS reales.
+
+**Pasos**
+
+1. Clonar el repo: `git clone https://github.com/Matias-G-Gomez/estoybien-app.git`
+2. Guardarlo **fuera de OneDrive** (por ejemplo, en `C:\Users\<usuario>\AndroidStudioProjects\`). OneDrive bloquea la carpeta `build` y la compilación falla con *Unable to delete directory*.
+3. Abrirlo en Android Studio y esperar la sincronización de Gradle. Si arriba sigue diciendo *Add Configuration*, clic derecho en `build.gradle.kts` (raíz) → **Reload 'build.gradle.kts' Configuration**.
+4. Elegir el dispositivo y tocar ▶.
+5. En el primer uso: conceder los permisos, cargar el perfil y al menos un contacto.
+
+**Si algo falla**
+
+| Problema | Solución |
+| --- | --- |
+| El emulador no toma el teclado de la compu | Device Manager → ⋮ del emulador → **Cold Boot Now** |
+| *Unable to delete directory …\build\…* | Mover el proyecto fuera de OneDrive y borrar `app/build` |
+| Android Studio sugiere actualizar el Android Gradle Plugin | **No actualizar**: cambia la configuración de todo el equipo |
+| El emulador muestra rayas de colores o se traba al abrir la alerta | Error gráfico del emulador, no de la app: **Cold Boot Now**; si sigue, Device Manager → Edit → Graphics: **Software** |
+
+## Cómo probar sin generar emergencias reales
+
+> **Nunca probar contra el 911 ni el 107 reales.** Para probar llamadas y SMS, cargar como contacto el número de un compañero.
+
+- **Probar alerta** (en Configuración) recorre la pantalla "¿Estás bien?" en **modo prueba**: no envía SMS ni llama a nadie.
+- **Pedir ayuda** en Inicio dispara una alerta **real** (sin cuenta regresiva, porque ya se confirmó): solo usarla con contactos de prueba. Si ningún contacto llama, aparece "Llamar al 911": en el marcador **no tocar "Llamar"**.
+- Para simular una caída en un celular real: dejarlo caer sobre una cama o un colchón desde ~1 m y no moverlo durante 2 s.
+
+> **En el emulador** las llamadas se "atienden" solas y los SMS figuran como enviados aunque no lleguen a ningún lado: el emulador simula la red. La prueba real de SMS y llamadas es en un celular con chip.
+
+### Tests unitarios
+
+En Android Studio, clic derecho sobre la carpeta de tests (`com.uade.estoybien (test)` en la vista *Android*) → **Run 'Tests in…'**. Desde la terminal: `./gradlew testDebugUnitTest`.
+
+**211 tests**, todos sobre lógica que no depende de Android, así que corren sin celular. 210 pasan y 1 figura como ignorado a propósito: el de `GrabacionesDetectorTest` que espera la grabación del colectivo, que queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro).
+
+| Test | Qué verifica | Cantidad |
+| --- | --- | --- |
+| `DetectorCaidasTest` | La máquina de estados del detector con datos simulados: caídas, movimientos normales, umbrales por sensibilidad, tirarse en un sillón | 27 |
+| `EscalarAlertaUseCaseTest` | La escalada completa con repositorios falsos y tiempo virtual: SMS antes de la primera llamada, cascada en dos vueltas, primera llamada a los 5 s como máximo, 911, cancelar, ubicación tardía, origen "Pedir ayuda", un contacto que llama frena la cascada | 28 |
+| `GestionarContactosUseCaseTest` | Alta, edición, borrado y orden de contactos, máximo 3, activar el monitoreo | 16 |
+| `PoliticaDeEscalamientoTest` | Cada camino de la escalada: con y sin contactos, con y sin señal, una llamada que parece atendida no frena (pero el final dice que atendió), un contacto que llama sí, dos vueltas | 24 |
+| `ConstruirMensajeSmsTest` | Los textos de los SMS: nombre, hora, ubicación, datos médicos, "llamá: la app atiende sola", firma | 12 |
+| `MismoTelefonoTest` | Reconocer a un contacto que llama aunque el número llegue con otro formato | 5 |
+| `DesenlaceTest` | El texto de la pantalla final; nunca dice que salió un SMS si falló; "Juan atendió" sin confirmar sigue ofreciendo el 911; no dice "Además" si el SMS lo recibió el mismo que llamó | 12 |
+| `ValidadorTelefonoTest` | Qué teléfonos se aceptan y cuáles no | 7 |
+| `SeleccionAgendaTest` | Elegir hasta 3 contactos de la agenda en el orden en que se tocan | 7 |
+| `ElegirContactosTest` | Guardar la elección y avisar a cada contacto que fue elegido | 7 |
+| `CriterioAtendioTest` | Cuándo una llamada cuenta como atendida: persona, contestador, celular apagado, corte a los 40 s (con casos reales) | 10 |
+| `ProblemaAlertaTest` | Cuándo avisar que la alerta no va a aparecer (notificaciones apagadas, pantalla completa, sobre otras apps) | 7 |
+| `FlujoOnboardingTest` | El orden de los pasos de la bienvenida y los permisos | 4 |
+| `EventoCaidaTest` | Qué se guarda de cada alerta (origen, prueba) y qué cuenta como aviso o falsa alarma | 4 |
+| `DetectarCaidaUseCaseTest` | El detector con Activity Recognition: descarta las caídas yendo en un vehículo | 4 |
+| `DestinoInicialTest` | Si la app arranca por la bienvenida o por Inicio | 4 |
+| `GrabacionesDetectorTest` | El detector con movimientos reales grabados en un celular (el del colectivo queda listo e ignorado hasta grabarlo: trabajo futuro) | 6 |
+| `LectorGrabacionTest` | La lectura de los CSV del grabador de movimientos | 3 |
+| `AvisoSmsFallidoTest` | El aviso de Inicio "no le llegó el SMS a…": uno por contacto, se cierra con "Entendido" y vuelve si falla otra alerta | 5 |
+| `SaludoTest` | Buen día / Buenas tardes / Buenas noches según la hora | 3 |
+| `AjustesTest` | Tiempo para responder: solo 15, 20 o 30 s | 3 |
+| `HistorialViewModelTest` | Estados del historial: vacío, con eventos y las pruebas fuera de las cuentas | 3 |
+| `ContrasteTest` | Todos los textos tienen contraste ≥ 4,5:1, en modo claro y oscuro (RNF06) | 2 |
+| `FechasHistorialTest` | El historial agrupado por día ("Hoy", "Ayer", "Martes 24 de noviembre"), la hora y la línea de detalle de cada tarjeta | 5 |
+| `TextosHistorialTest` | En el historial, una prueba dice "Prueba", un pedido de ayuda no aparece como caída y se distingue "Confirmado", "Atendió" y "Nadie confirmó" | 3 |
+
+### Tests de UI (P-73)
+
+Necesitan el emulador o un celular conectado, por eso GitHub Actions no los corre. En Android Studio, clic derecho sobre `com.uade.estoybien (androidTest)` → **Run 'Tests in…'**. Desde la terminal: `./gradlew connectedDebugAndroidTest`.
+
+| Test | Qué verifica | Cantidad |
+| --- | --- | --- |
+| `EstasBienScreenTest` | "¿Estás bien?": la pregunta, los dos botones, la cuenta regresiva para TalkBack, el cartel del modo prueba y que cada botón haga lo suyo | 6 |
+| `OnboardingScreenTest` | La bienvenida, el paso a los permisos, saltear uno opcional y "Permiso rechazado" al saltear uno esencial | 4 |
+
+Los 3 recorridos del onboarding necesitan que la app no tenga los permisos dados. Si ya la usaste en ese emulador, figuran como salteados. Para correrlos, desinstalá la app del emulador antes.
+
+## Tecnologías
+
+| Tecnología | Versión | Para qué |
+| --- | --- | --- |
+| Kotlin | 2.0.21 | Lenguaje |
+| Jetpack Compose + Material 3 | BOM 2024.11.00 | Toda la interfaz, con modo claro y oscuro (sigue el del celular) |
+| Navigation Compose | 2.8.4 | Navegación entre pantallas |
+| ViewModel + StateFlow + Coroutines | Lifecycle 2.8.7 | Estado de cada pantalla (MVVM) |
+| Hilt | 2.52 | Inyección de dependencias |
+| Room | 2.6.1 | Perfil, contactos, eventos e intentos de aviso |
+| DataStore (Preferences) | 1.1.1 | Ajustes |
+| Google Play Services Location | 21.3.0 | Ubicación y Activity Recognition |
+| SensorManager | SDK | Acelerómetro y giroscopio |
+| Foreground Service | SDK | Detección con la app cerrada |
+| SmsManager, TelecomManager, CallLog | SDK | SMS; llamadas en cascada con altavoz, corte a los 40 s y atención automática de los contactos |
+| JUnit 4 + kotlinx-coroutines-test + Turbine | — | Tests unitarios |
+
+`compileSdk` y `targetSdk` 35 · `minSdk` 26 (Android 8.0).
+
+## Arquitectura
+
+MVVM + Clean Architecture en tres capas. El dominio es Kotlin puro (no importa nada de Android) y se testea sin celular.
+
+```
+app/src/main/java/com/uade/estoybien/
+├── domain/        Modelos, reglas, detector de caídas, casos de uso, interfaces de repositorio
+├── data/          Room, DataStore, sensores, ubicación, SMS, llamadas, alarma
+├── presentation/  Pantallas Compose, ViewModels, servicio de monitoreo, tema
+└── di/            Módulos de Hilt
 ```
 
-1. Abrir la carpeta en Android Studio y esperar la sincronización de Gradle.
-2. Ejecutar la configuración `app` en un dispositivo físico (recomendado: el emulador no simula caídas reales ni SMS).
-3. Conceder los permisos que pide el onboarding.
+Detalle de las capas, el recorrido de una alerta y las convenciones: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
-## Estado del proyecto
+## Decisiones y limitaciones
 
-- [ ] Etapa 1 — Preentrega de análisis y diseño
-- [ ] Etapa 2 — Implementación y entrega final
-
-## Limitaciones conocidas
-
-- Android no informa directamente si el contacto atendió la llamada; se infiere por la duración en el registro de llamadas. Un contestador automático cuenta como "atendida".
-- Los permisos de SMS y llamadas tienen restricciones en Google Play; la app se distribuye como APK.
-- Los umbrales del detector son empíricos y se calibran durante las pruebas.
+- Cambios respecto de la preentrega y su motivo: [docs/DECISIONES.md](docs/DECISIONES.md).
+- Limitaciones conocidas (911, contestador, altavoz en Samsung, llamadas en espera, fabricantes, permisos) y la planilla de la prueba en un celular real: [docs/LIMITACIONES.md](docs/LIMITACIONES.md).
+- Tareas pendientes de la v1: [docs/PENDIENTES.md](docs/PENDIENTES.md).
 
 ## Forma de trabajo
 
-Ver [CONTRIBUTING.md](CONTRIBUTING.md).
+Ramas, commits, pull requests y uso de IA: [CONTRIBUTING.md](CONTRIBUTING.md).

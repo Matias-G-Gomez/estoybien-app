@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- P-03: herramienta del equipo para grabar movimientos. No existe en la versión release. -->
+        <activity
+            android:name=".grabador.GrabadorActivity"
+            android:exported="true"
+            android:label="EB Grabador"
+            android:taskAffinity=".grabador">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
