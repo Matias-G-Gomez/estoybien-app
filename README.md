@@ -41,6 +41,55 @@ flowchart LR
 
 Inicio es el centro de la app (no hay barra inferior): desde ahí se llega a todo y las demás pantallas tienen flecha para volver.
 
+### Capturas
+
+Tomadas en el Samsung Galaxy A70 (Android 11), con un contacto de prueba y datos médicos inventados.
+
+**Primer uso**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/01-bienvenida.jpg" width="220" alt="Bienvenida: qué hace la app"><br><sub>Bienvenida: qué hace la app</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/02-permisos.jpg" width="220" alt="Permisos, de a uno y explicados"><br><sub>Permisos, de a uno y explicados</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/03-perfil.jpg" width="220" alt="Perfil y datos médicos opcionales"><br><sub>Perfil y datos médicos opcionales</sub></td>
+  </tr>
+</table>
+
+**Todos los días**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/04-inicio.jpg" width="220" alt="Inicio: estado de la detección y "Pedir ayuda""><br><sub>Inicio: estado de la detección y "Pedir ayuda"</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/05-pedir-ayuda.jpg" width="220" alt="Confirmación antes de pedir ayuda"><br><sub>Confirmación antes de pedir ayuda</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/06-configuracion.jpg" width="220" alt="Configuración: la opción elegida bien marcada"><br><sub>Configuración: la opción elegida bien marcada</sub></td>
+  </tr>
+</table>
+
+**La alerta**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/08-estas-bien.jpg" width="220" alt=""¿Estás bien?" con cuenta regresiva"><br><sub>"¿Estás bien?" con cuenta regresiva</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/09-falsa-alarma.jpg" width="220" alt=""Estoy bien": no se avisa a nadie"><br><sub>"Estoy bien": no se avisa a nadie</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/10-pidiendo-ayuda.jpg" width="220" alt="SMS enviado y llamada en curso, con el 911 a mano"><br><sub>SMS enviado y llamada en curso, con el 911 a mano</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/11-segunda-vuelta.jpg" width="220" alt="Nadie confirmó en la 1.ª vuelta: se vuelve a llamar"><br><sub>Nadie confirmó en la 1.ª vuelta: se vuelve a llamar</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/12-se-entero.jpg" width="220" alt="Un contacto llamó: la app atendió sola"><br><sub>Un contacto llamó: la app atendió sola</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/13-atendio.jpg" width="220" alt="El contacto atendió pero no llamó"><br><sub>El contacto atendió pero no llamó</sub></td>
+  </tr>
+</table>
+
+**Después**
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/capturas/14-nadie-confirmo.jpg" width="220" alt="Nadie confirmó: botón "Llamar al 911""><br><sub>Nadie confirmó: botón "Llamar al 911"</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/07-mensaje-sms.jpg" width="220" alt="El SMS que reciben los contactos"><br><sub>El SMS que reciben los contactos</sub></td>
+    <td align="center" width="33%"><img src="docs/capturas/15-historial.jpg" width="220" alt="Avisos anteriores, agrupados por día"><br><sub>Avisos anteriores, agrupados por día</sub></td>
+  </tr>
+</table>
+
 ## Cómo ejecutar
 
 **Requisitos**
