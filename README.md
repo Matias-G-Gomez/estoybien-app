@@ -141,6 +141,12 @@ Lo que en otra app haría el backend acá lo hacen estos componentes:
 
 Por eso no se usa Retrofit: el enunciado lo pide "cuando exista comunicación remota", y en la v1 no la hay. Un **backend futuro** tendría sentido para el modelo comercial: un panel web para familias u obras sociales, con Retrofit en la app y Room como caché local (Offline First: la alerta nunca esperaría al servidor). Queda como [trabajo futuro](docs/LIMITACIONES.md#trabajo-futuro). El diagrama de topología está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md#topología).
 
+## Instalar sin Android Studio
+
+1. Entrar a [Releases](https://github.com/Matias-G-Gomez/estoybien-app/releases) y bajar `EstoyBien-v1.0.0.apk` desde el celular.
+2. Abrirlo y aceptar **Instalar apps desconocidas** para el navegador o el administrador de archivos.
+3. Si Play Protect avisa, tocar **Más detalles → Instalar de todas formas**: es un APK de prueba, no está publicado en Play Store.
+
 ## Cómo ejecutar
 
 **Requisitos**

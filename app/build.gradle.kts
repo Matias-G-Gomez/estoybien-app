@@ -15,13 +15,15 @@ android {
         minSdk = 26 // RNF11: Android 8.0
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // APK instalable para el release del TPO: se firma con la clave debug (no va a Play Store).
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -75,7 +77,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
 
-    androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.junit)
     // Compose trae Espresso 3.5, que no anda en Android 15 o superior (NoSuchMethodException de InputManager)
     androidTestImplementation(libs.androidx.test.espresso.core)
